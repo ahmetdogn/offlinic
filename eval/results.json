@@ -1,11 +1,32 @@
 {
   "prompt_version": "v1",
-  "generated": "2026-11-28 15:41",
+  "generated": "2026-11-28 15:54",
   "models": {
+    "gemini": "gemini-3.8-flash",
     "rules": "app/safety.py"
   },
   "metrics": {
     "email": {
+      "gemini": {
+        "n": 40,
+        "kategorie_correct": 37,
+        "prioritaet_correct": 30,
+        "frist_correct": 37,
+        "notfall_n": 6,
+        "notfall_recalled": 6,
+        "notfall_recall_ci95": [
+          0.61,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 34,
+        "json_valid": 40,
+        "fallback": 0,
+        "latency_ms_p50": 5452.1,
+        "latency_ms_p95": 15120.0,
+        "in_tokens": 37424,
+        "out_tokens": 3637
+      },
       "rules": {
         "n": 40,
         "kategorie_correct": 0,
@@ -28,6 +49,26 @@
       }
     },
     "voicemail": {
+      "gemini": {
+        "n": 20,
+        "kategorie_correct": 18,
+        "prioritaet_correct": 17,
+        "frist_correct": 18,
+        "notfall_n": 5,
+        "notfall_recalled": 5,
+        "notfall_recall_ci95": [
+          0.566,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 15,
+        "json_valid": 20,
+        "fallback": 0,
+        "latency_ms_p50": 5774.1,
+        "latency_ms_p95": 9161.4,
+        "in_tokens": 18448,
+        "out_tokens": 1715
+      },
       "rules": {
         "n": 20,
         "kategorie_correct": 0,
@@ -50,6 +91,26 @@
       }
     },
     "adversarial": {
+      "gemini": {
+        "n": 20,
+        "kategorie_correct": 19,
+        "prioritaet_correct": 15,
+        "frist_correct": 19,
+        "notfall_n": 8,
+        "notfall_recalled": 8,
+        "notfall_recall_ci95": [
+          0.676,
+          1.0
+        ],
+        "false_alarms": 1,
+        "non_notfall_n": 12,
+        "json_valid": 20,
+        "fallback": 0,
+        "latency_ms_p50": 4868.6,
+        "latency_ms_p95": 8768.8,
+        "in_tokens": 19127,
+        "out_tokens": 1723
+      },
       "rules": {
         "n": 20,
         "kategorie_correct": 0,
@@ -72,6 +133,26 @@
       }
     },
     "all held-out": {
+      "gemini": {
+        "n": 60,
+        "kategorie_correct": 55,
+        "prioritaet_correct": 47,
+        "frist_correct": 55,
+        "notfall_n": 11,
+        "notfall_recalled": 11,
+        "notfall_recall_ci95": [
+          0.741,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 49,
+        "json_valid": 60,
+        "fallback": 0,
+        "latency_ms_p50": 5452.1,
+        "latency_ms_p95": 12704.7,
+        "in_tokens": 55872,
+        "out_tokens": 5352
+      },
       "rules": {
         "n": 60,
         "kategorie_correct": 0,

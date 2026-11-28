@@ -89,7 +89,7 @@ class GeminiBackend:
 
     def __call__(self, c: dict) -> tuple[str, dict]:
         cfg = self.types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.0, seed=42,
-                                               max_output_tokens=1024)
+                                               max_output_tokens=8192)  # Gemini 3.x thinks inside this budget
         for attempt in range(4):
             try:
                 r = self.client.models.generate_content(model=self.model, contents=build_prompt(c), config=cfg)
