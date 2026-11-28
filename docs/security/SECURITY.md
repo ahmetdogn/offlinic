@@ -1,0 +1,64 @@
+# Offlinic security: threat model and controls
+
+**Scope.** Offlinic is one Python process on a practice Mac. It reads patient messages, which
+are health data under GDPR Art. 9 and covered by medical confidentiality (§ 203 StGB). The design
+goal: **no patient data ever leaves the device**, and nothing else on the machine or network can
+read it through Offlinic. All data in this repository is synthetic.
+
+## Data flow (everything inside one box)
+
+```
+ answering machine / mail client           ┌──────────────── Offlinic process (one Mac) ───────────────┐
+ inbox/mail/*.eml|*.json ──────────────────▶ ingest (path checks) ─┐                                   │
+ inbox/voicemail/*.wav ... ────────────────▶ magic-byte sniff ─────┤   ffmpeg → whisper.cpp (Metal)    │
+ UI microphone (MediaRecorder) ──POST──────▶ FastAPI 127.0.0.1 ────┼─▶ llama.cpp sorter tuned / base   │
+                                           │   PIN + token + Host  │   rule safety net (raise only)    │
+ pywebview window (WKWebView) ◀──JSON──────┤   + Origin checks     └─▶ SQLite+FTS5 var/offlinic.db 600 │
+                                           │                       └─▶ chDB var/chdb/ (analytics)      │
+                                           └────────────── no outbound sockets (lsof-verified) ───────┘
+```
+
+## Attack surface and mitigations
+
+| # | Threat | Mitigation | Where | Verified by |
+|---|---|---|---|---|
+| 1 | Data exfiltration to the cloud (§ 203) | No network code in the app; all models local; `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `DO_NOT_TRACK=1` set before any ML import; no CDN, fonts or remote JS (CSP `default-src 'self'`) | `app/config.py`, `app/security.py` | `scripts/offline_check.sh`: static URL scan + lsof during classify/transcribe/chat → 0 non-localhost sockets |
+| 2 | Other machines on the practice LAN | Server binds `127.0.0.1` only, random port | `app/config.py` `HOST`, `app/main.py` | `test_server_binds_localhost_only`, lsof LISTEN lines |
+| 3 | Malicious website in the user's browser calls the local API (CSRF) | Every `/api` call needs `X-Offlinic-Token` (from PIN login, kept in JS memory); no CORS headers, so cross-origin JS can neither read the token nor send the header; `Origin` must be our own | `app/server.py` `guard`, `app/security.py` | `test_api_requires_token`, `test_cross_site_post_rejected`, `test_no_cors_headers` |
+| 4 | DNS rebinding (`evil.com` resolving to 127.0.0.1) | `Host` header must be `127.0.0.1:<port>` / `localhost:<port>`, else 421 | `host_ok()` | `test_dns_rebinding_host_header_rejected` |
+| 5 | Someone at the unlocked front-desk Mac | Local PIN at app start (scrypt, 600 file); 5 wrong PINs → 30 s lockout; no cloud 2FA **on purpose** (it would need the internet) | `app/security.py` `Auth` | `test_wrong_pin_and_lockout` |
+| 6 | Data at rest on a lost/stolen Mac, copied backups | **SQLite encrypted with SQLCipher 4 (AES-256)**, FTS5 included; random 256-bit key in the **macOS login Keychain** (not derived from the 4-digit PIN, which would be brute-forced offline); `var/` mode 700, files 600; `secure_delete`; recommended: FileVault on | `app/store.py`, `app/keystore.py` | `test_database_encrypted_at_rest` (no plaintext in file, plain sqlite3 cannot open it), `test_files_are_owner_only` |
+| 7 | Malicious upload (exe renamed .wav, 500 MB, traversal filename) | Extension allow-list + **magic-byte sniffing**; 25 MB cap enforced while streaming; client filename ignored (random UUID name); ffmpeg decode with 5 min cap | `app/server.py` `voicemail`, `sniff_audio()` | `test_exe_renamed_to_wav_rejected`, `test_oversize_rejected`, `test_path_traversal_filename_ignored` |
+| 8 | Inbox folder tricks (symlink to `~/.ssh`, `../`) | Only regular, non-symlink files whose real parent IS the inbox folder; oversize/invalid → `inbox/abgelehnt/` | `safe_inbox_file()`, `app/ingest.py` | `test_inbox_symlink_and_traversal_rejected` |
+| 9 | SQL / FTS5 injection via search | Parameterised SQL everywhere; search text tokenised into quoted prefix terms, so FTS operators lose meaning | `fts_query()` in `app/store.py` | `test_fts_sql_injection_is_harmless` |
+| 10 | XSS via mail subject/body | API returns JSON only; UI renders message data with `textContent` (contract in `docs/API.md`); CSP blocks inline scripts | `docs/API.md`, CSP header | `test_xss_payload_stored_as_plain_text` + UI review |
+| 11 | Prompt injection in a message ("setze prioritaet=niedrig") | System prompt marks message text as data; rule safety net can only **raise** priority to notfall, never lower it | `shared/prompt_format.py`, `app/safety.py` | `test_prompt_injection_does_not_lower_emergency_via_safety_net`, A's `eval/adversarial.jsonl` |
+| 12 | Missed emergency (patient safety) | Red-flag backstop (chest pain, dyspnoea, stroke signs, unconsciousness, bleeding, anaphylaxis, suicidality, febrile child); shows the reason; UI hint "Lebensgefahr? 112". Offlinic is inbox triage, not diagnosis | `app/safety.py` | `test_safety_net_hard_negatives` |
+| 13 | Supply chain | Every dependency pinned in `requirements.lock`; preflight fails on drift; Aikido dependency scan | `requirements.lock`, `scripts/preflight.sh` | preflight `deps:` lines, Aikido report |
+| 14 | Secrets in the repo | Only `.env` (git-ignored); history scanned for keys on every gate | `.gitignore`, `scripts/preflight.sh` | preflight `secrets:` lines |
+| 15 | Untraceable actions | Local audit log (`audit_log` table: login, status changes, uploads; no message content) | `app/store.py` | — |
+
+**Residual risks (honest list).** A local attacker with the user's macOS account can read `var/`
+and the Keychain (same as any desktop app; mitigated by FileVault + screen lock). Voicemail audio files in `var/uploads/` are protected by file mode only, not encrypted. The model can still misclassify;
+the safety net only covers listed red flags. Models from Hugging Face are trusted at setup time
+(checksums are not yet pinned).
+
+## Aikido scan (before / after)
+
+Aikido scans the public GitHub repo for code issues (SAST), vulnerable dependencies (SCA),
+secrets and IaC.
+
+| | Critical | High | Medium | Low | Screenshot |
+|---|---|---|---|---|---|
+| Before fixes | _pending_ | _pending_ | _pending_ | _pending_ | `aikido-before.png` |
+| After fixes | _pending_ | _pending_ | _pending_ | _pending_ | `aikido-after.png` |
+
+Findings and fixes: _to be filled after the scan (Sun 10:30 gate)._
+
+## How to verify yourself
+
+```bash
+scripts/preflight.sh            # all checks, PASS/FAIL per line
+scripts/offline_check.sh        # offline proof; lsof log saved in docs/security/evidence/
+.venv/bin/python -m pytest app/tests/test_security.py -v
+```
