@@ -147,6 +147,12 @@ def test_safety_net_hard_negatives():
     assert "Brustschmerzen" in red_flags("Ist wohl kein Notfall, aber ich habe seit einer Stunde "
                                          "Druck auf der Brust.")
     assert "Brustschmerzen" in red_flags("Ich hatte gestern Brustschmerzen.")  # no denial -> fires
+    # regression (demo mail dm13): FAST stroke signs in everyday wording
+    assert "Schlaganfall-Zeichen" in red_flags(
+        "Er redet seit 20 Minuten ganz verwaschen, der linke Mundwinkel hängt und er kann den "
+        "Kaffeebecher mit der rechten Hand nicht mehr halten.")
+    assert "Schlaganfall-Zeichen" in red_flags("meine mutter ist seit heute morgen halbseitig gelähmt")
+    assert red_flags("Ich kann die Hand wegen der Sehnenscheidenentzündung schlecht bewegen.") == []
 
 
 def test_files_are_owner_only(offlinic):

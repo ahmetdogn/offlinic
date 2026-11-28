@@ -18,7 +18,11 @@ from typing import TypedDict
 RED_FLAGS: list[tuple[str, str]] = [
     ("Brustschmerzen", r"brust\s*(schmerz|druck|enge|stechen)|druck auf (der|die) brust|schmerz(en)? in der brust|engegefuehl in der brust"),
     ("Atemnot", r"atemnot|luftnot|keine luft|kaum luft|schlecht luft|ringt nach luft|erstick"),
-    ("Schlaganfall-Zeichen", r"schlaganfall|haengende?s? (mundwinkel|gesicht)|kann (den arm|die hand) nicht (mehr )?(heben|bewegen)|laehmung|sprachstoerung|spricht (ganz )?verwaschen"),
+    # FAST signs: Face (drooping mouth/face), Arm (cannot lift/hold, one-sided numbness), Speech.
+    ("Schlaganfall-Zeichen", r"schlaganfall|haengende?[rs]? (mundwinkel|gesicht|augenlid)|(mundwinkel|gesicht)\w* (haengt|haengen|herab|schief)"
+                             r"|(arm|hand|bein)\b.{0,50}\bnicht (mehr )?(heben|bewegen|halten|spueren)"
+                             r"|(halbseitig|einseitig)\w* (gelaehmt|taub|schwach)|laehmung|sprachstoerung"
+                             r"|(spricht|redet|sprache|sprechen)\b.{0,20}(verwaschen|undeutlich|lallend)|findet (die|keine) worte"),
     ("Bewusstlosigkeit", r"bewusstlos|ohnmaechtig|nicht (mehr )?ansprechbar|zusammengebrochen|kollabiert|krampfanfall"),
     ("Starke Blutung", r"(starke|heftige|massive) blutung|blutet (stark|sehr|heftig)|blut erbrochen|bluterbrechen"),
     ("Allergische Reaktion", r"anaphyla|allergischer schock|zunge schwillt|hals schwillt zu|quaddeln und (atemnot|luftnot)"),
