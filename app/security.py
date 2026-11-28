@@ -126,10 +126,19 @@ class Auth:
         try:
             ok = hmac.compare_digest(self._hash(pin or "", bytes.fromhex(data["salt"])),
                                      bytes.fromhex(data["hash"]))
-        finally:
+        except BaseException:
             with self._lock:
                 self._inflight -= 1
+            raise
+        # The in-flight slot is released in the same critical section that records the outcome, so
+        # a concurrent request can never be admitted between "verification finished" and
+        # "failure counted" and thereby escape the failure budget.
         with self._lock:
+            self._inflight -= 1
+            if time.time() < self._locked_until:
+                # A lockout began while this attempt was verifying: never issue a token (even for
+                # the correct PIN) and never reveal whether the PIN was right.
+                raise PermissionError("Zu viele Fehlversuche. Bitte warten.")
             if not ok:
                 self._fails += 1
                 if self._fails >= MAX_FAILS:
