@@ -27,6 +27,12 @@ app code.
 | **pywebview** | Native macOS window that shows the UI | `app/main.py` | A desktop app instead of a browser tab, still plain HTML |
 | **SQLite + FTS5** | Stores messages and powers full-text search (`GET /api/suche`) | `app/store.py` | Built into Python; a single local file |
 | **Plain HTML / CSS / JS** | UI, with every asset bundled in the repo (no CDN, no web fonts) | `app/ui/` (`offlinic.css`, `theme.js`, icons, logos) | Nothing loads from the internet |
+| **SQLCipher** (encrypted SQLite) + **macOS Keychain** | Encrypts the message database at rest (AES-256); the random 256-bit key lives in the login Keychain, not derived from the PIN | `app/store.py`, `app/keystore.py` | A lost or stolen Mac does not expose patient data; details in `docs/security/SECURITY.md` |
+| **ffmpeg** (runtime) | Converts uploaded or recorded voicemail audio to 16 kHz mono WAV before Whisper | `app/engine.py`; found outside a shell PATH by Offlinic.app | Whisper needs a fixed format; browser recordings come as webm/mp4 |
+| **Whisper language detection** | Detects the spoken language of a voicemail, transcribes in that language; `sprache` and `text_original` are stored | `app/engine.py`, `docs/API.md` | Callers in other languages still get triaged by the German model |
+| **Local translation via the chat model** | `POST /api/translate`: German text into 11 languages, and non-German voicemails into German for the sorter; labelled "Maschinelle Übersetzung, nur zur Orientierung" | `app/server.py`, `app/engine.py`, `app/ui/app.js` | Runs in-process, offline, same chat model as "ask about this message" |
+| **Chat model Qwen3-4B-Instruct-2507** (Q4_K_M; 1.7B with `setup.sh --small`) | Answers questions about a message and translates, in the UI language (`sprache`) | `app/engine.py`, `scripts/models.sha256` | Separate from the 1.7B sorter: free text needs a larger model, triage needs the tuned small one |
+| **Offlinic.app** | Double-clickable macOS app bundle that starts the in-process server + pywebview window | `scripts/make_app.sh` (called by `scripts/setup.sh`) | Practice staff never see a terminal; built per Mac, not in git |
 
 ## Shared contract
 
@@ -42,7 +48,7 @@ app code.
 | pytest | `shared/` and `app/` tests |
 | `distil` CLI 0.43 | All distil labs platform jobs |
 | Hugging Face Hub | Hosting the GGUF for `scripts/setup.sh`. Only setup downloads from it, never the app at runtime |
-| ffmpeg | Optional background noise for the audio test set |
+| ffmpeg | Also used at runtime (see runtime table); in dev: optional background noise for the audio test set |
 | Claude Code | Coding assistant during the hackathon |
 
 ## ClickHouse (chDB): why and how

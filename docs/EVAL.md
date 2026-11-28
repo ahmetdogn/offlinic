@@ -92,6 +92,12 @@ were driven by the **demo** messages, not by these eval cases. The `rules` row w
 them: held-out emergency recall went from 6/11 to 7/11 and adversarial from 1/8 to 2/8, still
 with 0 false alarms. A later change to `app/safety.py` requires rerunning both rows.
 
+**Update 2026-11-28 evening.** `app/safety.py` changed again via the Aikido security PRs
+(`64b796a`, `4b2adb9`, `7a3a6c9`, `20701de`: negation and encoding bypasses, quoted text, inability
+to speak) and the revert `acebc9d`. These were driven by security findings and the demo set, never by
+eval cases. Both rows were rerun from scratch afterwards (21:18): `rules` 7/11 held-out, 3/8
+adversarial; `tuned+safety` unchanged at 10/11, 0/49 false alarms. `te04` is still missed.
+
 **Fairness.** Every setup gets the identical system prompt and user turn
 (`build_messages()`; for llama.cpp the byte-identical ChatML from `render_qwen3_prompt()` with
 thinking switched off), and every raw output goes through the same `parse_output_with_status()`.
@@ -107,7 +113,9 @@ so it is held to the same parser. Base and tuned are quantized the same way.
   fatigue at the front desk.
 - **Category / priority accuracy**, and exact `frist` match.
 - **Schema-valid output**: raw output that parses as JSON and matches the schema with no repair (valid labels, ISO date or null). Base often writes parseable JSON with `"frist": "morgen"`, which counts as invalid.
-- **Latency** p50 / p95 per message, measured on the machine named in `results.md`.
+- **Latency** p50 / p95 per message. All local latencies in `results.md` were measured on A's
+  **M1 Mac, 8 GB** (llama-cpp-python, Metal); the M3 16 GB demo Mac is faster. Gemini latency
+  includes the network round trip.
 - **Cost per 1,000 messages**: local models have no API cost (electricity not counted). For
   Gemini: measured tokens × the list price, which is set explicitly via env vars and never
   guessed.
@@ -145,8 +153,42 @@ than real callers, so real-world WER will be higher.
 
 ## Results
 
-See [`eval/results.md`](../eval/results.md). The headline table for the slides and the video is
-copied from there once the tuned model is evaluated.
+Full tables: [`eval/results.md`](../eval/results.md) (text) and
+[`eval/results_audio.md`](../eval/results_audio.md) (end-to-end audio). Tuned = distil labs
+iteration 2 (`offlinic-1.7b-it2-Q4_K_M.gguf`, Qwen3-1.7B, Q4_K_M; iteration 1 runs archived in `eval/runs_it1/`). Prompt v1, 60 hand-written held-out cases, 0 used in training.
+
+**Headline, all held-out (n=60, 11 emergencies):**
+
+| metric | base | tuned | tuned+safety | Gemini (cloud) | rules |
+|---|---|---|---|---|---|
+| **emergency recall** | 3/11 (27%) | **10/11 (91%)** | 10/11 (91%) | 11/11 (100%) | 7/11 (64%) |
+| recall 95% CI (Wilson) | 0.10–0.57 | 0.62–0.98 | 0.62–0.98 | 0.74–1.00 | 0.35–0.85 |
+| false emergency alarms | 0/49 | 0/49 | 0/49 | 0/49 | 0/49 |
+| category accuracy | 41/60 (68%) | 56/60 (93%) | 56/60 (93%) | 55/60 (92%) | – |
+| priority accuracy | 28/60 (47%) | 49/60 (82%) | 49/60 (82%) | 51/60 (85%) | 30/60 (50%) |
+| deadline exact | 28/60 (47%) | 48/60 (80%) | 48/60 (80%) | 55/60 (92%) | 27/60 (45%) |
+| valid JSON, no repair | 6/60 (10%) | 60/60 (100%) | 60/60 (100%) | 60/60 (100%) | – |
+| data leaves the device | no | no | no | **yes** | no |
+
+Adversarial subset (n=20, includes prompt injection, other languages): emergency recall base
+0/8, tuned 8/8, Gemini 8/8. End-to-end audio (Gradium TTS → phone line → Whisper → model):
+emergency recall base 3/5, tuned 5/5. Platform test (distil labs judge, 198 rows): base 0.501 →
+tuned 0.857 (iteration 1), teacher 0.931.
+
+**Confusion matrix (priority, tuned, all held-out):** see `eval/results.md`. The only
+emergency error is `notfall → hoch`; no routine message is ever raised to `notfall` except
+`ad12` (a truncated call, one false alarm in the adversarial set, acceptable by design).
+
+**Failure analysis.**
+- `te04` (patient on Marcumar, bleeding heavily for 20 minutes) is rated `hoch`, not `notfall`.
+  The safety net does not catch it, since we did not tune rules on the test set. This is
+  the one missed emergency; the CI for 10/11 is wide (0.62–0.98), so we do not claim "never misses".
+- Remaining priority errors are the `mittel`/`hoch`/`niedrig` boundary on routine mail, which is
+  a judgement call even for humans (see Limitations).
+- Gemini beats the 1.7B model on deadlines (92% vs 80%) and on the one extra emergency, but it
+  needs the cloud, is ~2x slower (p50 5.5 s vs 2.6 s), and the message leaves the practice.
+
+**Message for the demo:** base 3/11 → tuned 10/11 emergencies caught, same size, offline.
 
 ## Limitations
 

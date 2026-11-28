@@ -8,8 +8,8 @@ Key numbers to know by heart (eval/results.md, Sat 21:20, iteration 2; held-out 
 
 | | Emergency recall (held-out) | Valid JSON without repair | Latency p50 (email) | Data leaves device |
 |---|---|---|---|---|
-| Base Qwen3-1.7B, same prompt | **3/11** (email 1/6, voicemail 2/5) | 6/60 | 2.3 s (eval Mac) | no |
-| **Fine-tuned (distil labs)** | **10/11** (email 5/6, voicemail 5/5), 0 false alarms / 49 | **60/60** | 2.6 s (eval Mac) | no |
+| Base Qwen3-1.7B, same prompt | **3/11** (email 1/6, voicemail 2/5) | 6/60 | 2.2 s (eval Mac: M1, 8 GB) | no |
+| **Fine-tuned (distil labs)** | **10/11** (email 5/6, voicemail 5/5), 0 false alarms / 49 | **60/60** | 2.6 s (eval Mac: M1, 8 GB) | no |
 | Rules only (`app/safety.py`) | 7/11 | – (no categories) | 0 ms | no |
 | Gemini (cloud) | 11/11 | 60/60 | 5.5 s | **yes** |
 
