@@ -201,6 +201,7 @@ and they appear within seconds.
 | **Aikido** | security scanning of this repo (code, dependencies, secrets) | no (dev) |
 | **Gemini** | cloud comparison model and summary judge in the eval | no (eval only, never imported by `app/`) |
 | **Gradium** | text-to-speech for a realistic voicemail audio test set | no (eval only) |
+| **Tavily** | searches trusted health sites for official emergency warning signs to audit the red-flag safety net (`eval/audit_red_flags.py`) | no (dev only) |
 
 ## Repository layout
 

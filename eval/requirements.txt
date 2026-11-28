@@ -2,4 +2,5 @@
 pytest
 pyyaml
 google-genai
+tavily-python   # eval/audit_red_flags.py research (dev only)
 llama-cpp-python

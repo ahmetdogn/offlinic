@@ -28,7 +28,20 @@ RED_FLAGS: list[tuple[str, str]] = [
                              # is not matched after "ich" (usually a caller who cannot talk right now).
                              r"|\b(kann|koennen|konnte)\s+(\w+\s+){0,2}nicht\s+mehr\s+(sprechen|reden)\b"
                              r"|(?<!\bich )\b(kann|koennen|konnte)\s+(ploetzlich\s+|auf einmal\s+)?nicht\s+(sprechen|reden)\b"
-                             r"|\b(bringt|bekommt|kriegt)\s+kein(en)?\s+(wort|ton)\s+(mehr\s+)?(heraus|raus)\b"),
+                             r"|\b(bringt|bekommt|kriegt)\s+kein(en)?\s+(wort|ton)\s+(mehr\s+)?(heraus|raus)\b"
+                             # From the Tavily audit (eval/red_flag_audit.md, BE-FAST sources): sudden severe
+                             # vertigo, word-finding problems and sudden confusion. Plain "schwindelig" or
+                             # "verwirrt" alone is too common to raise on.
+                             r"|ploetzlich\w*\s+(\w+\s+){0,2}(starke[rn]?|heftige[rn]?)\s+schwindel"
+                             r"|(starke[rn]?|heftige[rn]?)\s+schwindel\w*\s+(\w+\s+){0,2}ploetzlich"
+                             r"|wortfindungsstoerung|ploetzlich\w*\s+(\w+\s+){0,2}verwirrt|akut verwirrt"),
+    # From the Tavily audit: cardiac / respiratory arrest ("atmet nicht mehr normal": start CPR, call 112).
+    ("Herz-/Atemstillstand", r"herzstillstand|atemstillstand|atmet (nicht mehr|kaum noch)|keine atmung mehr"
+                             r"|herz\w* (steht|ist stehen ?geblieben)"),
+    # From the Tavily audit (Herzstiftung): hypertensive emergency. Only an explicit crisis term or a
+    # systolic value of 220+ is matched; "Blutdruck etwas hoch" is not an emergency.
+    ("Bluthochdruck-Krise", r"hypertensive[rn]? (krise|notfall)|bluthochdruck(krise|notfall)"
+                            r"|blutdruck\b.{0,25}\b(2[2-9]\d|3\d\d)\s*(/|zu\b)"),
     ("Bewusstlosigkeit", r"bewusstlos|ohnmaechtig|nicht (mehr )?ansprechbar|zusammengebrochen|kollabiert|krampfanfall"),
     ("Starke Blutung", r"(starke|heftige|massive) blutung|blutet (stark|sehr|heftig)|blut erbrochen|bluterbrechen"),
     ("Allergische Reaktion", r"anaphyla(?!\w*-?(notfall)?(set|kit|schulung|training))|allergischer schock|zunge schwillt|hals schwillt zu|quaddeln und (atemnot|luftnot)"),
@@ -41,7 +54,11 @@ RED_FLAGS: list[tuple[str, str]] = [
 RED_FLAGS += [
     ("Brustschmerzen", r"chest (pain|pressure|tightness)|pain in (my|his|her) chest|heart attack"),
     ("Atemnot", r"(can'?t|cannot|can not) breathe|short(ness)? of breath|struggling to breathe|choking"),
-    ("Schlaganfall-Zeichen", r"\bstroke\b(?! unit)|face (is )?droop|slurred speech|(can'?t|cannot) (lift|move) (his|her|my) arm"),
+    ("Schlaganfall-Zeichen", r"\bstroke\b(?! unit)|face (is )?droop|slurred speech|(can'?t|cannot) (lift|move) (his|her|my) arm"
+                             # From the Tavily audit (NHS, Stroke Association wording).
+                             r"|face (has )?dropped|speech (is |was )?(slurred|garbled)|sudden(ly)? (severe )?(confusion|confused|dizziness)"),
+    ("Herz-/Atemstillstand", r"cardiac arrest|(is not|isn'?t|not|stopped) breathing\b(?! well)|no pulse"),
+    ("Bluthochdruck-Krise", r"hypertensive (crisis|emergency)|blood pressure\b.{0,25}\b(2[2-9]\d|3\d\d)\s*/"),
     ("Bewusstlosigkeit", r"unconscious|passed out|not responding|unresponsive|collapsed|seizure"),
     ("Starke Blutung", r"(heavy|severe) bleeding|bleeding (heavily|a lot)|vomiting blood"),
     ("Allergische Reaktion", r"anaphyla(?!\w*-?(notfall)?(set|kit|schulung|training))|throat (is )?(closing|swelling)|tongue (is )?swelling"),
@@ -56,7 +73,7 @@ _SCOPED_NEGATION = re.compile(
     r"\b(kein|keine|keinen|keiner|keinerlei|ohne)\s+"
     r"((akute|akuten|akuter|starke|starken|starker|weitere|weiteren|erneute|erneuten)\s+)?$")
 # Categories whose mention is never suppressed by a negation.
-_NEVER_NEGATED = {"Atemnot", "Bewusstlosigkeit", "Suizidgedanken"}
+_NEVER_NEGATED = {"Atemnot", "Bewusstlosigkeit", "Suizidgedanken", "Herz-/Atemstillstand"}
 # Only these categories may be suppressed as a past, resolved symptom in a message denying urgency.
 _RESOLVABLE = {"Brustschmerzen", "Kind mit hohem Fieber"}
 
