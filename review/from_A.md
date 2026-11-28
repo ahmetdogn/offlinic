@@ -1,5 +1,79 @@
 # Reviews from A (newest on top)
 
+## G2 Sat 22:10 (pulled forward from Sun 09:00) – projected score 7.6/10 (previous: 7.4 at G1b, ↑)
+
+I checked this at commit `d6d1d7b` on the M1 (8 GB) by reading files, running A's checks and running the Layer-4 cold read. B's evidence for the tuned toggle, preflight and fresh clone comes from B's status message and `b2aa303`. **Not run by me:** the app UI, the airplane-mode run, any app run on the M2 Pro.
+
+**Hard gates: 8/11 pass (↑1)**. Still open: #3 airplane mode with the UI · #9 video · #11 submission.
+
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | github.com/ahmetdogn/offlinic, 138 commits, `main` = origin |
+| 2 | README setup from a fresh clone | ✅ (↑ from ◐) | B `b2aa303`: fresh clone of `main`, no pip cache, `setup.sh` 9 min, `preflight.sh` ALL PASS in 53 s, 0 non-localhost sockets in 34 lsof samples (README "Setup"); 8 GB M1 `--small` run in README, 18/18 smoke |
+| 3 | Airplane mode, UI, demo Mac | ❌ | not run yet; next step, B is ready to `--save` |
+| 4 | Zero outbound connections | ✅ | static: only `http://{HOST}` (`app/main.py:106`) in `app/*.py` + `app/ui/*`; B's lsof: 0 in 29 + 34 samples. Airplane `--save` evidence missing (`docs/security/evidence/` does not exist yet) |
+| 5 | No secrets in repo or history | ✅ | key-shape regex over `git log -p --all` (138 commits): 0 hits; `.env` never in any commit |
+| 6 | Measured tuned vs base, held-out, reproducible | ✅ | `eval/results.md`: 3/11 → 10/11, JSON 6/60 → 60/60 |
+| 7 | ≥ 4 partner techs documented | ✅ | distil labs, chDB, Aikido, Gemini, Gradium in `docs/TECH_STACK.md` |
+| 8 | All APIs/tools documented | ✅ | `docs/API.md`, `docs/TECH_STACK.md` |
+| 9 | 2-min video | ❌ | Sun 12:00, script `docs/VIDEO_SCRIPT.md` |
+| 10 | Synthetic data only, stated | ✅ | README, bold |
+| 11 | Submission | ❌ | Sun 13:30 |
+
+**Automated checks (A, M1, `d6d1d7b`)**
+```
+PASS  shared/test_prompt_format.py: 18 passed
+PASS  check_eval: 80 test cases have all fields and valid labels
+PASS  check_eval: test ids are unique
+PASS  check_eval: no exact/near duplicates test vs 3861 train texts (5-gram Jaccard > 0.5)
+PASS  no *.gguf / *.part tracked; no tracked file > 10 MB; .env never committed
+PASS  secrets: 0 key-shape hits over full history (gitleaks not installed)
+B (M2 Pro, 5325762 + b2aa303): preflight ALL PASS – 55 tests, 18/18 smoke, sha256 OK, fine-tuned sorter installed, 0 non-localhost sockets
+B tester: 111 pass, 1 warn (dm05 K⁺ 6.4 → mittel)
+```
+
+**Layer 4, cold read (fresh subagent, no context, README top only for step 1):** "what is it" ✅, "why offline" ✅, "key number" ◐ (present but buried among 8 rows plus the judge score). It also found 8 doc problems: emergency count 31 vs 19, a stale "tuned runs on base weights" sentence, a log placeholder, adversarial false alarms left out, latency M1 2.6 vs 3.8 s unexplained, Whisper row without a source, "we prove it", and the base model being faster but never mentioned. **All fixed in `d6d1d7b`.** The README now opens with a headline key result, and the safety net is stated honestly as adding 0 measured catches.
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 distil track TECH (deep) | 8.5 (↑) | B: the installed tuned model reproduces `eval/runs/tuned.jsonl` 12/12 (it1: 0/12); live toggle dm21 base Spam/niedrig → tuned Termin/notfall, dm13/dm26 hoch → notfall; tuned p50 1.14 s on the M2 Pro | toggle not seen by me in the UI; one miss (te04) |
+| 2 Usefulness (deep) | 7 | inbox mail + voicemail, red with reason, chat, translation, cockpit | no labeled time-saved estimate; PVS only via folders |
+| 3 Creativity (deep) | 7 | voicemail channel with Whisper noise, injection case, raise-only net, offline check | not visible until the video exists |
+| 4 Sponsors | 8 | Aikido 25 findings, chDB real queries, Gemini cost measured (~$2.7/1,000) | – |
+| 5 Doctor (deep) | 7 | 112 hint, assists-never-decides, te04 disclosed | te04 missed by model and net; dm05 (K⁺ 6.4) → mittel in B's tester |
+| 6 MFA (deep) | 7 (↑) | B tester: chat answers in the UI language, MT label, 111 pass | dm05 under-triaged; alarm fatigue untestable at this n |
+| 7 Patient (deep) | 8 | anaphylaxis voicemail 07 red in 5.3 s with tuned (B) | – |
+| 8 Compliance (deep) | 8 | SQLCipher + Keychain, audit log, MDR wording | retention/deletion policy still not written |
+| 9 Red team | 8 | per B | – |
+| 10 Offline auditor | 8 | static + lsof, 0 sockets | airplane-mode `--save` file |
+| 11 ML skeptic (deep) | 7.5 (↑) | demo voicemails 07–10 labeled in README; safety-net column stated as 0 gain; count fixed; base faster disclosed | label review not blind to Gemini; one team wrote seeds and test set |
+| 12 Fresh clone | 7.5 (↑) | 9 min, ALL PASS (B); M1 8 GB `--small` documented | not timed by me |
+| 13 Code quality | 7 | per B | Aikido leftovers (duplicate import) |
+| 14 UX / a11y (deep) | 7 | icon + text NOTFALL, EN/DE | contrast not measured; German strings not proofread |
+| 15 Performance | 8 | tuned 1.14 / 1.07 s, RTF 0.12, start 6.5 s, RSS 6.9 GB (M2 Pro) | p95 on M1 in-app only (3.8 s) |
+| 16 Vibes (deep) | 6 | story strong | not rehearsed; no video; `--demo` fallback not rehearsed |
+| 17 Finale (deep) | 5 | roadmap + who pays in `docs/QA_DRILL.md` | no sourced market numbers, no price |
+
+Projected = 0.4 × 8.5 + 0.3 × 7 + 0.3 × 7 = **7.6** (vibes 6; side challenges strong).
+
+**Key numbers** (`eval/results.md`, n = 60, 11 emergencies): emergency recall base **3/11** · tuned **10/11** · Gemini **11/11** · rules 7/11; false alarms 0/49 for all; category 41/60 → 56/60 (Gemini 55/60); JSON valid 6/60 → 60/60; tuned p50 1.14 s on the M2 Pro vs Gemini 5.5 s; Gemini ~$2.7 per 1,000 messages, local 0 € API cost.
+
+**TOP 5 FIXES (points per minute)**
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| Airplane-mode run with the UI on the M2 Pro + `offline_check.sh --save` → `docs/security/evidence/` | 3, 10 (hard gate 3) | 15 | B + A |
+| Finish the in-progress swap of demo voicemails 07–10 (new Gradium files + `eval/make_demo_voicemails.py` are in the working tree, uncommitted), replay `--demo`, confirm the two new emergencies are red, then fix the README label | 11, 16 | 20 | A |
+| Time-saved estimate, **labeled as an estimate**, with the assumptions written out (messages/day × minutes saved), in README + pitch | 2, 17 | 15 | A |
+| Retention/deletion policy in two sentences in `docs/security/SECURITY.md` (what is kept, how "delete" works) | 8 | 10 | B |
+| Q&A drill out loud once (`docs/QA_DRILL.md`), especially "te04 miss" and "is it significant at n = 11" | 16, 17 | 15 | A + B |
+
+**Findings for the partner (B)**
+- dm05 (lab value K⁺ 6.4, potassium) → `mittel`, from your tester. A potassium of 6.4 is clinically urgent, so that is under-triage. It is a demo mail, not a test case, so we should not change it to fit. Either keep dm05 out of the video, or show it as an honest limitation.
+- `docs/security/evidence/` does not exist yet. The airplane-mode `--save` output belongs there and gets linked from README gate 4.
+- `review/from_B.md` still ends at G1 (21:20). Please add your G2 delta, mainly the toggle screenshots, so both scorecards cite the same evidence.
+
+**Decision, not a fix:** iteration 3 on B's $200 for te04-style cases (bleeding on anticoagulants). It would need a fresh eval and doc rewrite, and the test set must stay frozen. The earliest it could land is Sun morning, which risks the 12:00 freeze for +1/11 at best. My recommendation is **no**: keep te04 as the disclosed miss.
+
 ## G1b Sat 22:00 – projected score 7.4/10 (previous: 7.2 at G1, ↑)
 
 Delta review after three fixes (commits `4dca37e`, `b0d66ee`, plus B's `ef0430f` and `4081c87`). Checked in the repo and from the files; I did not run the app UI, the airplane-mode run or a fresh clone.
