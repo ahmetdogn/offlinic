@@ -139,18 +139,64 @@ def _sealed_connect(container: Path, key: str):
     return con
 
 
+_S_IFLNK = 0o120000
+
+
 def _zip_dir(src: Path) -> bytes:
+    """Zip the chDB working dir. chDB's Atomic databases use RELATIVE symlinks
+    (metadata/<db> -> ../store/..., data/<db>/<table> -> ../../store/...); they are stored as
+    symlinks, never followed, or the restored layout has duplicate directories and chDB refuses
+    to start ("Directory metadata/offlinic already exists")."""
     buf = io.BytesIO()
+    src = Path(src)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for p in sorted(src.rglob("*")):
-            if p.is_symlink():
-                continue
-            rel = p.relative_to(src).as_posix()
-            if p.is_dir():
-                z.write(p, rel + "/")
-            elif p.is_file():
-                z.write(p, rel)
+        for root, dirs, files in os.walk(src, followlinks=False):
+            for name in sorted(dirs + files):
+                p = Path(root) / name
+                rel = p.relative_to(src).as_posix()
+                if p.is_symlink():
+                    target = os.readlink(p)
+                    if os.path.isabs(target) or not _inside(src, (p.parent / target)):
+                        continue  # only relative links that stay inside the store are kept
+                    info = zipfile.ZipInfo(rel)
+                    info.external_attr = (_S_IFLNK | 0o777) << 16
+                    z.writestr(info, target)
+                elif p.is_dir():
+                    z.write(p, rel + "/")
+                elif p.is_file():
+                    z.write(p, rel)
     return buf.getvalue()
+
+
+def _inside(root: Path, p: Path) -> bool:
+    root = os.path.realpath(root)
+    q = os.path.normpath(os.path.join(root, os.path.relpath(os.path.abspath(p), os.path.abspath(root))))
+    return q == root or q.startswith(root + os.sep)
+
+
+def _unzip_dir(data: bytes, dest: Path) -> None:
+    """Restore a snapshot made by _zip_dir: files, directories and the relative symlinks.
+    Rejects absolute names, '..' components and links pointing outside `dest`."""
+    dest = Path(dest)
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for info in z.infolist():
+            name = info.filename
+            parts = Path(name).parts
+            if name.startswith("/") or ".." in parts:
+                raise ValueError(f"unsafe path in analytics snapshot: {name!r}")
+            out = dest / name
+            if (info.external_attr >> 16) & 0o170000 == _S_IFLNK:
+                target = z.read(info).decode()
+                if os.path.isabs(target) or not _inside(dest, out.parent / target):
+                    raise ValueError(f"unsafe symlink in analytics snapshot: {name!r} -> {target!r}")
+                out.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink(target, out)
+            elif name.endswith("/"):
+                out.mkdir(parents=True, exist_ok=True)
+            else:
+                out.parent.mkdir(parents=True, exist_ok=True)
+                with z.open(info) as fsrc, open(out, "wb") as fdst:
+                    shutil.copyfileobj(fsrc, fdst)
 
 
 class Analytics:
@@ -185,7 +231,21 @@ class Analytics:
             except Exception:
                 shutil.rmtree(self.path, ignore_errors=True)
                 raise
-        self._sess = chs.Session(str(self.path))
+        try:
+            self._sess = chs.Session(str(self.path))
+        except Exception:
+            if self._sealed is None or not self._sealed.exists():
+                raise
+            # A snapshot written by an earlier version can be unusable (e.g. chDB's symlinks were
+            # dropped). Keep it aside for inspection and start the analytics store fresh rather
+            # than running without a cockpit. Patient messages are in SQLite, not affected.
+            broken = self._sealed.with_name(self._sealed.name + time.strftime(".broken-%Y%m%d-%H%M%S"))
+            self._sealed.rename(broken)
+            log.warning("analytics snapshot could not be opened; moved to %s, starting a fresh store", broken.name)
+            shutil.rmtree(self.path, ignore_errors=True)
+            self.path = Path(tempfile.mkdtemp(prefix="offlinic-chdb-"))
+            os.chmod(self.path, 0o700)
+            self._sess = chs.Session(str(self.path))
         for stmt in DDL:
             self._exec(stmt)
         if self._sealed is not None:
@@ -199,10 +259,9 @@ class Analytics:
         finally:
             con.close()
         if row:
-            with zipfile.ZipFile(io.BytesIO(bytes(row[0]))) as z:
-                z.extractall(self.path)  # zipfile strips absolute paths and '..' components
+            _unzip_dir(bytes(row[0]), self.path)
         elif legacy.is_dir():
-            shutil.copytree(legacy, self.path, dirs_exist_ok=True, symlinks=False)
+            shutil.copytree(legacy, self.path, dirs_exist_ok=True, symlinks=True)  # keep chDB's relative links
             self._seal()  # encrypted copy must exist before the plaintext original is removed
         if legacy.is_dir():
             shutil.rmtree(legacy)
