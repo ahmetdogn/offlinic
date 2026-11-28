@@ -1,5 +1,12 @@
 # Reviews from B (newest on top)
 
+## Update Sat ~22:35 (airplane-mode run on the demo Mac)
+
+- Gates #3/#4: evidence committed (`docs/security/evidence/lsof-20261128-221154.txt`, header "Wi-Fi: Off", smoke 18/18).
+- Cockpit was empty after restart: chDB snapshot bug from Aikido #14 (symlinks), fixed + self-healing (e8d59aa).
+- For A: I fixed one line in `app/ui/app.js` (94377e6): `$("banners").replaceChildren(..., null)` rendered the text
+  "null" under "Inbox" whenever there was no emergency. Please pull before editing app.js.
+
 ## G1 Sat 21:20 – projected score 7.0/10 (previous: 4.6 at G0, ↑)
 
 Hard gates: **7/11 pass**, 1 partial, 3 open.
