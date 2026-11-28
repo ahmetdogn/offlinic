@@ -30,6 +30,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.medical</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>LSUIElement</key><true/>
   <key>LSArchitecturePriority</key><array><string>arm64</string></array>
   <key>NSMicrophoneUsageDescription</key>
   <string>Offlinic nimmt Sprachnachrichten auf und transkribiert sie lokal auf diesem Mac. Nichts verlässt das Gerät.</string>
@@ -37,21 +38,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Launcher: run this checkout's venv. Logs (no message content) go to ~/Library/Logs/Offlinic.log.
-cat > "$APP/Contents/MacOS/Offlinic" <<LAUNCH
-#!/bin/bash
-ROOT="$ROOT"
-LOG="\$HOME/Library/Logs/Offlinic.log"
-if [[ ! -x "\$ROOT/.venv/bin/python" || ! -f "\$ROOT/app/main.py" ]]; then
-  /usr/bin/osascript -e 'display alert "Offlinic is not set up" message "Run scripts/setup.sh in the Offlinic folder first (or the folder was moved: run scripts/make_app.sh again)." as critical'
-  exit 1
-fi
-cd "\$ROOT" || exit 1
-umask 077
-# python.org's Python is universal2: force arm64, or a script-launched bundle may start it under
-# Rosetta (x86_64) and the arm64-only wheels (llama.cpp, pydantic-core, ...) fail to load.
-exec /usr/bin/arch -arm64 "\$ROOT/.venv/bin/python" -m app.main "\$@" >>"\$LOG" 2>&1
-LAUNCH
+# Launcher: a tiny compiled program (scripts/launcher.c) that stays the PARENT of Python, so macOS
+# attributes the microphone to Offlinic.app (a script that exec()s Python would hand the permission
+# to python.org's Python, which declares no microphone use, and macOS would silently refuse).
+# Logs (no message content) go to ~/Library/Logs/Offlinic.log.
+xcrun clang -arch arm64 -O2 -Wall -o "$APP/Contents/MacOS/Offlinic" \
+  -DOFFLINIC_ROOT="\"$ROOT\"" "$ROOT/scripts/launcher.c"
 chmod 755 "$APP/Contents/MacOS/Offlinic"
 
 # Ad-hoc signature: gives macOS a stable identity for the microphone permission.

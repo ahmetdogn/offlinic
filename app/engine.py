@@ -368,7 +368,7 @@ def _chunks(text: str, size: int = _CHUNK_CHARS) -> list[str]:
 
 def to_wav16k(src: Path, dst: Path, max_seconds: int = config.MAX_AUDIO_SECONDS) -> None:
     """Decode with ffmpeg to 16 kHz mono PCM. Raises ValueError if the file is not decodable audio."""
-    cmd = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src),
+    cmd = [config.tool("ffmpeg"), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src),
            "-t", str(max_seconds), "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(dst)]
     res = subprocess.run(cmd, capture_output=True, timeout=120)
     if res.returncode != 0 or not dst.exists() or dst.stat().st_size < 1000:
@@ -376,7 +376,7 @@ def to_wav16k(src: Path, dst: Path, max_seconds: int = config.MAX_AUDIO_SECONDS)
 
 
 def audio_duration_s(path: Path) -> float:
-    res = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+    res = subprocess.run([config.tool("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of",
                           "default=nw=1:nk=1", str(path)], capture_output=True, text=True, timeout=30)
     try:
         return float(res.stdout.strip())

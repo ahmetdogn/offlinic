@@ -201,6 +201,8 @@ def enable_local_microphone(port: int) -> bool:
         objc.loadBundle("AVFoundation", {}, bundle_path="/System/Library/Frameworks/AVFoundation.framework",
                         scan_classes=False)
         status = objc.lookUpClass("AVCaptureDevice").authorizationStatusForMediaType_("soun")
+        logging.info("microphone permission status for this app: %s (0 ask, 1 restricted, 2 denied, 3 allowed)",
+                     status)
         if status in (1, 2):
             logging.warning("macOS denies the microphone to the app that started Offlinic. Enable it in "
                             "System Settings > Privacy & Security > Microphone (e.g. Terminal), then restart. "

@@ -32,6 +32,17 @@ DEMO_DIR = APP_DIR / "demo"
 DATA_DIR = Path(os.environ.get("OFFLINIC_DATA_DIR", ROOT / "var"))
 INBOX_DIR = Path(os.environ.get("OFFLINIC_INBOX_DIR", ROOT / "inbox"))
 
+def tool(name: str) -> str:
+    """Absolute path of a command-line tool (ffmpeg, ffprobe). Apps started from Finder/the Dock do
+    not get the shell's PATH, so Homebrew's folders are checked explicitly."""
+    import shutil
+
+    for candidate in (shutil.which(name), f"/opt/homebrew/bin/{name}", f"/usr/local/bin/{name}"):
+        if candidate and Path(candidate).is_file() and os.access(candidate, os.X_OK):
+            return candidate
+    return name  # let subprocess raise a clear FileNotFoundError
+
+
 HOST = "127.0.0.1"  # never 0.0.0.0: the API is reachable from this Mac only
 
 # Upload limits for POST /api/voicemail
