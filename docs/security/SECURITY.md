@@ -62,7 +62,7 @@ on every push. It is a development-time tool: nothing from Aikido runs inside th
 | Finding | Severity | File | Status |
 |---|---|---|---|
 | Dangerous use of `assert` (stripped under `python -O`, so the checks silently vanish) | Low | `training/build_dataset.py` | **Fixed:** explicit `ValueError` checks; rebuilt dataset is byte-identical |
-| Potential user input in HTTP request (SSRF) | Low | `scripts/smoke.py` | Open (B): the URL comes only from the local test harness; pin the base URL to `127.0.0.1` to close it |
+| Potential user input in HTTP request (SSRF): the URL came from the app's stdout | Low | `scripts/smoke.py` | **Fixed:** client builds a fixed `http://127.0.0.1:<int port>` origin and rejects any path that is not `/api/…`; smoke test still 17/17 PASS |
 
 ## How to verify yourself
 

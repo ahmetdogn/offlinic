@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -38,8 +39,13 @@ def check(ok: bool, name: str, detail: str = "") -> bool:
 
 
 class Client:
-    def __init__(self, base: str):
-        self.base, self.token = base, None
+    def __init__(self, port: int):
+        # Fixed loopback origin built from an integer port: the smoke test can only ever talk to
+        # the local app (no URL from process output reaches urlopen; Aikido SSRF finding).
+        port = int(port)
+        if not 0 < port < 65536:
+            raise ValueError(f"invalid port {port}")
+        self.base, self.token = f"http://127.0.0.1:{port}", None
 
     def req(self, method: str, path: str, body=None, files=None, timeout=300):
         headers = {}
@@ -59,6 +65,8 @@ class Client:
         elif body is not None:
             data = json.dumps(body).encode()
             headers["Content-Type"] = "application/json"
+        if not path.startswith("/api/") or "://" in path or ".." in path:
+            raise ValueError(f"refusing non-local API path {path!r}")
         r = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(r, timeout=timeout) as resp:
@@ -105,7 +113,7 @@ def main() -> int:
         startup = round(time.perf_counter() - t0, 1)
         if not check(url is not None and proc.poll() is None, "app starts headless", f"{startup}s to ready"):
             return 1
-        c = Client(url)
+        c = Client(urllib.parse.urlsplit(url).port or 0)
 
         s, st = c.req("GET", "/api/status")
         check(s == 200 and st.get("pin_gesetzt") is True and st["modelle"]["bereit"], "GET /api/status")
