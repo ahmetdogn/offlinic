@@ -1,0 +1,94 @@
+"""API contract tests: every endpoint returns the JSON shape documented in docs/API.md."""
+
+import subprocess
+
+from app.tests.conftest import wait_job
+
+TRIAGE_KEYS = {"kategorie", "prioritaet", "aktion", "frist", "zusammenfassung"}
+SUMMARY_KEYS = {"id", "kanal", "absender", "betreff", "eingang", "kategorie", "prioritaet",
+                "final_prioritaet", "aktion", "frist", "zusammenfassung", "sicherheitsnetz", "modell",
+                "status", "erledigt_am", "audio", "grund"}
+
+EMERGENCY = {"kanal": "mail", "absender": "becker@example.de", "betreff": "Mein Mann",
+             "text": "Mein Mann hat seit einer halben Stunde starken Druck auf der Brust und schwitzt."}
+REZEPT = {"kanal": "mail", "absender": "schulz@example.de", "betreff": "Folgerezept",
+          "text": "Kein Notfall, ich brauche nur ein Rezept für Ramipril 5 mg."}
+
+
+def test_status_public(anon):
+    r = anon.get("/api/status")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["offline"] is True and d["pin_gesetzt"] is True
+    assert {"tuned", "base", "chat", "whisper", "mock_aktiv", "bereit"} <= set(d["modelle"])
+
+
+def test_classify_both_models_same_shape(client):
+    for model in ("tuned", "base"):
+        r = client.post(f"/api/classify?model={model}", json={"nachricht": REZEPT})
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert TRIAGE_KEYS <= set(d)
+        assert {"final_prioritaet", "sicherheitsnetz", "modell", "backend", "parse_status",
+                "latenz_ms", "roh"} <= set(d)
+        assert d["modell"] == model
+
+
+def test_mail_flow_heute_detail_erledigt_cockpit(client):
+    r = client.post("/api/classify?model=tuned", json={"nachricht": EMERGENCY, "speichern": True})
+    nid = r.json()["id"]
+    assert isinstance(nid, int)
+    job = client.post("/api/mail", json=REZEPT).json()
+    assert wait_job(client, job["job_id"])["status"] == "fertig"
+
+    h = client.get("/api/heute").json()
+    assert {"datum", "zaehler", "nachrichten", "warteschlange"} <= set(h)
+    top = h["nachrichten"][0]
+    assert SUMMARY_KEYS <= set(top)
+    assert top["final_prioritaet"] == "notfall" and top["grund"]
+
+    d = client.get(f"/api/nachricht/{nid}").json()
+    assert d["text"].startswith("Mein Mann") and "audio_url" in d
+
+    # live toggle: re-classify the stored message with the base model
+    b = client.post("/api/classify?model=base", json={"id": nid}).json()
+    assert b["id"] == nid and b["modell"] == "base"
+
+    e = client.post(f"/api/nachricht/{nid}/erledigt").json()
+    assert e["status"] == "erledigt" and e["erledigt_am"]
+    assert client.post(f"/api/nachricht/{nid}/offen").json()["status"] == "offen"
+
+    c = client.get("/api/cockpit").json()
+    for k in ("pro_tag_kategorie", "notfaelle_heute", "mittlere_zeit_bis_erledigt_min", "latenz",
+              "kanaele", "pro_stunde", "laeufe", "abfragen", "quelle"):
+        assert k in c
+    assert len(c["pro_tag_kategorie"]) > 10  # seeded history
+
+
+def test_search_and_chat(client):
+    client.post("/api/classify?model=tuned", json={"nachricht": REZEPT, "speichern": True})
+    s = client.get("/api/suche", params={"q": "ramipril"}).json()
+    assert s["treffer"] and "ausschnitt" in s["treffer"][0]
+    nid = s["treffer"][0]["id"]
+    c = client.post("/api/chat", json={"id": nid, "frage": "Welches Medikament?"}).json()
+    assert {"id", "frage", "antwort", "latenz_ms", "modell"} <= set(c) and c["antwort"]
+
+
+def test_voicemail_upload(client, tmp_path):
+    wav = tmp_path / "vm.wav"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+                    "-ar", "16000", "-ac", "1", str(wav)], check=True)
+    r = client.post("/api/voicemail", files={"datei": ("vm.wav", wav.read_bytes(), "audio/wav")},
+                    data={"absender": "+49 171 0000000"})
+    assert r.status_code == 202, r.text
+    j = wait_job(client, r.json()["job_id"])
+    assert j["status"] == "fertig" and j["nachricht_id"]
+    d = client.get(f"/api/nachricht/{j['nachricht_id']}").json()
+    assert d["kanal"] == "voicemail" and d["audio_url"]
+    assert client.get(d["audio_url"]).status_code == 200
+
+
+def test_404s(client):
+    assert client.get("/api/nachricht/999999").status_code == 404
+    assert client.post("/api/nachricht/999999/erledigt").status_code == 404
+    assert "fehler" in client.get("/api/job/nope").json()
