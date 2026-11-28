@@ -153,6 +153,12 @@ class Ingest:
         except Exception as e:
             log.exception("job %s failed", job.id)
             job.status, job.fehler = "fehler", str(e)[:200]
+            if job.kind == "voicemail" and job.nachricht_id is None:
+                # A failed job never reaches the store, so nothing references the file: remove it.
+                try:
+                    Path(job.payload["audio"]).unlink(missing_ok=True)
+                except OSError:
+                    log.warning("could not remove failed upload for job %s", job.id)
 
     # ------------------------------------------------------------------ folder watcher
     def _watch(self) -> None:
