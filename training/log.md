@@ -43,6 +43,7 @@ d9d1f6ca: judge 0.923 · 2dfb1c68: judge 0.918 → mean 0.920, noise ±0.005. No
 - Teacher (zai.glm-5.3-low-thinking) vs student: teacher 0.920 ±0.005 (round 1, 142 rows); **final target = 0.931 (0.927 / 0.934, noise ±0.004) on the frozen 198-row test set.** Iter 1 students: Qwen3-1.7B 0.857 (base 0.501), Qwen3-0.6B 0.838 (base 0.368); gap to teacher 0.074.
 - Size: teacher = large cloud LLM; students Qwen3-1.7B (Q4_K_M ≈1.1 GB) and Qwen3-0.6B. Base GGUF built: models/qwen3-1.7b-base-Q4_K_M.gguf, 1.28 GB, sha256 079397b7…37ad (llama.cpp b11669, HF→f16→Q4_K_M).
 - Iteration that worked: test-set gap top-up (0 → 6 Pharma rows, KV/Kasse/Spam up) before freezing. Iteration that didn't: pending (fill from training iterations).
+- Tuned iter-1 GGUF: models/offlinic-1.7b-Q4_K_M.gguf, 1.11 GB (SLM 16448a80, merge.py → b11669 f16 → Q4_K_M).
 - GGUF plan: base and tuned both converted with llama.cpp b11669, HF → f16 → Q4_K_M; base = models/qwen3-1.7b-base-Q4_K_M.gguf, tuned = models/offlinic-1.7b-Q4_K_M.gguf; both to be published on Hugging Face for setup.sh.
 
 ## Iteration 1 error analysis (Qwen3-1.7B, platform predictions, 198 rows)
@@ -54,4 +55,6 @@ d9d1f6ca: judge 0.923 · 2dfb1c68: judge 0.918 → mean 0.920, noise ±0.005. No
 ## Iteration 2 (one change: coverage top-up)
 | Time | Job | Id | Price | Result |
 |---|---|---|---|---|
-| 11-28 16:40 | train top-up +500 on 85950bde, config_iter2_topup.yaml: case weights Praxisorga 4, routine/acute/Rx/pharma/spam 1, insurer/KV/Befund/referral 0.5, emergency + injection 0 | 618dd199-c951-43fe-a6c0-b4e6f4583a00 | $9.71 | running |
+| 11-28 16:40 | train top-up +500 on 85950bde, config_iter2_topup.yaml: case weights Praxisorga 4, routine/acute/Rx/pharma/spam 1, insurer/KV/Befund/referral 0.5, emergency + injection 0 | 618dd199-c951-43fe-a6c0-b4e6f4583a00 | $9.71 | JOB_SUCCESS, 2098 rows total (Praxisorga 36 → 148; niedrig 236 → 407, hoch 334 → 508) |
+| 11-28 18:55 | train Qwen3-1.7B (iter 2) | db7fc091-aa76-4ba8-9ddf-5c06bbe3d993 | $1.54 | running |
+| 11-28 18:55 | train Qwen3-0.6B (iter 2) | e27adacf-8141-40e9-afae-acc9091ad4db | $0.62 | running |
