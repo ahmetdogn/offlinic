@@ -4,7 +4,7 @@ Every technology Offlinic uses: what it does, where it is in the code, and wheth
 the app at runtime (always offline) or only during development and evaluation.
 
 **Rule:** the app makes zero network calls at runtime. Cloud services (distil labs training,
-Gemini, Gradium) were used only while building and evaluating, and none of them is imported by
+Gemini, Gradium, Tavily) were used only while building and evaluating, and none of them is imported by
 app code.
 
 ## Partner technologies
@@ -16,6 +16,7 @@ app code.
 | **Aikido** | Security scanning of the repo on every push: dependencies (SCA), code (SAST), secrets, IaC, licenses | Aikido GitHub app connected to this repo only; findings, fixes and before/after counts in `docs/security/SECURITY.md` | dev only | Medical data needs a secure build. First scan: 0 critical, 0 high, 0 medium, 2 low. Both fixed; the rescan shows 0 open issues |
 | **Gemini** (Google) | (1) drafts of seed and hard-case examples, corrected by hand; (2) the cloud comparison model in the eval; (3) judge for summary quality | `eval/run_eval.py` (`GeminiBackend`, `--judge`) | **dev / eval only**, never imported by `app/` | Shows how our offline model compares with a large cloud model on the same prompt and test set |
 | **Gradium** | Text-to-speech for a realistic audio test set: the hand-written voicemail test cases spoken with different voices and emotions | `eval/run_eval_audio.py` (Python SDK `gradium`, 19 German voices, speed/temperature for panicked vs bored callers), audio in `eval/audio/` (not in git); 4 of the files are app demo voicemails `app/demo/voicemails/07–10_*gradium*` | **dev / eval only** (the app only plays the pre-generated files; no Gradium call at runtime) | Tests the real voicemail path (audio → 8 kHz phone line → Whisper → model) instead of clean text: WER 0.10, end-to-end emergency recall per model in `eval/results_audio.md` |
+| **Tavily** | Evidence-based audit of the red-flag backstop: searches trusted health domains only (gesund.bund.de, gesundheitsinformation.de, 116117.de, NHS, ...) for official "call 112 now" warning signs, extracts the page text, and checks every emergency sentence against `app/safety.py` | `eval/audit_red_flags.py` (`research` calls the Tavily Python SDK `tavily-python` with `include_domains` and `include_raw_content`, and caches the results in `eval/red_flag_sources.jsonl` (git-ignored: third-party page text); `audit` runs offline and writes `eval/red_flag_audit.md`) | **dev only**, never imported by `app/` | The regex list was written from memory. Tavily checks it against what public health sources actually list, and the unmatched sentences become a review list for a doctor. The cache keeps the audit reproducible without network access |
 
 ## Runtime stack (all local)
 

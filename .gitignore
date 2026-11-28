@@ -66,3 +66,6 @@ training/sweep/
 
 # --- Per-machine app bundle (scripts/make_app.sh; contains this checkout's absolute path) ---
 Offlinic.app/
+
+# --- Tavily page cache (third-party page text, regenerate with eval/audit_red_flags.py research) ---
+eval/red_flag_sources.jsonl
