@@ -42,7 +42,11 @@ class App:
         settings = config.Settings(mock=mock or config.Settings().mock)
         self.port = port
         self.engine = Engine(settings)
-        self.store = Store(config.DATA_DIR / "offlinic.db")
+        from app.keystore import db_key
+
+        key, self.key_store = db_key(config.DATA_DIR)
+        self.store = Store(config.DATA_DIR / "offlinic.db", key=key)
+        logging.info("SQLite encrypted at rest (SQLCipher): %s, key in %s", self.store.encrypted, self.key_store)
         try:
             self.analytics = Analytics(config.DATA_DIR / "chdb")
             if seed and settings.seed_history and self.analytics.is_empty():

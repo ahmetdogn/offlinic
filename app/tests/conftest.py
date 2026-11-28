@@ -10,6 +10,7 @@ _TMP = Path(tempfile.mkdtemp(prefix="offlinic-test-"))
 os.environ["OFFLINIC_DATA_DIR"] = str(_TMP / "var")
 os.environ["OFFLINIC_INBOX_DIR"] = str(_TMP / "inbox")
 os.environ.setdefault("OFFLINIC_MOCK", "1")
+os.environ["OFFLINIC_KEYCHAIN"] = "0"  # tests use var/db.key, never the login Keychain
 
 PORT = 47811
 PIN = "4711"

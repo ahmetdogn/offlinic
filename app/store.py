@@ -87,10 +87,23 @@ def fts_query(user_input: str) -> Optional[str]:
     return " ".join('"' + w.replace('"', "") + '"*' for w in words)
 
 
+try:  # SQLCipher build of SQLite (AES-256 page encryption, FTS5 included)
+    import sqlcipher3 as _sqlite
+    ENCRYPTED = True
+except ImportError:  # pragma: no cover - only if the dependency is missing
+    _sqlite = sqlite3  # type: ignore[assignment]
+    ENCRYPTED = False
+
+
 class Store:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, key: Optional[str] = None):
+        """key: 64 hex chars -> database encrypted at rest with SQLCipher (raw key, no KDF)."""
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        if key is not None and not re.fullmatch(r"[0-9a-f]{64}", key):
+            raise ValueError("database key must be 64 hex characters")
+        self._key = key if ENCRYPTED else None
+        self.encrypted = self._key is not None
         self._local = threading.local()
         self._write_lock = threading.Lock()
         with self._conn() as c:
@@ -105,10 +118,19 @@ class Store:
         if c is None:
             old = os.umask(0o077)  # files created by SQLite are owner-only
             try:
-                c = sqlite3.connect(self.path, timeout=10, check_same_thread=False)
+                c = (_sqlite if self._key else sqlite3).connect(str(self.path), timeout=10,
+                                                                check_same_thread=False)
             finally:
                 os.umask(old)
-            c.row_factory = sqlite3.Row
+            if self._key:
+                c.execute(f"PRAGMA key = \"x'{self._key}'\"")  # validated hex, not user input
+                try:
+                    c.execute("SELECT count(*) FROM sqlite_master").fetchone()
+                except Exception as e:
+                    raise RuntimeError(
+                        f"{self.path.name} cannot be opened with this key (plaintext DB from an older "
+                        "version, or the Keychain entry changed). Move it away to start fresh.") from e
+            c.row_factory = (_sqlite if self._key else sqlite3).Row
             c.execute("PRAGMA journal_mode=WAL")
             c.execute("PRAGMA foreign_keys=ON")
             c.execute("PRAGMA secure_delete=ON")
@@ -194,7 +216,7 @@ class Store:
                    FROM nachrichten_fts JOIN nachrichten n ON n.id = nachrichten_fts.rowid
                    WHERE nachrichten_fts MATCH ? ORDER BY rank LIMIT ?""",
                 (fq, max(1, min(int(limit), 200)))).fetchall()
-        except sqlite3.OperationalError:
+        except (sqlite3.OperationalError, _sqlite.OperationalError):
             return []
         return [{**self._summary(r), "ausschnitt": r["ausschnitt"]} for r in rows]
 

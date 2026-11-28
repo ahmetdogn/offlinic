@@ -156,6 +156,26 @@ def test_files_are_owner_only(offlinic):
     assert oct(os.stat(db.parent).st_mode & 0o777) == "0o700"
 
 
+def test_database_encrypted_at_rest(client, offlinic):
+    import sqlite3
+
+    marker = "Geheimpatient Zyxwvut"
+    client.post("/api/classify", json={"nachricht": {**SAMPLE, "text": marker}, "speichern": True})
+    offlinic.store._conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    assert offlinic.store.encrypted
+    for suffix in ("", "-wal"):
+        p = str(offlinic.store.path) + suffix
+        if os.path.exists(p):
+            assert marker.encode() not in open(p, "rb").read()
+    raw = sqlite3.connect(offlinic.store.path)
+    try:
+        raw.execute("SELECT * FROM nachrichten").fetchall()
+        raise AssertionError("plain sqlite3 could read the encrypted database")
+    except sqlite3.DatabaseError:
+        pass
+    assert client.get("/api/suche", params={"q": "zyxwvut"}).json()["treffer"]  # FTS5 works encrypted
+
+
 def test_server_binds_localhost_only():
     from app import config
 
