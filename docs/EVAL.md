@@ -218,6 +218,14 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
   real Whisper) checks this.
 - **One reference label per case.** Some cases are borderline (`hoch` vs `mittel`, which date
   counts as `frist`). Accuracy on those is partly a judgement call.
+- **Summaries can be wrong even when the priority is right.** We score `zusammenfassung` only
+  with the Gemini judge (1–5), not for factual accuracy per case. Example (demo voicemail 08, not a
+  held-out case): the tuned model sets `notfall` correctly but summarizes "seine Frau ist
+  Insulinlos", while the caller says he does not know whether she injected insulin *twice*
+  (possible overdose). The base summary is accurate there. Staff must read the transcript; the
+  summary is a reading aid, never the basis for a decision.
+- **One known held-out emergency miss.** `te04` (heavy bleeding on Marcumar) gets `hoch`, and the
+  rule safety net does not catch it either. It still sorts high in the inbox, but not red.
 - **Not a medical device.** Offlinic sorts an inbox and supports staff. It does not diagnose,
   and every message is still read by a human.
 

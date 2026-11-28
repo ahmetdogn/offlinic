@@ -40,6 +40,27 @@ app code.
 |---|---|---|
 | Prompt format and output parser | `shared/prompt_format.py`, tests in `shared/test_prompt_format.py` | Training, eval and app all use the same `SYSTEM_PROMPT`, `build_prompt()` and `parse_output()`, so the model sees the same input it was trained on |
 
+## Data handling and retention
+
+What the app stores, where, and how it is deleted. All of it stays on the practice Mac.
+
+| Data | Where | Protection |
+|---|---|---|
+| Messages, transcripts, model results, FTS5 index | `var/offlinic.db` (`OFFLINIC_DATA_DIR`, `app/config.py:32`) | SQLCipher AES-256 (`app/store.py:90`), key in the macOS login Keychain (`app/keystore.py`), file mode 600, `PRAGMA secure_delete=ON` |
+| Voicemail audio | `var/uploads/` | directory 700, files 600; a failed upload is removed at once (`app/ingest.py:175`) |
+| Analytics tables | `var/chdb/` | inside the encrypted snapshot (`app/analytics.py`) |
+| Audit log (who did what, no message content) | `audit_log` table in the same database (`app/store.py:61`) | same as above |
+
+**Retention, as built:** nothing is deleted automatically. A message marked `erledigt` leaves the
+"Heute" view after the day it was done, but stays searchable. To delete everything, quit the app and
+remove the `var/` folder; without the database file the Keychain key unlocks nothing.
+
+**Retention, as intended (not implemented):** the inbox is a work queue, not the patient record.
+Anything clinically relevant belongs in the practice management system (PVS), which has its own
+legal retention duties. GDPR storage limitation (Art. 5(1)(e)) therefore points to a short inbox
+retention: we suggest deleting `erledigt` messages and their audio after a period the practice sets
+(e.g. 30 days) and keeping the audit log longer. This is a roadmap item, not a feature.
+
 ## Development tools
 
 | Tool | What for |
