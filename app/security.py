@@ -34,7 +34,8 @@ class Auth:
         self._tokens: dict[str, float] = {}
         self._fails = 0
         self._locked_until = 0.0
-        self._lock = threading.Lock()
+        self._gen = 0  # credential generation: bumped whenever the PIN is (re)written
+        self._lock = threading.RLock()  # re-entrant: enroll() holds it across set_pin()
         env_pin = os.environ.get("OFFLINIC_PIN")
         if env_pin and not self.pin_set():
             self.set_pin(env_pin)
@@ -64,9 +65,18 @@ class Auth:
             expected = self._enroll_code
             if not expected or not code or not hmac.compare_digest(code.encode(), expected.encode()):
                 raise PermissionError("Einrichtung nicht autorisiert")
+            # The PIN write, enrollment-code consumption and token issuance form one critical
+            # section; the token is bound to the PIN that was just written (no re-read of the file).
             self.set_pin(pin)
             self._enroll_code = None
-        return self.login(pin)
+            self._fails = 0
+            return self._issue_token()
+
+    def _issue_token(self) -> str:
+        with self._lock:
+            token = secrets.token_urlsafe(32)
+            self._tokens[token] = time.time()
+            return token
 
     @staticmethod
     def _hash(pin: str, salt: bytes) -> bytes:
@@ -78,16 +88,27 @@ class Auth:
         salt = secrets.token_bytes(16)
         data = {"salt": salt.hex(), "hash": self._hash(pin, salt).hex(), "algo": "scrypt-n14-r8-p1"}
         self.pin_file.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(self.pin_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            json.dump(data, f)
+        tmp = self.pin_file.with_name(f"{self.pin_file.name}.{secrets.token_hex(4)}.tmp")
+        with self._lock:
+            try:
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w") as f:
+                    json.dump(data, f)
+                os.replace(tmp, self.pin_file)
+            finally:
+                if tmp.exists():
+                    tmp.unlink()
+            # A new credential supersedes every session issued under the previous one.
+            self._gen += 1
+            self._tokens.clear()
 
     def login(self, pin: str) -> Optional[str]:
         """Return a new session token, or None. Locks out for 30 s after 5 wrong PINs."""
         with self._lock:
             if time.time() < self._locked_until:
                 raise PermissionError(f"Zu viele Fehlversuche. Bitte {LOCKOUT_S} Sekunden warten.")
-        data = json.loads(self.pin_file.read_text())
+            gen = self._gen
+            data = json.loads(self.pin_file.read_text())
         ok = hmac.compare_digest(self._hash(pin or "", bytes.fromhex(data["salt"])),
                                  bytes.fromhex(data["hash"]))
         with self._lock:
@@ -96,6 +117,8 @@ class Auth:
                 if self._fails >= MAX_FAILS:
                     self._fails, self._locked_until = 0, time.time() + LOCKOUT_S
                 return None
+            if gen != self._gen:
+                return None  # the PIN was replaced while this login was verifying: do not issue
             self._fails = 0
             token = secrets.token_urlsafe(32)
             self._tokens[token] = time.time()
