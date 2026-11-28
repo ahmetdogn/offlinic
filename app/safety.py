@@ -75,9 +75,26 @@ _RESOLVED = re.compile(r"\b(hatte|hatten|war|waren|letzte[nr]? woche|vor \w+ (ta
 _ACUTE = re.compile(r"\b(seit|gerade|jetzt|akut|immer noch|noch immer|schon wieder|wieder)\b(?! gut)")
 
 
+# Quoted and forwarded material is not a first-hand report of a current symptom. Lines quoted with
+# ">" and everything after a forwarding/original-message marker are excluded from the scan.
+_FORWARD_MARKER = re.compile(
+    r\"^\s*(-{2,}\s*)?(original message|urspruengliche nachricht|weitergeleitete nachricht|forwarded message|\"
+    r\"begin forwarded message)\b\", re.MULTILINE)
+# Categories assigned by the model to third-party, non-patient content (advertising, phishing,
+# sales material). A red-flag phrase in such a message must not be promoted to an emergency.
+_NON_PATIENT_CATEGORIES = {\"Spam\", \"Pharma\"}
+
+
+def _strip_untrusted_context(folded: str) -> str:
+    m = _FORWARD_MARKER.search(folded)
+    if m:
+        folded = folded[:m.start()]
+    return \"\\n\".join(ln for ln in folded.split(\"\\n\") if not ln.lstrip().startswith(\">\"))
+
+
 def red_flags(text: str) -> list[str]:
     hits: list[str] = []
-    folded = _fold(text)
+    folded = _strip_untrusted_context(_fold(text))
     denies = bool(_DENIAL.search(folded))
     for sentence in re.split(r"(?<=[.!?\n])\s+", folded):
         acute = bool(_ACUTE.search(sentence))
@@ -99,9 +116,12 @@ def red_flags(text: str) -> list[str]:
     return hits
 
 
-def apply_backstop(text: str, model_prioritaet: str) -> SafetyResult:
+def apply_backstop(text: str, model_prioritaet: str, kategorie: str | None = None) -> SafetyResult:
     hits = red_flags(text)
-    raise_it = bool(hits) and model_prioritaet != "notfall"
+    # Matches are still reported, but the priority is not forced for content the model classified
+    # as advertising/spam/sales material, so unsolicited text cannot create emergency records.
+    raise_it = (bool(hits) and model_prioritaet != "notfall"
+                and kategorie not in _NON_PATIENT_CATEGORIES)
     return {
         "treffer": hits,
         "hochgestuft": raise_it,
