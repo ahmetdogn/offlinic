@@ -1,5 +1,44 @@
 # Reviews from A (newest on top)
 
+## G1b Sat 22:00 – projected score 7.4/10 (previous: 7.2 at G1, ↑)
+
+Delta review after three fixes (commits `4dca37e`, `b0d66ee`, plus B's `ef0430f` and `4081c87`). Checked in the repo and from the files; I did not run the app UI, the airplane-mode run or a fresh clone.
+
+**Hard gates: 7/11 pass, unchanged** – FAILS/OPEN: #3 airplane mode with the UI · #9 video · #11 submission; #2 still partial (re-time after the `setup.sh` changes).
+
+| Fix from G1 | Status | Evidence |
+|---|---|---|
+| Tuned GGUF installed and benchmarked on the demo Mac (M2 Pro) | ✅ by B | `bench/results.md` 21:41: tuned p50 1.14 s mail / 1.07 s voicemail, base 0.94 s; peak RSS 6.87 GB; `app/models/sorter-tuned.gguf` present on both Macs now |
+| Iteration-2 judge score recorded | ✅ A | log, README, EVAL.md: base 0.503 → tuned 0.875 (iteration 1: 0.857), 40/40 emergencies on the platform split |
+| Gemini cost row filled | ✅ A | about $2.7 per 1,000 messages at the list price (thinking tokens measured separately); method in `docs/EVAL.md` |
+| 8 GB M1 run | ◐ | B's commit `4081c87` says "8 GB tested on M1 (--small)"; I have not re-run it |
+| Chat answers in the UI language | ✅ | `sprache: I.get()` in `app/ui/app.js:577` since `abbcd33` (not re-tested in the UI) |
+| Demo Mac named correctly | ✅ | M2 Pro in `EVAL.md` and this file |
+
+| Perspective | G1 | Now | Why |
+|---|---|---|---|
+| 1 distil track TECH | 7.5 | 8 | shipped model's score now documented, tuned installed and measured on the demo Mac, cost row measured; still no live base↔tuned toggle verified in the UI |
+| 4 Sponsors | 8 | 8 | Gemini cost now measured, not "n/a" |
+| 11 ML skeptic | 7 | 7 | unchanged: label review not blind to Gemini; demo voicemails 07–10 are held-out cases |
+| 12 Fresh clone | 6.5 | 6.5 | 8 GB claim unverified by me; re-time still open |
+| 15 Performance | 7.5 | 8 | tuned p50 1.1 s on the M2 Pro, RTF 0.12, start 6.5 s, RSS 6.87 GB |
+| all others | – | unchanged | |
+
+Projected = 0.4 × 8 + 0.3 × 7 + 0.3 × 7 = **7.4** (vibes 6).
+
+**Key numbers** (unchanged, `eval/results.md`, n = 60, 11 emergencies): emergency recall base **3/11** · tuned **10/11** · Gemini **11/11** · rules 7/11; false alarms 0/49 for all; category 41/60 → 56/60; JSON valid 6/60 → 60/60. New: tuned p50 1.1 s on the M2 Pro; Gemini about $2.7 per 1,000 messages.
+
+**TOP 5 FIXES now**
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| Airplane-mode run with the UI + `offline_check.sh --save` on the M2 Pro | 3, 10 | 15 | B + me |
+| Look at the UI toggle with the tuned GGUF: base vs tuned on demo voicemail 07 (anaphylaxis), screenshot for the video | 1, 16 | 10 | B + me |
+| Replace or label demo voicemails 07–10 (they are held-out cases) | 11 | 15 | A |
+| Fresh-clone timed re-test after the `setup.sh` changes | 12, 2 | 20 | B |
+| Cold-read jury agent on the README top, then fix what it can't answer | 2, 3, 17 | 15 | A |
+
+**Not done:** the Layer-4 cold read, the video check (no video), the Q&A drill.
+
 ## G1 Sat 21:45 – projected score 7.2/10 (previous: none; B's G1 says 7.0)
 
 Evidence below was checked in the repo at commit `5325762` on 2026-11-28 ~21:40 (M1, 8 GB). Not run from here: the airplane-mode UI run, the fresh-clone setup, any app run on the M2 Pro, the cold-read jury agent.
