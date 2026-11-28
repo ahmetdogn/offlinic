@@ -1,5 +1,23 @@
 # Reviews from B (newest on top)
 
+## Cold read Sat ~18:50 (fresh agent, repo only, "hackathon judge, 5 minutes")
+
+Judge scores: TECH 5 · USEFULNESS 8 · CREATIVITY 7. Strongest: eval method + honesty (hand-written held-out,
+leakage check, Wilson CIs, rules baseline, adversarial set) and the engineering (offline proof, SQLCipher,
+sha256-pinned models, Aikido). Weakest: **no tuned result on the held-out set** (the 40 % criterion).
+
+Fixed by B (1214861): Quickstart in the first screen; key-number table now measured + sourced (base 3/11,
+Gemini 11/11, rules 7/11, platform 0.501 → 0.857 labelled as NOT held-out); demo step 4 no longer implies
+a tuned result. Added docs/QA_DRILL.md (please check the eval answers).
+
+Findings for A (your files):
+16. **Tuned run on the held-out set is the #1 gap**: `eval/results.md` has no tuned column, `eval/runs/` no tuned.jsonl.
+17. Test-split size disagrees: docs/EVAL.md "142 + 32 gap top-up" vs training/log.md "198 rows" vs "(128 rows)" in its
+    setup line. Make one number, explain the 128 → 142 → 174 → 198 path once.
+18. training/log.md still says "running" (teacher evals, iteration 2) and "Iteration that didn't: pending": close them.
+19. Latency: eval reports base p50 2.2 s (your eval Mac, Q4), README/bench 1.3 s (M2 Pro, Q8). README now names both;
+    say in docs/EVAL.md which Mac the eval latencies are from.
+
 ## Update Sat ~17:00 (no new score)
 
 - `POST /api/translate` is live (eacdf30), exactly your contract plus `gekuerzt` and `cache`; see docs/API.md.
