@@ -228,6 +228,10 @@ def main(argv: list[str] | None = None) -> int:
     app = App(port=args.port or _free_port(), mock=args.mock, seed=not args.no_seed)
     app.start_server()
     print(f"OFFLINIC_URL={app.url}", flush=True)
+    enroll_code = app.auth.enroll_code
+    if args.headless and enroll_code:
+        # Delivered only to the launching process; required by POST /api/pin on first run.
+        print(f"OFFLINIC_ENROLL_CODE={enroll_code}", flush=True)
 
     if args.headless:
         app.load_models()
@@ -255,7 +259,9 @@ def main(argv: list[str] | None = None) -> int:
     brand_macos_app()
     enable_local_microphone(app.port)
     on_macos_terminate(app.shutdown)
-    webview.create_window("Offlinic", app.url, width=1360, height=880, min_size=(1000, 680),
+    # The code travels in the URL fragment: it is never sent to the server or in a Referer header.
+    window_url = app.url + (f"#enroll={enroll_code}" if enroll_code else "")
+    webview.create_window("Offlinic", window_url, width=1360, height=880, min_size=(1000, 680),
                           text_select=True)
     webview.start(private_mode=True, debug=os.environ.get("OFFLINIC_DEBUG") == "1")
     return 0
