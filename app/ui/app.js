@@ -382,12 +382,14 @@ function renderDetail() {
   $("d-from").textContent = m.absender || t("row.unknown");
   $("d-from").setAttribute("dir", "auto");
   $("d-when").textContent = `${t(m.kanal === "voicemail" ? "row.voicemail" : "row.mail")} · ${fmtWhen(m.eingang)}` +
-    (m.transkript_ms ? ` · Whisper ${ms(m.transkript_ms)}` : "");
+    (m.transkript_ms ? ` · Whisper ${ms(m.transkript_ms)}` : "") +
+    (m.sprache && m.sprache !== "de" ? ` · ${m.sprache.toUpperCase()}` : "");
+  S.showOrig = false;
   $("d-done").checked = m.status === "erledigt";
   const raised = m.sicherheitsnetz && m.sicherheitsnetz.hochgestuft;
   $("d-grund").textContent = [raised ? t("detail.raised") : null, m.grund].filter(Boolean).join(" · ");
   renderFacts();
-  $("d-text-label").textContent = t(m.kanal === "voicemail" ? "detail.text.vm" : "detail.text.mail");
+  $("d-text-label").textContent = m.kanal === "voicemail" ? `${t("detail.text.vm")} · ${t("detail.vm.hint")}` : t("detail.text.mail");
   renderText();
   $("d-audio-block").hidden = !(m.kanal === "voicemail" && m.audio_url);
   $("d-audio-info").textContent = m.audio_dauer_s ? `${Math.round(m.audio_dauer_s)} s` : "";
@@ -439,6 +441,16 @@ function renderText() {
   for (const id of ["d-subject", "d-text"]) $(id).setAttribute("dir", "auto");
   $("d-subject").textContent = showTr ? (tr.betreff || "") : (m.betreff || "");
   $("d-text").textContent = showTr ? (tr.text || t("detail.text.empty")) : (m.text || t("detail.text.empty"));
+  const foreign = Boolean(m.text_original && m.sprache && m.sprache !== "de");
+  let ob = document.getElementById("orig-toggle");
+  if (!ob) { ob = h("button", {id: "orig-toggle", type: "button", class: "ofl-btn ofl-btn--ghost", onclick: () => { S.showOrig = !S.showOrig; renderText(); }}); $("d-text-label").after(ob); }
+  ob.hidden = !foreign;
+  if (foreign) {
+    const lang = m.sprache.toUpperCase();
+    ob.textContent = S.showOrig ? `Deutsch, maschinell übersetzt` : `Original (${lang})`;
+    if (S.showOrig && !showTr) $("d-text").textContent = m.text_original;
+    if (S.showOrig) $("d-text").setAttribute("dir", "auto");
+  }
   $("tr-note").textContent = showTr ? tr.note : "";
   $("tr-run").disabled = S.tr.busy;
 }
@@ -462,7 +474,7 @@ async function translateCurrent() {
     if (!res) {
       const frage = `Übersetze die gesamte Nachricht (Betreff und Text) vollständig in diese Sprache: ${I.TARGETS[lang]} (${lang}). `
         + "Gib nur die Übersetzung aus, ohne Kommentar.";
-      const r = await api("/api/chat", {json: {id: m.id, frage}});
+      const r = await api("/api/chat", {json: {id: m.id, frage, sprache: lang}});
       res = {betreff: "", text: r.antwort || "", note: `${t("tr.fallback")} · ${ms(r.latenz_ms)}`};
     }
     if (S.detail && S.detail.id === m.id) {
@@ -562,7 +574,7 @@ async function askChat(q) {
   const wait = h("div", {class: "bubble bubble--a muted", text: t("chat.thinking")});
   log.append(wait);
   try {
-    const r = await api("/api/chat", {json: {id: m.id, frage: q.slice(0, 500)}});
+    const r = await api("/api/chat", {json: {id: m.id, frage: q.slice(0, 500), sprache: I.get()}});
     wait.replaceWith(h("div", {class: "bubble bubble--a", dir: "auto"}, r.antwort || t("chat.none"),
       h("small", {text: `${r.modell || t("chat.local")} · ${ms(r.latenz_ms)} · offline`})));
   } catch (e) { wait.textContent = t("chat.err", {e: e.message}); }
