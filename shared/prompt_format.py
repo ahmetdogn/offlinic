@@ -343,6 +343,9 @@ def _norm_frist(v) -> tuple[Optional[str], bool]:
     return None, False
 
 
+EMERGENCY_AKTION = "Sofort zurückrufen"
+
+
 def _norm_text(v, limit: int) -> Optional[str]:
     if v is None:
         return None
@@ -369,6 +372,11 @@ def _normalize(obj: dict) -> tuple[Triage, bool]:
     summary = _norm_text(obj.get("zusammenfassung"), MAX_SUMMARY_CHARS) or ""
     clean &= obj.get("aktion") is None or isinstance(obj.get("aktion"), str)
     clean &= isinstance(obj.get("zusammenfassung"), str)
+
+    if prio == "notfall" and aktion != EMERGENCY_AKTION:
+        # Emergency invariant: the action for notfall is always the callback.
+        aktion = EMERGENCY_AKTION
+        clean = False
 
     triage: Triage = {
         "kategorie": kat or FALLBACK["kategorie"],

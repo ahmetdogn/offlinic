@@ -152,7 +152,10 @@ class Store:
             "audio_datei": audio_datei, "audio_dauer_s": audio_dauer_s,
             "kategorie": result["kategorie"], "prioritaet": result["prioritaet"],
             "final_prioritaet": result.get("final_prioritaet", result["prioritaet"]),
-            "aktion": result.get("aktion"), "frist": result.get("frist"),
+            "aktion": ("Sofort zurückrufen"
+                       if result.get("final_prioritaet", result["prioritaet"]) == "notfall"
+                       else result.get("aktion")),
+            "frist": result.get("frist"),
             "zusammenfassung": result.get("zusammenfassung") or "",
             "sicherheitsnetz": json.dumps(result.get("sicherheitsnetz") or {}, ensure_ascii=False),
             "modell": result.get("modell", "tuned"), "backend": result.get("backend", "?"),
