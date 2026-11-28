@@ -1,19 +1,19 @@
 # Jury Q&A drill
 
 One- or two-sentence answers for the live pitch and the finale. Every number comes from a file in
-this repo (source in brackets); Tuned numbers: distil labs iteration 1, eval/results.md (Sat 18:55).
+this repo (source in brackets); Tuned numbers: distil labs iteration 2 (`offlinic-1.7b-it2-Q4_K_M.gguf`), eval/results.md (Sat 21:20).
 If a judge asks for something we have not measured, say so: "we have not measured that yet".
 
-Key numbers to know by heart (eval/results.md, Sat 18:55; held-out = 60 hand-written messages, 11 emergencies):
+Key numbers to know by heart (eval/results.md, Sat 21:20, iteration 2; held-out = 60 hand-written messages, 11 emergencies):
 
 | | Emergency recall (held-out) | Valid JSON without repair | Latency p50 (email) | Data leaves device |
 |---|---|---|---|---|
 | Base Qwen3-1.7B, same prompt | **3/11** (email 1/6, voicemail 2/5) | 6/60 | 2.3 s (eval Mac) | no |
-| **Fine-tuned (distil labs)** | **10/11** (email 5/6, voicemail 5/5), 0 false alarms / 49 | **60/60** | 2.3 s (eval Mac) | no |
+| **Fine-tuned (distil labs)** | **10/11** (email 5/6, voicemail 5/5), 0 false alarms / 49 | **60/60** | 2.6 s (eval Mac) | no |
 | Rules only (`app/safety.py`) | 7/11 | – (no categories) | 0 ms | no |
 | Gemini (cloud) | 11/11 | 60/60 | 5.5 s | **yes** |
 
-Also: category 68% → 90% (Gemini 92%), priority 47% → 80% (85%); adversarial emergencies 0/8 → 8/8; real audio end-to-end 3/5 → 5/5. The one miss: te04 (bleeding while on blood thinners) rated "hoch". [eval/results.md, eval/results_audio.md] · distil labs platform judge score (198-row test split): base 0.501 → tuned 0.857 (iteration 1) [training/log.md]
+Also: category 68% → 93% (Gemini 92%), priority 47% → 82% (85%); adversarial emergencies 0/8 → 8/8; real audio end-to-end 3/5 → 5/5. The one miss: te04 (bleeding while on blood thinners) rated "hoch". [eval/results.md, eval/results_audio.md] · distil labs platform judge score (198-row test split): base 0.501 → tuned 0.857 (iteration 1) [training/log.md]
 
 ## The model
 

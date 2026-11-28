@@ -4,7 +4,7 @@ Recorded on the demo Mac (M2 Pro), screen + voice-over, **≤ 2:00**. Rules from
 open with the problem (not the logo), Wi-Fi visibly off, live base↔tuned toggle, eval table on
 screen, key number visible ≥ 3 s, English captions for every German moment.
 
-Numbers below are from `eval/results.md` (Sat 18:55, distil labs iteration 1). Never say a number
+Numbers below are from `eval/results.md` (Sat 21:20, distil labs iteration 2). Never say a number
 that is not in `eval/results.md` or `bench/results.md`.
 
 ## Setup before recording (10 min)
