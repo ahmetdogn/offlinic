@@ -56,5 +56,5 @@ d9d1f6ca: judge 0.923 · 2dfb1c68: judge 0.918 → mean 0.920, noise ±0.005. No
 | Time | Job | Id | Price | Result |
 |---|---|---|---|---|
 | 11-28 16:40 | train top-up +500 on 85950bde, config_iter2_topup.yaml: case weights Praxisorga 4, routine/acute/Rx/pharma/spam 1, insurer/KV/Befund/referral 0.5, emergency + injection 0 | 618dd199-c951-43fe-a6c0-b4e6f4583a00 | $9.71 | JOB_SUCCESS, 2098 rows total (Praxisorga 36 → 148; niedrig 236 → 407, hoch 334 → 508) |
-| 11-28 18:55 | train Qwen3-1.7B (iter 2) | db7fc091-aa76-4ba8-9ddf-5c06bbe3d993 | $1.54 | running |
-| 11-28 18:55 | train Qwen3-0.6B (iter 2) | e27adacf-8141-40e9-afae-acc9091ad4db | $0.62 | running |
+| 11-28 18:55 | train Qwen3-1.7B (iter 2) | db7fc091-aa76-4ba8-9ddf-5c06bbe3d993 | $1.54 | **base 0.503 → tuned 0.875** (judge, 198 rows; iter 1: 0.857). Emergency recall 40/40, 1 false alarm, kategorie agrees with teacher label 191/198, 198/198 parsed. **Shipped model** (`offlinic-1.7b-it2-Q4_K_M.gguf`) |
+| 11-28 18:55 | train Qwen3-0.6B (iter 2) | e27adacf-8141-40e9-afae-acc9091ad4db | $0.62 | base 0.381 → tuned 0.871 (iter 1: 0.838); not shipped (1.7B chosen) |
