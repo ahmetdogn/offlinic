@@ -76,9 +76,10 @@ internet **once** for setup.
 On macOS 14, `brew install python@3.12` compiles from source (very slow); a Python 3.12 from
 python.org or `uv python install 3.12` on your PATH is faster. If you reuse an existing `.venv`
 without pip, run `.venv/bin/python -m ensurepip` first.
-Measured fresh-clone run (Sat 18:25, commit 203e27e, no pip cache, Python 3.12 / ffmpeg / Xcode
-tools already installed): `setup.sh` **10 min** (compiling llama.cpp + whisper.cpp with Metal and the
-4.5 GB model download), then `preflight.sh` **ALL PASS** in 48 s.
+Measured fresh-clone run (Sat 21:45, commit ef0430f, M2 Pro, no pip cache, Python 3.12 / ffmpeg / Xcode
+tools already installed): `setup.sh` **9 min** (compiling llama.cpp + whisper.cpp with Metal, then the
+sha256-verified models incl. the fine-tuned sorter, then `Offlinic.app`), `preflight.sh` **ALL PASS** in
+53 s (real models, 0 non-localhost sockets in 34 lsof samples).
 
 ```bash
 # 1. Tools (skip what you already have)
