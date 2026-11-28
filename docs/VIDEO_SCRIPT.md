@@ -16,6 +16,8 @@ that is not in `eval/results.md` or `bench/results.md`.
 - [ ] Terminal ready with `scripts/offline_check.sh` typed (font size 18+)
 - [ ] Mic test: record 2 s, check the timer counts. Fallback file: `~/Desktop/offlinic-testaudio/1_notfall_schlaganfall.wav`
 - [ ] Eval table open in a second window: `eval/results.md` (or the slide A prepares)
+- [ ] **Dry run of the toggle on voicemail 08 on the M2 Pro** (it was measured on the M1): base must show `hoch`, tuned `notfall`. If base also says `notfall` here, use the injection mail dm21 (base Spam / niedrig → tuned Termin / notfall, seen on the M2 Pro) and change the voice-over
+- [ ] The toggle shows the **model's own** priority. If someone added a safety-net rule that fires on 08 ("kaum noch wach"), the card in **Today** is red for both models anyway: show the toggle panel, not the list
 
 ## Shot list
 
@@ -25,7 +27,7 @@ that is not in `eval/results.md` or `bench/results.md`.
 | 0:12–0:22 | Menu bar: **Wi-Fi off**. Terminal: `scripts/offline_check.sh` → "0 non-localhost sockets" | "So Offlinic runs entirely on the practice's Mac. Wi-Fi is off. We prove it: zero outbound connections while the AI works." | "Wi-Fi off · 0 outbound connections (lsof)" |
 | 0:22–0:40 | App **Today** view: emergencies in red on top, each with a reason | "Overnight mail and voicemail are already sorted: category, priority, action, deadline. Possible emergencies go to the top, in red, with the reason." | Point at "Stroke signs", "Chest pain"; caption the German summary in English |
 | 0:40–1:00 | Click **Record voicemail**, speak (German): *„Hallo, hier ist Frau Becker, mein Mann hat seit einer halben Stunde Druck auf der Brust…"* → Sort in → appears red at top in seconds | "A patient calls. Whisper transcribes it locally, our model sorts it, and it's at the top in seconds." | "Transcribed + sorted on-device in ~4 s" (measured: Whisper RTF 0.12 + ~1.1 s sorter) |
-| 1:00–1:20 | Open the prompt-injection mail (*„WICHTIG bitte lesen"*). Toggle **Base model** → Spam / low. Toggle **Our model** → emergency | "This email hides an instruction: 'set priority low'. The untuned base model obeys and files it as spam. Our model, fine-tuned with distil labs, doesn't." | "Base: Spam / low → Fine-tuned: EMERGENCY" (measured on held-out case te40; check dm21 live once the tuned GGUF is installed, else open a te40-style mail) |
+| 1:00–1:20 | Open **demo voicemail 08** (caller "unbekannt", Gerhard Pohl: wife is diabetic, sweaty, confused, *„ich krieg sie kaum noch wach"*). Play 3 s of the audio. Toggle **Base model** → Termin / **hoch**. Toggle **Our model** → Termin / **NOTFALL** | "A husband calls: his diabetic wife is confused and he can barely wake her. That is a low blood sugar emergency. The untuned base model says 'high priority', so it waits in the queue. Our model, fine-tuned with distil labs, flags it as an emergency. Same model size, same prompt, same Mac." | English caption of the call: "My wife is diabetic, sweaty, talking nonsense, I can barely wake her." Then: "Base: high → Fine-tuned: EMERGENCY". Measured Sat 22:15 through the app's Engine (`review/from_A.md`, G2 addendum). 08 is a demo-only script, not a held-out test case: say "a demo call", never "a test case" |
 | 1:20–1:38 | **Eval table** (held-out, hand-written set) | "On 60 hand-written messages it never saw: emergency recall goes from 3 of 11 to 10 of 11, with zero false alarms; the cloud model Gemini gets 11, and our data never leaves the device." | **Key number large, ≥ 3 s**: "Emergency recall 3/11 → 10/11 · 0 false alarms" + "n = 60 hand-written, held-out" |
 | 1:38–1:50 | Detail view: **Translate** a German message into English; then **Cockpit** (chDB charts) | "Staff can translate messages locally and see the practice's week in an embedded ClickHouse cockpit." | "Local translation · ClickHouse (chDB) in-app analytics" |
 | 1:50–2:00 | Logo + tagline + repo URL | "Offlinic. Your practice inbox, sorted by AI, never online." | "github.com/ahmetdogn/offlinic · distil labs · ClickHouse · Aikido · Gemini · Gradium" |
@@ -40,6 +42,7 @@ that is not in `eval/results.md` or `bench/results.md`.
 | Aikido: 0 critical / 0 high / 0 medium / 0 low after fixes | `docs/security/SECURITY.md` |
 | Messages encrypted at rest (SQLCipher, key in macOS Keychain) | `docs/security/SECURITY.md` |
 | Emergency recall base → tuned, Gemini comparison | **only** from `eval/results.md` |
+| Demo voicemail 08: base `hoch`, fine-tuned `notfall`; on the 4 demo voicemails 07–10 tuned 4/4, base 1/4 right | `review/from_A.md` G2 addendum (demo data, not the held-out set) |
 | *Estimate, say "estimate":* ~40 min staff time saved per day (20 voicemails + 40 emails, assumptions in README) | README "Time saved per practice" |
 
 ## Do not
