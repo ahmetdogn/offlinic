@@ -48,6 +48,8 @@ class App:
             if seed and settings.seed_history and self.analytics.is_empty():
                 n = self.analytics.seed_history()
                 logging.info("seeded %d synthetic history events into chDB", n)
+            runs = self.analytics.load_all_runs(config.ROOT)
+            logging.info("chDB run tables: %s", runs)
         except Exception:
             logging.exception("chDB unavailable - cockpit disabled")
             self.analytics = None

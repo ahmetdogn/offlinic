@@ -197,6 +197,20 @@ class Analytics:
             tmp.unlink(missing_ok=True)
         return table
 
+    def load_all_runs(self, root: Path) -> list[str]:
+        """Load bench/runs/*.jsonl and eval/results/*.json[l] as bench_<name> / eval_<name> tables."""
+        loaded = []
+        for kind, folder in (("bench", root / "bench" / "runs"), ("eval", root / "eval" / "results")):
+            if not folder.is_dir():
+                continue
+            for f in sorted(folder.iterdir()):
+                if f.suffix in (".json", ".jsonl") and f.is_file() and not f.is_symlink():
+                    try:
+                        loaded.append(self.load_run(kind, f.stem, f))
+                    except Exception as e:
+                        log.warning("could not load %s run %s: %s", kind, f.name, e)
+        return loaded
+
     # ------------------------------------------------------------------ demo history
     def is_empty(self) -> bool:
         r = self.query(f"SELECT count() AS n FROM {DB}.ereignisse")
