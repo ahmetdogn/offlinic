@@ -50,6 +50,11 @@ class ChatIn(BaseModel):
     frage: str = Field(..., min_length=1, max_length=500)
 
 
+class TranslateIn(BaseModel):
+    id: int
+    sprache: str = Field(..., pattern=r"^[a-z]{2}$")
+
+
 class PinIn(BaseModel):
     pin: str = Field(..., min_length=4, max_length=8)
 
@@ -246,6 +251,37 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
         return {"id": body.id, "frage": body.frage, "antwort": antwort,
                 "latenz_ms": round((time.perf_counter() - t0) * 1000, 1),
                 "modell": engine.paths.chat.name}
+
+    _tr_cache: dict[tuple[int, str], dict] = {}
+
+    @app.post("/api/translate")
+    def translate(body: TranslateIn):
+        from app.engine import SPRACHEN
+
+        if body.sprache not in SPRACHEN:
+            raise HTTPException(400, f"Sprache nicht unterstützt: {body.sprache}")
+        m = store.get(body.id)
+        if m is None:
+            raise HTTPException(404, "Nachricht nicht gefunden")
+        key = (body.id, body.sprache)
+        if key in _tr_cache:
+            return {**_tr_cache[key], "cache": True}
+        import time
+        t0 = time.perf_counter()
+        if body.sprache == "de":  # messages are German already
+            res = {"betreff": m.get("betreff") or "", "text": m.get("text") or "", "gekuerzt": False,
+                   "backend": "original"}
+        else:
+            res = engine.translate(m, body.sprache)
+        out = {"id": body.id, "sprache": body.sprache, "betreff": res["betreff"], "text": res["text"],
+               "gekuerzt": res["gekuerzt"], "latenz_ms": round((time.perf_counter() - t0) * 1000, 1),
+               "modell": engine.paths.chat.name if res["backend"] == "llama.cpp" else res["backend"],
+               "cache": False}
+        if len(_tr_cache) > 200:
+            _tr_cache.clear()
+        _tr_cache[key] = out
+        store.audit("translate", f"id={body.id} sprache={body.sprache}")
+        return out
 
     @app.get("/api/cockpit")
     def cockpit():

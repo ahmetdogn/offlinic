@@ -94,6 +94,7 @@ async function api(path, opts = {}) {
 | POST | `/api/mail` | ✓ | add an email → job |
 | GET | `/api/job/{job_id}` | ✓ | job progress |
 | POST | `/api/chat` | ✓ | ask the local LLM about one message |
+| POST | `/api/translate` | ✓ | translate one message with the local LLM |
 | GET | `/api/cockpit` | ✓ | chDB analytics |
 
 ### GET /api/status
@@ -238,6 +239,24 @@ Request `{"id": 17, "frage": "Was genau möchte die Patientin?"}` (max 500 chars
 ```json
 {"id": 17, "frage": "...", "antwort": "Sie bittet um ...", "latenz_ms": 1830.4, "modell": "chat-4b.gguf"}
 ```
+
+### POST /api/translate
+
+Request `{"id": 17, "sprache": "en"}`. `sprache` ∈ `en de tr ar uk ru pl fr es it fa`
+(same list as `TARGETS` in `app/ui/i18n.js`). Runs on the local chat model, offline; results are
+cached per message and language until the app restarts. `de` returns the original unchanged.
+
+```json
+{"id": 17, "sprache": "en", "betreff": "My father", "text": "Hello, I am currently with my father …",
+ "gekuerzt": false, "latenz_ms": 2480.3, "modell": "chat-4b.gguf", "cache": false}
+```
+
+`gekuerzt: true` = body longer than 6,000 characters; only the first 6,000 were translated.
+Errors: `400` unsupported language · `404` unknown id · `422` malformed `sprache`.
+
+**Label it as machine translation** ("Maschinelle Übersetzung, nur zur Orientierung"). Measured on
+demo mails: English is good; Turkish and Arabic are understandable but contain errors. The original
+German text stays the reference. Embedded instructions in the message are translated, not followed.
 
 ### GET /api/cockpit
 

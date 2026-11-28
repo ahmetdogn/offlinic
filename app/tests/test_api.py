@@ -144,3 +144,27 @@ def test_engine_always_receives_eingang(offlinic, client):
         offlinic.engine.classify = orig
     assert seen[0] == given
     assert len(seen) == 3 and all(isinstance(e, str) and len(e) >= 10 for e in seen), seen
+
+
+def test_translate_contract_and_validation(client):
+    nid = client.post("/api/classify", json={"nachricht": REZEPT, "speichern": True}).json()["id"]
+    r = client.post("/api/translate", json={"id": nid, "sprache": "en"})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert {"id", "sprache", "betreff", "text", "gekuerzt", "latenz_ms", "modell", "cache"} <= set(d)
+    assert d["sprache"] == "en" and d["text"] and d["cache"] is False
+    assert client.post("/api/translate", json={"id": nid, "sprache": "en"}).json()["cache"] is True
+    de = client.post("/api/translate", json={"id": nid, "sprache": "de"}).json()
+    assert de["text"] == REZEPT["text"]
+    assert client.post("/api/translate", json={"id": nid, "sprache": "xx"}).status_code == 400
+    assert client.post("/api/translate", json={"id": nid, "sprache": "../etc"}).status_code == 422
+    assert client.post("/api/translate", json={"id": 999999, "sprache": "en"}).status_code == 404
+
+
+def test_translate_chunks_long_text():
+    from app.engine import _chunks
+
+    text = "\n\n".join(f"Absatz {i}. " + "Satz mit Inhalt. " * 30 for i in range(8))
+    parts = _chunks(text)
+    assert len(parts) > 1 and all(len(p) <= 1300 for p in parts)
+    assert "".join(parts).replace("\n", "").replace(" ", "") == text.replace("\n", "").replace(" ", "")
