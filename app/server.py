@@ -65,10 +65,62 @@ def _err(status: int, msg: str) -> JSONResponse:
     return JSONResponse({"fehler": msg}, status_code=status)
 
 
+class _BodyTooLarge(Exception):
+    pass
+
+
+class _UploadBodyLimit:
+    """Pure ASGI limiter that counts the bytes actually received for the upload route.
+
+    It does not trust Content-Length (which is ignored for chunked requests or may be absent/forged)
+    and aborts before multipart parsing can spool more than the limit to disk or memory.
+    """
+
+    def __init__(self, app, path: str, limit: int):
+        self.app = app
+        self.path = path
+        self.limit = limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("method") != "POST" or scope.get("path") != self.path:
+            await self.app(scope, receive, send)
+            return
+
+        state = {"seen": 0, "over": False}
+
+        async def limited_receive():
+            message = await receive()
+            if message["type"] == "http.request":
+                state["seen"] += len(message.get("body", b""))
+                if state["seen"] > self.limit:
+                    state["over"] = True
+                    raise _BodyTooLarge()
+            return message
+
+        async def limited_send(message):
+            if state["over"]:
+                return  # discard anything the application emits after the limit was exceeded
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, limited_send)
+        except BaseException:
+            # Frameworks may re-wrap the exception (e.g. as HTTP 400); the overflow flag is authoritative.
+            if not state["over"]:
+                raise
+        if state["over"]:
+            body = JSONResponse({"fehler": "Datei zu groß (max. 25 MB)"}, status_code=413,
+                                headers={"Connection": "close"})
+            await body(scope, receive, send)
+
+
 def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastAPI:
     app = FastAPI(title="Offlinic local API", version=API_VERSION, docs_url=None, redoc_url=None,
                   openapi_url=None)
     app.state.port = port
+    # Innermost middleware (added first): bounds the bytes read while the multipart body is parsed.
+    app.add_middleware(_UploadBodyLimit, path="/api/voicemail",
+                       limit=config.MAX_UPLOAD_BYTES + 64 * 1024)
 
     upload_state = {"inflight": 0}
 
