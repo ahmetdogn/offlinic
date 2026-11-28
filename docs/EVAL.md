@@ -172,7 +172,7 @@ iteration 2 (`offlinic-1.7b-it2-Q4_K_M.gguf`, Qwen3-1.7B, Q4_K_M; iteration 1 ru
 
 Adversarial subset (n=20, includes prompt injection, other languages): emergency recall base
 0/8, tuned 8/8, Gemini 8/8. End-to-end audio (Gradium TTS → phone line → Whisper → model):
-emergency recall base 3/5, tuned 5/5. Platform test (distil labs judge, 198 rows): base 0.501 →
+emergency recall base 3/5, tuned 5/5. Platform test (distil labs judge, 198 rows): base 0.503 →
 tuned 0.875 (iteration 2, the shipped model; iteration 1: 0.857), teacher 0.931. Emergencies on that split: 40/40 found, 1 false alarm.
 
 **Confusion matrix (priority, tuned, all held-out):** see `eval/results.md`. The only
