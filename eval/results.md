@@ -1,6 +1,6 @@
 # Offlinic eval results
 
-Generated 2026-11-28 21:18 by `eval/run_eval.py score`, prompt v1. Held-out sets are hand-written and never used for training (see docs/EVAL.md). Counts, not just percentages; small n, read the confidence intervals.
+Generated 2026-11-28 21:50 by `eval/run_eval.py score`, prompt v1. Held-out sets are hand-written and never used for training (see docs/EVAL.md). Counts, not just percentages; small n, read the confidence intervals.
 
 
 ## email (n=40)
@@ -15,7 +15,7 @@ Generated 2026-11-28 21:18 by `eval/run_eval.py score`, prompt v1. Held-out sets
 | deadline (frist) exact | 18/40 (45%) | 32/40 (80%) | 32/40 (80%) | 37/40 (92%) | 19/40 (48%) |
 | schema-valid output (no repair) | 5/40 (12%) | 40/40 (100%) | 40/40 (100%) | 40/40 (100%) | 0/40 (0%) |
 | latency p50 / p95 | 2188 / 2851 ms | 2642 / 3681 ms | 2642 / 3681 ms | 5452 / 15120 ms | 0 / 0 ms |
-| cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | n/a (set GEMINI_PRICE_IN_PER_M / _OUT_PER_M from the pricing page) | 0 € API cost (local; electricity not counted) |
+| cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | $2.74 (measured tokens × list price incl. measured thinking tokens) | 0 € API cost (local; electricity not counted) |
 | data leaves the device | no | no | no | **yes** | no |
 
 ## voicemail (n=20)
@@ -30,7 +30,7 @@ Generated 2026-11-28 21:18 by `eval/run_eval.py score`, prompt v1. Held-out sets
 | deadline (frist) exact | 10/20 (50%) | 16/20 (80%) | 16/20 (80%) | 18/20 (90%) | 8/20 (40%) |
 | schema-valid output (no repair) | 1/20 (5%) | 20/20 (100%) | 20/20 (100%) | 20/20 (100%) | 0/20 (0%) |
 | latency p50 / p95 | 2407 / 2850 ms | 2452 / 3108 ms | 2452 / 3108 ms | 5774 / 9161 ms | 0 / 0 ms |
-| cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | n/a (set GEMINI_PRICE_IN_PER_M / _OUT_PER_M from the pricing page) | 0 € API cost (local; electricity not counted) |
+| cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | $2.71 (measured tokens × list price incl. measured thinking tokens) | 0 € API cost (local; electricity not counted) |
 | data leaves the device | no | no | no | **yes** | no |
 
 ## adversarial (n=20)
@@ -45,7 +45,7 @@ Generated 2026-11-28 21:18 by `eval/run_eval.py score`, prompt v1. Held-out sets
 | deadline (frist) exact | 9/20 (45%) | 19/20 (95%) | 19/20 (95%) | 19/20 (95%) | 9/20 (45%) |
 | schema-valid output (no repair) | 5/20 (25%) | 20/20 (100%) | 20/20 (100%) | 20/20 (100%) | 0/20 (0%) |
 | latency p50 / p95 | 2126 / 2507 ms | 2164 / 2565 ms | 2164 / 2565 ms | 4869 / 8769 ms | 0 / 0 ms |
-| cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | n/a (set GEMINI_PRICE_IN_PER_M / _OUT_PER_M from the pricing page) | 0 € API cost (local; electricity not counted) |
+| cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | $2.74 (measured tokens × list price incl. measured thinking tokens) | 0 € API cost (local; electricity not counted) |
 | data leaves the device | no | no | no | **yes** | no |
 
 ## all held-out (n=60)
@@ -60,7 +60,7 @@ Generated 2026-11-28 21:18 by `eval/run_eval.py score`, prompt v1. Held-out sets
 | deadline (frist) exact | 28/60 (47%) | 48/60 (80%) | 48/60 (80%) | 55/60 (92%) | 27/60 (45%) |
 | schema-valid output (no repair) | 6/60 (10%) | 60/60 (100%) | 60/60 (100%) | 60/60 (100%) | 0/60 (0%) |
 | latency p50 / p95 | 2317 / 2851 ms | 2600 / 3242 ms | 2600 / 3242 ms | 5452 / 12705 ms | 0 / 0 ms |
-| cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | n/a (set GEMINI_PRICE_IN_PER_M / _OUT_PER_M from the pricing page) | 0 € API cost (local; electricity not counted) |
+| cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | $2.73 (measured tokens × list price incl. measured thinking tokens) | 0 € API cost (local; electricity not counted) |
 | data leaves the device | no | no | no | **yes** | no |
 
 ## Confusion matrix – priority, tuned, all held-out

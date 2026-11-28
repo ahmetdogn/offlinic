@@ -1,6 +1,6 @@
 {
   "prompt_version": "v1",
-  "generated": "2026-11-28 21:18",
+  "generated": "2026-11-28 21:50",
   "models": {
     "base": "qwen3-1.7b-base-Q4_K_M.gguf",
     "tuned": "offlinic-1.7b-it2-Q4_K_M.gguf",

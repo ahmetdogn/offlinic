@@ -217,8 +217,13 @@ def cost_per_1000(name: str, m: dict) -> str:
     pin, pout = os.environ.get("GEMINI_PRICE_IN_PER_M"), os.environ.get("GEMINI_PRICE_OUT_PER_M")
     if not (pin and pout and m.get("n")):
         return "n/a (set GEMINI_PRICE_IN_PER_M / _OUT_PER_M from the pricing page)"
-    usd = (m["in_tokens"] * float(pin) + m["out_tokens"] * float(pout)) / 1e6 / m["n"] * 1000
-    return f"${usd:.2f} (measured tokens × list price)"
+    # Gemini bills thinking tokens as output, but the eval runs only recorded visible output tokens.
+    # GEMINI_THINKING_TOKENS_PER_MSG = thinking tokens per message, measured separately (see docs/EVAL.md).
+    think = float(os.environ.get("GEMINI_THINKING_TOKENS_PER_MSG", "0"))
+    out = m["out_tokens"] + think * m["n"]
+    usd = (m["in_tokens"] * float(pin) + out * float(pout)) / 1e6 / m["n"] * 1000
+    note = " incl. measured thinking tokens" if think else ", visible output only: lower bound"
+    return f"${usd:.2f} (measured tokens × list price{note})"
 
 
 def confusion(cases: list[dict], run: dict, key: str) -> str:

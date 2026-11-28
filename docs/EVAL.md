@@ -151,6 +151,17 @@ than real callers, so real-world WER will be higher.
 .venv/bin/python eval/run_eval.py score --judge
 ```
 
+**Gemini cost row.** Gemini 3.8 Flash standard paid tier, list price read on 2026-11-28 from Google's
+pricing page: $0.75 per 1M input and $3.75 per 1M output tokens (thinking tokens count as output),
+valid through 2026-12-31 and doubling on 2027-01-01. The eval runs recorded only visible output tokens,
+so we measured thinking tokens in a separate cost-only pass over the same 60 held-out cases (55,872
+input, 5,352 visible output, 27,207 thinking tokens, ~453 thinking tokens per message). That pass
+changed no eval result. Reproduce the row with
+`GEMINI_PRICE_IN_PER_M=0.75 GEMINI_PRICE_OUT_PER_M=3.75 GEMINI_THINKING_TOKENS_PER_MSG=453.45 .venv/bin/python eval/run_eval.py score`.
+Result: about **$2.7 per 1,000 messages**, against 0 API cost locally. This is a small absolute
+amount for one practice, so the argument for the local model is privacy (§ 203 StGB), not price.
+Thinking tokens vary from run to run, so treat the figure as ±10 %.
+
 ## Results
 
 Full tables: [`eval/results.md`](../eval/results.md) (text) and
