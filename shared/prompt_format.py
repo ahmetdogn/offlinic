@@ -129,14 +129,77 @@ def _normalize_kanal(kanal: str) -> str:
 _HTML_HINT = re.compile(r"<\s*(html|body|div|p|br|table|tr|td|span|a|font|style|head)\b", re.I)
 
 
+_BLOCK_OPEN = re.compile(r"<(script|style|head)\b", re.I)
+_BLOCK_CLOSE = {
+    tag: re.compile(r"</" + tag + r"\s*>", re.I) for tag in ("script", "style", "head")
+}
+
+
+def _strip_blocks(t: str) -> str:
+    """Replace <script|style|head ...> ... </script|style|head> blocks by a space.
+
+    Single-pass equivalent of the lazy regex `<(script|style|head)\\b[^>]*>.*?</\\1\\s*>`, but
+    linear in the input length: the end of an opening tag and a missing closing tag are each
+    looked up at most once, so many unterminated openings cannot cause repeated suffix scans.
+    """
+    out: list[str] = []
+    pos = 0          # start of the not yet emitted text
+    scan = 0         # where to look for the next opening tag
+    gt = -2          # cached index of the first '>' after the current opening
+    no_close: set[str] = set()
+    while True:
+        m = _BLOCK_OPEN.search(t, scan)
+        if not m:
+            break
+        tag = m.group(1).lower()
+        scan = m.end()
+        if tag in no_close:
+            continue
+        if gt < m.end():
+            gt = t.find(">", m.end())
+            if gt == -1:
+                break  # no '>' anywhere further on: no opening tag can be completed
+        close = _BLOCK_CLOSE[tag].search(t, gt + 1)
+        if not close:
+            no_close.add(tag)
+            continue
+        out.append(t[pos:m.start()])
+        out.append(" ")
+        pos = scan = close.end()
+    out.append(t[pos:])
+    return "".join(out)
+
+
+def _strip_tags(t: str) -> str:
+    """Replace every `<[^>]+>` by a space in linear time."""
+    out: list[str] = []
+    pos = 0
+    gt = -2
+    i = t.find("<")
+    while i != -1:
+        if gt < i + 1:
+            gt = t.find(">", i + 1)
+            if gt == -1:
+                break
+        if gt >= i + 2:
+            out.append(t[pos:i])
+            out.append(" ")
+            pos = gt + 1
+            i = t.find("<", pos)
+        else:
+            i = t.find("<", i + 1)
+    out.append(t[pos:])
+    return "".join(out)
+
+
 def _clean_text(text: str) -> str:
     """Turn HTML-only emails into plain text and tidy whitespace. Never drops content words."""
     t = text or ""
     if _HTML_HINT.search(t):
-        t = re.sub(r"<(script|style|head)\b[^>]*>.*?</\1\s*>", " ", t, flags=re.I | re.S)
-        t = re.sub(r"<\s*br\s*/?\s*>", "\n", t, flags=re.I)
+        t = _strip_blocks(t)
+        t = re.sub(r"<\s*br\s*(?:/\s*)?>", "\n", t, flags=re.I)
         t = re.sub(r"</\s*(p|div|tr|li|h[1-6])\s*>", "\n", t, flags=re.I)
-        t = re.sub(r"<[^>]+>", " ", t)
+        t = _strip_tags(t)
         t = html.unescape(t)
     t = t.replace("\r\n", "\n").replace("\r", "\n").replace(" ", " ")
     t = re.sub(r"[ \t]+", " ", t)
