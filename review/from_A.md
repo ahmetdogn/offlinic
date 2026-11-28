@@ -67,7 +67,21 @@ Projected = 0.4 × 8.5 + 0.3 × 7 + 0.3 × 7 = **7.6** (vibes 6; side challenges
 | Retention/deletion policy in two sentences in `docs/security/SECURITY.md` (what is kept, how "delete" works) | 8 | 10 | B |
 | Q&A drill out loud once (`docs/QA_DRILL.md`), especially "te04 miss" and "is it significant at n = 11" | 16, 17 | 15 | A + B |
 
+**Demo voicemails 07–10 swapped and verified (Sat 22:15, M1 8 GB)**
+The four new Gradium files are demo-only scripts in `app/demo/voicemail_scripts.jsonl`. `eval/make_demo_voicemails.py check` passes: the highest 5-gram Jaccard against 3,941 test, seed and train texts is 0.19. Each file went through the app's own `Engine` (Whisper `small`, then both sorters, without the chat model):
+
+| file | expected | base | tuned | safety net |
+|---|---|---|---|---|
+| 07 asthma, child, blue lips (panicked, noise) | Termin / notfall | unklar / notfall (JSON repaired) | **Termin / notfall** | no hit |
+| 08 hypoglycaemia, barely rousable (panicked) | Termin / notfall | Termin / **hoch** ✗ | **Termin / notfall** | no hit |
+| 09 urgent repeat prescription | Rezept / hoch | Rezept / hoch | Rezept / hoch | – |
+| 10 pharma rep (bored) | Pharma / niedrig | Pharma / mittel ✗ | **Pharma / niedrig** | – |
+
+Tuned gets 4/4 and base 1/4 fully right. All 4 tuned outputs are valid JSON; all 4 base outputs needed repair. **Voicemail 08 is the cleanest live toggle for the video**: base hoch → tuned notfall, a real emergency the base model misses. Whisper got the content right. Its errors were names only ("Pol", "NoWarmt", "Sprei"). Latency on the 8 GB M1 with both sorters loaded was 4.3–8.6 s per call, slower than the eval run's 2.6 s p50, probably due to memory pressure. Re-measure on the M2 Pro.
+
 **Findings for the partner (B)**
+- `app/safety.py` matched nothing on voicemail 07 ("kriegt … kaum noch Luft", "kann nicht mal mehr ganze Sätze sprechen", "Lippen … bläulich") or 08 (diabetic, "kaum noch wach"). The README says the rules cover shortness of breath, so 07 looks like a pattern gap. Only the model caught both. Do not tune the rules on held-out cases, but this is demo data, so it is fair game.
+- Consider using voicemail 08 for the toggle shot in `docs/VIDEO_SCRIPT.md`, which is your file.
 - dm05 (lab value K⁺ 6.4, potassium) → `mittel`, from your tester. A potassium of 6.4 is clinically urgent, so that is under-triage. It is a demo mail, not a test case, so we should not change it to fit. Either keep dm05 out of the video, or show it as an honest limitation.
 - `docs/security/evidence/` does not exist yet. The airplane-mode `--save` output belongs there and gets linked from README gate 4.
 - `review/from_B.md` still ends at G1 (21:20). Please add your G2 delta, mainly the toggle screenshots, so both scorecards cite the same evidence.
