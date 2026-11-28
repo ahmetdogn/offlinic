@@ -24,7 +24,7 @@ Rules alone catch 7 of 11 emergencies and cannot sort anything else: no category
 With the identical prompt, the base model produced schema-valid JSON for 5 of 40 emails and caught 3 of 11 emergencies [eval/results.md]; it even obeyed a prompt injection and filed a chest-pain email as spam (demo mail `dm21`). Fine-tuning teaches the exact output format and the practice's triage policy: on our held-out set valid JSON 6/60 → 60/60 and emergency recall 3/11 → 10/11 [eval/results.md].
 
 **Why not a bigger local model?**
-A practice runs this on the Mac it already has, next to its practice software: the 1.7B sorter answers in about 1.3 s, and all four models together peak at 6.0 GB RAM on our 16 GB Mac [bench/results.md]. A bigger model costs RAM and seconds on every message; the narrow task does not need it.
+A practice runs this on the Mac it already has, next to its practice software: the fine-tuned 1.7B sorter answers in about 1.1 s, and all four models together peak at 6.9 GB RAM on our 16 GB Mac [bench/results.md]. A bigger model costs RAM and seconds on every message; the narrow task does not need it.
 
 **Why not Gemini / any cloud model?**
 § 203 StGB (medical confidentiality) and GDPR Art. 9: patient messages may not leave the practice. Gemini is in our eval only as the benchmark; it never runs in the app (`app/` does not import it) [docs/TECH_STACK.md].

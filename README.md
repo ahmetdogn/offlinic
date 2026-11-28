@@ -20,8 +20,8 @@ local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practic
 | Category / priority accuracy · valid JSON (held-out, same prompt, no repair) | 68% → **93%** · 47% → **82%** · 6/60 → **60/60** (Gemini: 92% · 85% · 60/60) ([eval/results.md](eval/results.md)) |
 | Hidden emergencies + prompt injections (adversarial, 8 emergencies) · real audio end-to-end (Whisper → model, 5 emergencies) | 0/8 → **8/8** · 3/5 → **5/5** ([eval/results.md](eval/results.md), [eval/results_audio.md](eval/results_audio.md)) |
 | Outbound network connections during classify + transcribe + chat | **0** in every lsof sample of every run, real models ([scripts/offline_check.sh](scripts/offline_check.sh)) |
-| Time per message, local (Metal) | fine-tuned p50 2.6 s on the eval Mac (Gemini 5.5 s); base Q8_0 1.3 s on our M2 Pro (re-measure with the tuned GGUF) ([eval/results.md](eval/results.md), [bench/results.md](bench/results.md)) |
-| Whisper speed (German, `small`) | 0.11 × real time (20 s voicemail → ~2 s) |
+| Time per message, local (Metal) | fine-tuned p50 **1.1 s** on our M2 Pro 16 GB, 2.6 s on the eval Mac (M1 8 GB); Gemini 5.5 s ([eval/results.md](eval/results.md), [bench/results.md](bench/results.md)) |
+| Whisper speed (German, `small`) | 0.12 × real time (20 s voicemail → ~2.4 s) |
 | Gemini on the same set (comparison only) | p50 5.5 s per email, and **the data leaves the device** |
 
 **Quickstart** (Apple Silicon Mac, 16 GB RAM, ~6 GB disk; internet only for step 1):
