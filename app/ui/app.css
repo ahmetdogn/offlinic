@@ -189,3 +189,19 @@ pre { margin: 0; padding: var(--space-2); max-height: 200px; overflow: auto; whi
 .more-notfall { margin: 0; font: 600 13px/18px var(--font-sans); color: var(--prio-notfall-fg); }
 .ofl-banner { padding-top: 10px; padding-bottom: 10px; }
 .ofl-banner__text { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+
+/* ---------- i18n + translate ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lang-wrap { display: inline-flex; align-items: center; gap: 4px; }
+.lang-select { height: 34px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text); font: 500 13px/1 var(--font-sans); cursor: pointer; }
+.pin__top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.text-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-2); }
+.text-head .ofl-overline { margin: 0; }
+.translate { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.translate .lang-select { height: 30px; }
+#tr-note:empty { display: none; }
+/* RTL (Arabic UI): mirror the few physical margins */
+[dir="rtl"] .ofl-row__time, [dir="rtl"] .kbd-hint, [dir="rtl"] .topbar__right { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .ofl-row.is-selected { box-shadow: inset -3px 0 0 var(--primary); }
+[dir="rtl"] .ofl-row--notfall.is-selected { box-shadow: inset -3px 0 0 var(--prio-notfall); }

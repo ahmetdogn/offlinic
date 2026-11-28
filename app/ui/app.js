@@ -1,18 +1,19 @@
 /* Offlinic UI. Plain JS, no dependencies, no network beyond the local API (relative URLs).
  * Security contract (docs/API.md): token only in memory, sent as X-Offlinic-Token; message data is
  * NEVER inserted with innerHTML – only textContent / createElement. Static icons are built with
- * createElementNS from the fixed path list below. */
+ * createElementNS from the fixed path list below. UI text: i18n.js (default English). */
 "use strict";
+
+const I = window.OFL_I18N;
+const t = I.t;
 
 // ------------------------------------------------------------------ constants
 const PRIOS = ["notfall", "hoch", "mittel", "niedrig"];
-const PRIO_LABEL = {notfall: "NOTFALL", hoch: "Hoch", mittel: "Mittel", niedrig: "Niedrig"};
 const CAT_CLASS = {Termin: "termin", Rezept: "rezept", Befund: "befund", "Überweisung": "ueberweisung", Kasse: "kasse",
   KV: "kv", Praxisorga: "praxisorga", Pharma: "pharma", Spam: "spam", unklar: "unklar"};
 const CAT_COLOR = {Termin: "--cat-termin-fg", Rezept: "--cat-rezept-fg", Befund: "--cat-befund-fg",
   "Überweisung": "--cat-ueberweisung-fg", Kasse: "--cat-kasse-fg", KV: "--cat-kv-fg", Praxisorga: "--cat-praxisorga-fg",
   Pharma: "--cat-pharma-fg", Spam: "--cat-spam-fg", unklar: "--text-subtle"};
-const WOCHENTAG = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const ICONS = {
   alert: [["circle", {cx: 12, cy: 12, r: 9}], ["path", {d: "M12 7.5v5.5"}], ["path", {d: "M12 16.5h.01"}]],
   chat: [["path", {d: "M5 5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 21v-3.5H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"}]],
@@ -29,9 +30,11 @@ const SVGNS = "http://www.w3.org/2000/svg";
 // ------------------------------------------------------------------ state
 const S = {
   token: null, status: null, view: "heute", heute: null, selectedId: null, detail: null,
-  results: {base: null, tuned: null}, shown: "tuned", pollTimer: null, statusTimer: null,
+  results: {base: null, tuned: null}, shown: "tuned", pollTimer: null, cockpit: null,
   listIds: [], audioUrl: null, recorder: null, chunks: [], recStart: 0, recTimer: null,
   recBlob: null, addMode: "voice",
+  // translation: cache "<id>:<lang>" -> {betreff, text, note}; view "orig" | "trans"
+  tr: {cache: new Map(), view: "orig", target: null, busy: false, noEndpoint: false},
 };
 
 // ------------------------------------------------------------------ DOM helpers (safe)
@@ -70,6 +73,7 @@ function logo() {
   svg.setAttribute("viewBox", "0 0 254 64");
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "Offlinic");
+  svg.setAttribute("dir", "ltr");
   const q = [
     ["ink", "M29 26.5L29 7.1A2.5 2.5 0 0 0 25.96 4.66A28 28 0 0 0 4.66 25.96A2.5 2.5 0 0 0 7.1 29L26.5 29A2.5 2.5 0 0 0 29 26.5Z"],
     ["ink", "M26.5 35L7.1 35A2.5 2.5 0 0 0 4.66 38.04A28 28 0 0 0 25.96 59.34A2.5 2.5 0 0 0 29 56.9L29 37.5A2.5 2.5 0 0 0 26.5 35Z"],
@@ -112,36 +116,64 @@ function hydrateStatic(root = document) {
   root.querySelectorAll("[data-loader]").forEach((el) => el.replaceChildren(loader()));
 }
 function toast(msg, ms = 3500) {
-  const t = $("toast"); t.textContent = msg; t.hidden = false;
-  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms);
+  const el = $("toast"); el.textContent = msg; el.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { el.hidden = true; }, ms);
 }
 
-// ------------------------------------------------------------------ formatting
+// ------------------------------------------------------------------ formatting (locale follows UI language)
 function fmtWhen(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   if (isNaN(d)) return iso;
-  const today = new Date();
-  const hm = d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
-  if (d.toDateString() === today.toDateString()) return hm;
-  return `${WOCHENTAG[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}., ${hm}`;
+  const loc = I.locale();
+  const hm = d.toLocaleTimeString(loc, {hour: "2-digit", minute: "2-digit"});
+  if (d.toDateString() === new Date().toDateString()) return hm;
+  return `${d.toLocaleDateString(loc, {weekday: "short", day: "numeric", month: "numeric"})}, ${hm}`;
 }
 function fmtDate(iso) {
   if (!iso) return "";
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  return `${WOCHENTAG[dt.getDay()]} ${d}.${m}.${y}`;
+  return new Date(y, m - 1, d).toLocaleDateString(I.locale(), {weekday: "short", day: "numeric", month: "numeric", year: "numeric"});
 }
 function isDue(iso) {
   if (!iso) return false;
-  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return new Date(y, m - 1, d) <= new Date(t.getTime() + 86400000);
+  return new Date(y, m - 1, d) <= new Date(today.getTime() + 86400000);
 }
 const prioOf = (m) => m.final_prioritaet || m.prioritaet || "mittel";
-function prioChip(p) { return h("span", {class: `ofl-chip ofl-chip--${PRIOS.includes(p) ? p : "mittel"}`, text: PRIO_LABEL[p] || p}); }
-function catChip(k) { return h("span", {class: `ofl-cat ofl-cat--${CAT_CLASS[k] || "unklar"}`, text: k || "unklar"}); }
+const prioLabel = (p) => t("prio." + p);
+function prioChip(p) { return h("span", {class: `ofl-chip ofl-chip--${PRIOS.includes(p) ? p : "mittel"}`, text: prioLabel(p)}); }
+function catChip(k) {
+  const key = k || "unklar";
+  return h("span", {class: `ofl-cat ofl-cat--${CAT_CLASS[key] || "unklar"}`, text: t("cat." + key), title: key});
+}
 const ms = (v) => (v === null || v === undefined ? "–" : v >= 1000 ? (v / 1000).toFixed(1) + " s" : Math.round(v) + " ms");
+
+// ------------------------------------------------------------------ language switch
+function fillLangSelects() {
+  document.querySelectorAll("[data-lang-select]").forEach((sel) => {
+    sel.replaceChildren(...Object.entries(I.LANGS).map(([code, l]) => h("option", {value: code, text: l.name})));
+    sel.value = I.get();
+  });
+  const tgt = $("tr-target");
+  tgt.replaceChildren(...Object.entries(I.TARGETS).map(([code, name]) => h("option", {value: code, text: name})));
+  tgt.value = S.tr.target || defaultTarget();
+}
+document.querySelectorAll("[data-lang-select]").forEach((sel) => sel.addEventListener("change", () => {
+  I.set(sel.value);
+  fillLangSelects();
+  rerenderAll();
+}));
+// Messages are German, so translating into German is pointless: default to the UI language, else English.
+function defaultTarget() { const l = I.get(); return l !== "de" && I.TARGETS[l] ? l : "en"; }
+function rerenderAll() {
+  if (!$("pin").hidden) showPin(true);
+  if (S.heute) renderHeute();
+  if (S.detail) { renderDetail(); }
+  if (S.view === "cockpit" && S.cockpit) renderCockpit(S.cockpit);
+  if (S.view === "suche" && $("search-input").value.trim()) doSearch();
+}
 
 // ------------------------------------------------------------------ API
 async function api(path, opts = {}) {
@@ -154,30 +186,30 @@ async function api(path, opts = {}) {
   let data = {};
   try { data = await r.json(); } catch (e) { /* non-JSON error page */ }
   if (r.status === 401 && !path.startsWith("/api/login") && !path.startsWith("/api/pin")) { showPin(); }
-  if (!r.ok) throw new Error(data.fehler || `Fehler ${r.status}`);
+  if (!r.ok) { const err = new Error(data.fehler || `HTTP ${r.status}`); err.status = r.status; throw err; }
   return data;
 }
 
 // ------------------------------------------------------------------ login + boot
 async function start() {
+  I.apply();
   hydrateStatic();
+  fillLangSelects();
   try {
     S.status = await api("/api/status");
   } catch (e) {
-    $("booting").hidden = false; $("booting-text").textContent = "Server nicht erreichbar: " + e.message; return;
+    $("booting").hidden = false; $("booting-text").textContent = t("boot.unreachable", {e: e.message}); return;
   }
   showPin();
 }
-function showPin() {
-  S.token = null;
-  stopPolling();
+function showPin(keepInput) {
+  if (!keepInput) { S.token = null; stopPolling(); }
   $("app").hidden = true; $("booting").hidden = true; $("pin").hidden = false;
   const first = S.status && S.status.pin_gesetzt === false;
-  $("pin-title").textContent = first ? "PIN festlegen" : "PIN eingeben";
-  $("pin-hint").textContent = first ? "Erster Start: Legen Sie eine Praxis-PIN mit 4–8 Ziffern fest." : "Bitte geben Sie die Praxis-PIN ein.";
-  $("pin-submit").textContent = first ? "PIN speichern" : "Anmelden";
-  $("pin-input").value = ""; $("pin-error").textContent = "";
-  setTimeout(() => $("pin-input").focus(), 50);
+  $("pin-title").textContent = t(first ? "pin.title.set" : "pin.title.enter");
+  $("pin-hint").textContent = t(first ? "pin.hint.set" : "pin.hint.enter");
+  $("pin-submit").textContent = t(first ? "pin.submit.set" : "pin.submit.enter");
+  if (!keepInput) { $("pin-input").value = ""; $("pin-error").textContent = ""; setTimeout(() => $("pin-input").focus(), 50); }
 }
 $("pin-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
@@ -198,7 +230,7 @@ async function waitReady() {
   for (;;) {
     try { S.status = await api("/api/status"); } catch (e) { $("booting-text").textContent = e.message; }
     if (S.status && S.status.modelle && S.status.modelle.bereit) break;
-    $("booting-text").textContent = "Modelle werden geladen … (lokal, ohne Internet)";
+    $("booting-text").textContent = t("boot.loading");
     await new Promise((r) => setTimeout(r, 1000));
   }
   $("booting").hidden = true; $("app").hidden = false;
@@ -208,13 +240,12 @@ async function waitReady() {
   setView(S.view);
   startPolling();
 }
-$("btn-logout").addEventListener("click", async () => { try { await api("/api/logout", {method: "POST"}); } catch (e) {} showPin(); });
+$("btn-logout").addEventListener("click", async () => { try { await api("/api/logout", {method: "POST"}); } catch (e) { /* ignore */ } showPin(); });
 $("btn-theme").addEventListener("click", () => {
   const order = ["light", "dark", "contrast"];
-  const cur = window.offlinicTheme.get();
-  const next = order[(order.indexOf(cur) + 1) % order.length];
+  const next = order[(order.indexOf(window.offlinicTheme.get()) + 1) % order.length];
   window.offlinicTheme.set(next);
-  toast({light: "Hell (Sprechstunde)", dark: "Dunkel (Nachtdienst)", contrast: "Hoher Kontrast"}[next]);
+  toast(t("theme." + next));
 });
 
 // ------------------------------------------------------------------ views
@@ -229,14 +260,13 @@ function setView(v) {
   if (v === "cockpit") loadCockpit();
 }
 document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
-
 function startPolling() {
   stopPolling();
   S.pollTimer = setInterval(() => { if (S.view === "heute" && !document.hidden) loadHeute(true); }, 2000);
 }
 function stopPolling() { clearInterval(S.pollTimer); S.pollTimer = null; }
 
-// ------------------------------------------------------------------ HEUTE
+// ------------------------------------------------------------------ TODAY
 async function loadHeute(quiet = false) {
   try {
     const data = await api("/api/heute");
@@ -249,13 +279,13 @@ async function loadHeute(quiet = false) {
 }
 function renderHeute() {
   const d = S.heute; if (!d) return;
-  $("heute-datum").textContent = d.datum ? fmtDate(d.datum) : "Heute";
+  $("heute-datum").textContent = d.datum ? fmtDate(d.datum) : t("today.fallback");
   const z = d.zaehler || {};
   $("count-offen").textContent = z.offen ? String(z.offen) : "";
   $("counters").replaceChildren(
-    ...PRIOS.map((p) => h("div", {class: "counter" + (p === "notfall" && z.notfall ? " counter--notfall" : ""), title: PRIO_LABEL[p]},
-      h("b", {text: String(z[p] ?? 0)}), h("span", {text: PRIO_LABEL[p]}))),
-    h("div", {class: "counter"}, h("b", {text: String(z.erledigt_heute ?? 0)}), h("span", {text: "erledigt"})));
+    ...PRIOS.map((p) => h("div", {class: "counter" + (p === "notfall" && z.notfall ? " counter--notfall" : "")},
+      h("b", {text: String(z[p] ?? 0)}), h("span", {text: prioLabel(p)}))),
+    h("div", {class: "counter"}, h("b", {text: String(z.erledigt_heute ?? 0)}), h("span", {text: t("counter.done")})));
 
   const showDone = $("show-done").checked;
   const msgs = (d.nachrichten || []).filter((m) => showDone || m.status !== "erledigt");
@@ -263,53 +293,50 @@ function renderHeute() {
   // At most 3 banners so the list stays visible; the rows themselves are red too.
   const more = notf.length - 3;
   $("banners").replaceChildren(...notf.slice(0, 3).map(banner),
-    more > 0 ? h("p", {class: "more-notfall", text: more === 1 ? "+ 1 weiterer Notfall in der Liste unten" : `+ ${more} weitere Notfälle in der Liste unten`}) : null);
+    more > 0 ? h("p", {class: "more-notfall", text: more === 1 ? t("today.more1") : t("today.moreN", {n: more})}) : null);
   $("hint112").hidden = notf.length === 0;
-  $("queue-info").textContent = d.warteschlange ? `⏳ ${d.warteschlange} Nachricht(en) werden gerade transkribiert/sortiert …` : "";
+  $("queue-info").textContent = d.warteschlange ? t("today.queue", {n: d.warteschlange}) : "";
   S.listIds = msgs.map((m) => m.id);
   $("list-heute").replaceChildren(...msgs.map((m) => row(m)));
   $("empty-heute").hidden = msgs.length > 0;
   if (S.selectedId === null && msgs.length) openMessage(msgs[0].id);
 }
 function banner(m) {
-  const who = m.absender || "Unbekannt";
-  const el = h("div", {class: "ofl-banner", role: "alert", tabindex: "0", onclick: () => openMessage(m.id),
+  return h("div", {class: "ofl-banner", role: "alert", tabindex: "0", onclick: () => openMessage(m.id),
       onkeydown: (e) => { if (e.key === "Enter") openMessage(m.id); }},
     icon("alert"),
-    h("span", {}, h("span", {class: "ofl-banner__title", text: `NOTFALL – Rückruf sofort: ${who}`}),
-      h("span", {class: "ofl-banner__text", text: [m.grund, m.zusammenfassung].filter(Boolean).join(" · ")})),
-    h("button", {class: "ofl-btn ofl-btn--sm", text: "Öffnen", onclick: (e) => { e.stopPropagation(); openMessage(m.id); }}));
-  return el;
+    h("span", {}, h("span", {class: "ofl-banner__title", text: t("banner.title", {who: m.absender || t("row.unknown")})}),
+      h("span", {class: "ofl-banner__text", dir: "auto", text: [m.grund, m.zusammenfassung].filter(Boolean).join(" · ")})),
+    h("button", {class: "ofl-btn ofl-btn--sm", text: t("banner.open"), onclick: (e) => { e.stopPropagation(); openMessage(m.id); }}));
 }
 function row(m, snippet) {
   const p = prioOf(m);
   const done = m.status === "erledigt";
-  const cb = h("input", {type: "checkbox", "aria-label": "erledigt", onclick: (e) => e.stopPropagation(),
+  const cb = h("input", {type: "checkbox", "aria-label": t("row.done"), onclick: (e) => e.stopPropagation(),
     onchange: (e) => setDone(m.id, e.target.checked)});
   cb.checked = done;
   const meta = h("div", {class: "ofl-row__meta"}, prioChip(p), catChip(m.kategorie),
-    m.aktion ? h("span", {class: "ofl-row__action", text: "→ " + m.aktion}) : null,
-    m.frist ? h("span", {class: "frist" + (isDue(m.frist) ? " frist--due" : ""), text: "Frist " + fmtDate(m.frist)}) : null);
+    m.aktion ? h("span", {class: "ofl-row__action", dir: "auto", text: "→ " + m.aktion}) : null,
+    m.frist ? h("span", {class: "frist" + (isDue(m.frist) ? " frist--due" : ""), text: t("row.deadline", {d: fmtDate(m.frist)})}) : null);
   const main = h("div", {class: "ofl-row__main"},
-    h("div", {class: "ofl-row__top"}, h("span", {class: "ofl-row__from", text: m.absender || "Unbekannt"}),
+    h("div", {class: "ofl-row__top"}, h("span", {class: "ofl-row__from", dir: "auto", text: m.absender || t("row.unknown")}),
       h("span", {class: "ofl-row__time", text: fmtWhen(m.eingang)})),
-    m.betreff ? h("span", {class: "ofl-row__subject", text: m.betreff}) : null,
-    h("span", {class: "ofl-row__summary", text: m.zusammenfassung || "(keine Zusammenfassung)"}),
+    m.betreff ? h("span", {class: "ofl-row__subject", dir: "auto", text: m.betreff}) : null,
+    h("span", {class: "ofl-row__summary", dir: "auto", text: m.zusammenfassung || t("row.noSummary")}),
     snippet ? snippetEl(snippet) : null,
-    m.grund ? h("span", {class: "grund", text: m.grund}) : null,
+    m.grund ? h("span", {class: "grund", dir: "auto", text: m.grund}) : null,
     meta);
-  const el = h("div", {class: `ofl-row${p === "notfall" ? " ofl-row--notfall" : ""}${done ? " is-done" : ""}${m.id === S.selectedId ? " is-selected" : ""}`,
+  return h("div", {class: `ofl-row${p === "notfall" ? " ofl-row--notfall" : ""}${done ? " is-done" : ""}${m.id === S.selectedId ? " is-selected" : ""}`,
       role: "listitem", tabindex: "0", "data-id": m.id, onclick: () => openMessage(m.id),
       onkeydown: (e) => { if (e.key === "Enter") openMessage(m.id); }},
-    h("span", {class: "ofl-row__channel", title: m.kanal === "voicemail" ? "Sprachnachricht" : "E-Mail"},
+    h("span", {class: "ofl-row__channel", title: t(m.kanal === "voicemail" ? "row.voicemail" : "row.mail")},
       icon(m.kanal === "voicemail" ? "voicemail" : "mail")),
     main,
     h("div", {class: "ofl-row__side"}, h("label", {class: "ofl-check", onclick: (e) => e.stopPropagation()}, cb)));
-  return el;
 }
 function snippetEl(s) {
   // "… Rezept für «Ramipril» 5 mg …" -> text nodes + <mark>, never innerHTML.
-  const out = h("span", {class: "snippet"});
+  const out = h("span", {class: "snippet", dir: "auto"});
   String(s).split(/(«[^»]*»)/).forEach((part) => {
     if (part.startsWith("«") && part.endsWith("»")) out.append(h("mark", {text: part.slice(1, -1)}));
     else if (part) out.append(document.createTextNode(part));
@@ -321,7 +348,7 @@ $("show-done").addEventListener("change", renderHeute);
 async function setDone(id, done) {
   try {
     await api(`/api/nachricht/${id}/${done ? "erledigt" : "offen"}`, {method: "POST"});
-    toast(done ? "Als erledigt markiert" : "Wieder offen");
+    toast(t(done ? "toast.done" : "toast.open"));
     if (S.detail && S.detail.id === id) { S.detail.status = done ? "erledigt" : "offen"; $("d-done").checked = done; }
     loadHeute();
   } catch (e) { toast(e.message); }
@@ -339,6 +366,10 @@ async function openMessage(id) {
       zusammenfassung: m.zusammenfassung, final_prioritaet: m.final_prioritaet, sicherheitsnetz: m.sicherheitsnetz,
       parse_status: m.parse_status, latenz_ms: m.latenz_ms, modell: m.modell || "tuned"}};
     S.shown = "tuned";
+    S.tr.view = "orig";
+    if (S.audioUrl) { URL.revokeObjectURL(S.audioUrl); S.audioUrl = null; }
+    $("d-audio").hidden = true; $("d-audio").removeAttribute("src"); $("d-play").hidden = false;
+    $("d-chat-log").replaceChildren();
     renderDetail();
     runCompare(false);
   } catch (e) { toast(e.message); }
@@ -347,27 +378,20 @@ function renderDetail() {
   const m = S.detail; if (!m) return;
   $("detail-empty").hidden = true; $("detail-body").hidden = false;
   $("d-channel").replaceChildren(icon(m.kanal === "voicemail" ? "voicemail" : "mail", 22));
-  $("d-from").textContent = m.absender || "Unbekannt";
-  $("d-when").textContent = `${m.kanal === "voicemail" ? "Sprachnachricht" : "E-Mail"} · ${fmtWhen(m.eingang)}` +
-    (m.transkript_ms ? ` · transkribiert in ${ms(m.transkript_ms)}` : "");
+  $("d-from").textContent = m.absender || t("row.unknown");
+  $("d-from").setAttribute("dir", "auto");
+  $("d-when").textContent = `${t(m.kanal === "voicemail" ? "row.voicemail" : "row.mail")} · ${fmtWhen(m.eingang)}` +
+    (m.transkript_ms ? ` · Whisper ${ms(m.transkript_ms)}` : "");
   $("d-done").checked = m.status === "erledigt";
-  const hoch = m.sicherheitsnetz && m.sicherheitsnetz.hochgestuft;
-  $("d-grund").textContent = [hoch ? "Vom Sicherheitsnetz hochgestuft – das Modell allein hat es nicht erkannt." : null, m.grund].filter(Boolean).join(" · ");
+  const raised = m.sicherheitsnetz && m.sicherheitsnetz.hochgestuft;
+  $("d-grund").textContent = [raised ? t("detail.raised") : null, m.grund].filter(Boolean).join(" · ");
   renderFacts();
-  // text / transcript
-  $("d-text-label").textContent = m.kanal === "voicemail" ? "Transkript (Whisper, lokal)" : "E-Mail";
-  $("d-subject").textContent = m.betreff || "";
-  $("d-text").textContent = m.text || "(leer)";
-  // audio
-  if (S.audioUrl) { URL.revokeObjectURL(S.audioUrl); S.audioUrl = null; }
-  $("d-audio").hidden = true; $("d-audio").removeAttribute("src");
+  $("d-text-label").textContent = t(m.kanal === "voicemail" ? "detail.text.vm" : "detail.text.mail");
+  renderText();
   $("d-audio-block").hidden = !(m.kanal === "voicemail" && m.audio_url);
-  $("d-play").hidden = false;
   $("d-audio-info").textContent = m.audio_dauer_s ? `${Math.round(m.audio_dauer_s)} s` : "";
-  // chat
-  $("d-chat-log").replaceChildren();
-  $("d-chat-suggest").replaceChildren(...["Was genau möchte die Person?", "Welche Medikamente werden genannt?",
-    "Formuliere eine kurze Rückruf-Notiz."].map((q) => h("button", {type: "button", class: "suggest", text: q, onclick: () => askChat(q)})));
+  $("d-chat-suggest").replaceChildren(...["chat.s1", "chat.s2", "chat.s3"].map((k) =>
+    h("button", {type: "button", class: "suggest", text: t(k), onclick: () => askChat(t(k))})));
   renderCompare();
 }
 function renderFacts() {
@@ -377,33 +401,97 @@ function renderFacts() {
   const final = S.shown === "tuned" ? (r.final_prioritaet || raw) : raw;
   const facts = $("d-facts");
   facts.replaceChildren(
-    h("dt", {text: "Priorität"}), h("dd", {}, prioChip(final),
-      S.shown === "tuned" && final !== raw ? h("span", {class: "ofl-caption muted", text: `(Modell: ${PRIO_LABEL[raw] || raw}, Sicherheitsnetz hat hochgestuft)`}) : null),
-    h("dt", {text: "Kategorie"}), h("dd", {}, catChip(r.kategorie)),
-    h("dt", {text: "Aktion"}), h("dd", {text: r.aktion || "–"}),
-    h("dt", {text: "Frist"}), h("dd", {text: r.frist ? fmtDate(r.frist) : "–"}));
+    h("dt", {text: t("fact.prio")}), h("dd", {}, prioChip(final),
+      S.shown === "tuned" && final !== raw ? h("span", {class: "ofl-caption muted", text: t("detail.raisedNote", {p: prioLabel(raw)})}) : null),
+    h("dt", {text: t("fact.cat")}), h("dd", {}, catChip(r.kategorie)),
+    h("dt", {text: t("fact.action")}), h("dd", {dir: "auto", text: r.aktion || "–"}),
+    h("dt", {text: t("fact.deadline")}), h("dd", {text: r.frist ? fmtDate(r.frist) : "–"}));
   facts.classList.remove("is-flash"); void facts.offsetWidth; facts.classList.add("is-flash");
   // The red box follows the model currently shown, so the toggle visibly flips Mittel <-> NOTFALL.
   $("d-notfall").hidden = final !== "notfall";
-  $("d-summary").textContent = r.zusammenfassung || (S.results[S.shown] ? "(keine Zusammenfassung)" : "Wird berechnet …");
+  $("d-summary").setAttribute("dir", "auto");
+  $("d-summary").textContent = r.zusammenfassung || (S.results[S.shown] ? t("row.noSummary") : t("detail.computing"));
   document.querySelectorAll(".model-switch .ofl-seg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.model === S.shown)));
   const tunedIsBase = Boolean(S.status && S.status.modelle && S.status.modelle.tuned && S.status.modelle.tuned.ist_basismodell);
-  const label = S.shown === "tuned" ? (tunedIsBase ? "noch Basisgewichte (Feinabstimmung nicht installiert)" : "feinabgestimmt mit distil labs") : "Qwen3 ohne Feinabstimmung";
+  const label = S.shown === "tuned" ? t(tunedIsBase ? "detail.info.tunedBase" : "detail.info.tuned") : t("detail.info.base");
   $("d-model-info").textContent = r.latenz_ms ? `${label} · ${ms(r.latenz_ms)}` : label;
-  if (m && S.shown === "base" && !S.results.base) $("d-model-info").textContent = "Basismodell rechnet …";
+  if (m && S.shown === "base" && !S.results.base) $("d-model-info").textContent = t("detail.info.baseRunning");
 }
 document.querySelectorAll(".model-switch .ofl-seg button").forEach((b) => b.addEventListener("click", () => {
   S.shown = b.dataset.model; renderFacts();
   if (S.shown === "base" && !S.results.base) runCompare(false);
 }));
 
+// ------------------------------------------------------------------ TRANSLATE (per message, local LLM)
+// Contract (backend, B): POST /api/translate {"id": 17, "sprache": "en"}
+//   -> {"sprache": "en", "betreff": "...", "text": "...", "latenz_ms": 1234, "modell": "chat-4b.gguf"}
+// Until that endpoint exists (404/405) we fall back to /api/chat with a translation instruction
+// (shorter output, labelled as such in the UI).
+function renderText() {
+  const m = S.detail; if (!m) return;
+  const key = `${m.id}:${$("tr-target").value}`;
+  const tr = S.tr.cache.get(key);
+  const showTr = S.tr.view === "trans" && tr;
+  $("tr-toggle").hidden = !tr;
+  document.querySelectorAll("#tr-toggle button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.tr === (showTr ? "trans" : "orig"))));
+  for (const id of ["d-subject", "d-text"]) $(id).setAttribute("dir", "auto");
+  $("d-subject").textContent = showTr ? (tr.betreff || "") : (m.betreff || "");
+  $("d-text").textContent = showTr ? (tr.text || t("detail.text.empty")) : (m.text || t("detail.text.empty"));
+  $("tr-note").textContent = showTr ? tr.note : "";
+  $("tr-run").disabled = S.tr.busy;
+}
+async function translateCurrent() {
+  const m = S.detail; if (!m) return;
+  const lang = $("tr-target").value;
+  const key = `${m.id}:${lang}`;
+  if (S.tr.cache.has(key)) { S.tr.view = "trans"; renderText(); return; }
+  S.tr.busy = true; $("tr-note").textContent = t("tr.running"); $("tr-run").disabled = true;
+  try {
+    let res;
+    if (!S.tr.noEndpoint) {
+      try {
+        const r = await api("/api/translate", {json: {id: m.id, sprache: lang}});
+        res = {betreff: r.betreff || "", text: r.text || "",
+          note: t("tr.done", {model: r.modell || t("chat.local"), ms: ms(r.latenz_ms)})};
+      } catch (e) {
+        if (e.status === 404 || e.status === 405) S.tr.noEndpoint = true; else throw e;
+      }
+    }
+    if (!res) {
+      const frage = `Übersetze die gesamte Nachricht (Betreff und Text) vollständig in diese Sprache: ${I.TARGETS[lang]} (${lang}). `
+        + "Gib nur die Übersetzung aus, ohne Kommentar.";
+      const r = await api("/api/chat", {json: {id: m.id, frage}});
+      res = {betreff: "", text: r.antwort || "", note: `${t("tr.fallback")} · ${ms(r.latenz_ms)}`};
+    }
+    if (S.detail && S.detail.id === m.id) {
+      S.tr.cache.set(key, res);
+      S.tr.view = "trans";
+    }
+  } catch (e) {
+    $("tr-note").textContent = t("tr.failed", {e: e.message});
+    S.tr.busy = false; $("tr-run").disabled = false;
+    return;
+  }
+  S.tr.busy = false;
+  renderText();
+}
+$("tr-run").addEventListener("click", translateCurrent);
+$("tr-target").addEventListener("change", () => {
+  S.tr.target = $("tr-target").value;
+  if (S.tr.view === "trans") translateCurrent(); else renderText();
+});
+document.querySelectorAll("#tr-toggle button").forEach((b) => b.addEventListener("click", () => {
+  S.tr.view = b.dataset.tr; renderText();
+}));
+
+// ------------------------------------------------------------------ model comparison
 async function runCompare(both) {
   const m = S.detail; if (!m) return;
   const id = m.id;
   const which = both ? ["base", "tuned"] : (S.results.base ? [] : ["base"]);
   if (!which.length) return renderCompare();
   $("d-compare").disabled = true;
-  $("d-compare-note").textContent = "Modelle rechnen lokal …";
+  $("d-compare-note").textContent = t("cmp.computing");
   try {
     // sequential: both models share one Metal device; parallel requests would only queue
     for (const model of which) {
@@ -412,42 +500,40 @@ async function runCompare(both) {
       S.results[model] = r;
       renderCompare(); renderFacts();
     }
-    $("d-compare-note").textContent = "";
   } catch (e) {
-    $("d-compare-note").textContent = "Vergleich fehlgeschlagen: " + e.message;
+    $("d-compare-note").textContent = t("cmp.failed", {e: e.message});
   } finally { $("d-compare").disabled = false; }
 }
 $("d-compare").addEventListener("click", () => runCompare(true));
 
 function renderCompare() {
-  const b = S.results.base, t = S.results.tuned;
-  const rows = [["Priorität", "prioritaet"], ["Kategorie", "kategorie"], ["Aktion", "aktion"], ["Frist", "frist"],
-    ["Zusammenfassung", "zusammenfassung"], ["Ausgabe", "parse_status"], ["Rechenzeit", "latenz_ms"]];
+  const b = S.results.base, tu = S.results.tuned;
+  const rows = [["fact.prio", "prioritaet"], ["fact.cat", "kategorie"], ["fact.action", "aktion"], ["fact.deadline", "frist"],
+    ["cmp.summary", "zusammenfassung"], ["cmp.output", "parse_status"], ["cmp.time", "latenz_ms"]];
   const cell = (r, key, side) => {
-    if (!r) return h("td", {class: "muted", text: side === "base" ? "rechnet …" : "–"});
-    let v = r[key];
+    if (!r) return h("td", {class: "muted", text: side === "base" ? t("cmp.running") : "–"});
+    const v = r[key];
     let node;
     if (key === "prioritaet") node = prioChip(v || "mittel");
     else if (key === "kategorie") node = catChip(v);
     else if (key === "latenz_ms") node = ms(v);
     else if (key === "frist") node = v ? fmtDate(v) : "–";
-    else if (key === "parse_status") node = {valid: "gültiges JSON", repaired: "repariert", fallback: "unbrauchbar"}[v] || v || "–";
+    else if (key === "parse_status") node = {valid: t("cmp.valid"), repaired: t("cmp.repaired"), fallback: t("cmp.fallback")}[v] || v || "–";
     else node = v || "–";
-    const differs = b && t && ["prioritaet", "kategorie", "frist"].includes(key) && (b[key] || null) !== (t[key] || null);
-    return h("td", {class: differs ? (side === "base" ? "diff-base" : "diff-tuned") : ""}, node);
+    const differs = b && tu && ["prioritaet", "kategorie", "frist"].includes(key) && (b[key] || null) !== (tu[key] || null);
+    return h("td", {class: differs ? (side === "base" ? "diff-base" : "diff-tuned") : "", dir: "auto"}, node);
   };
   $("d-compare-table").replaceChildren(
-    h("thead", {}, h("tr", {}, h("th", {text: ""}), h("th", {text: "Basismodell"}), h("th", {text: "Unser Modell"}))),
-    h("tbody", {}, ...rows.map(([label, key]) => h("tr", {}, h("td", {text: label}), cell(b, key, "base"), cell(t, key, "tuned")))));
-  const net = t && t.sicherheitsnetz;
+    h("thead", {}, h("tr", {}, h("th", {text: ""}), h("th", {text: t("model.base")}), h("th", {text: t("model.ours")}))),
+    h("tbody", {}, ...rows.map(([label, key]) => h("tr", {}, h("td", {text: t(label)}), cell(b, key, "base"), cell(tu, key, "tuned")))));
+  const net = tu && tu.sicherheitsnetz;
   const notes = [];
-  if (b && t && (b.prioritaet !== t.prioritaet || b.kategorie !== t.kategorie)) notes.push("Rot/Grün markiert: hier unterscheiden sich die Modelle.");
-  if (net && net.treffer && net.treffer.length) notes.push(`Sicherheitsnetz (Regeln, immer aktiv): ${net.treffer.join(", ")}${net.hochgestuft ? " → auf NOTFALL hochgestuft" : ""}.`);
-  if (notes.length) $("d-compare-note").textContent = notes.join(" ");
-  const raw = $("d-raw");
-  raw.hidden = !(b && b.roh) && !(t && t.roh);
-  $("d-raw-base").textContent = b && b.roh ? "Basismodell:\n" + b.roh : "";
-  $("d-raw-tuned").textContent = t && t.roh ? "Unser Modell:\n" + t.roh : "";
+  if (b && tu && (b.prioritaet !== tu.prioritaet || b.kategorie !== tu.kategorie)) notes.push(t("cmp.diff"));
+  if (net && net.treffer && net.treffer.length) notes.push(t("cmp.net", {hits: net.treffer.join(", ")}) + (net.hochgestuft ? t("cmp.netRaised") : ""));
+  $("d-compare-note").textContent = notes.join(" ");
+  $("d-raw").hidden = !(b && b.roh) && !(tu && tu.roh);
+  $("d-raw-base").textContent = b && b.roh ? `${t("model.base")}:\n${b.roh}` : "";
+  $("d-raw-tuned").textContent = tu && tu.roh ? `${t("model.ours")}:\n${tu.roh}` : "";
 }
 
 $("d-done").addEventListener("change", (e) => S.detail && setDone(S.detail.id, e.target.checked));
@@ -461,7 +547,7 @@ $("d-play").addEventListener("click", async () => {
     S.audioUrl = URL.createObjectURL(blob);
     const a = $("d-audio"); a.src = S.audioUrl; a.hidden = false; $("d-play").hidden = true;
     await a.play();
-  } catch (e) { toast("Audio nicht verfügbar: " + e.message); }
+  } catch (e) { toast(t("detail.audioErr", {e: e.message})); }
 });
 
 // chat
@@ -470,38 +556,34 @@ async function askChat(q) {
   const m = S.detail; if (!m) return;
   $("d-chat-input").value = "";
   const log = $("d-chat-log");
-  log.append(h("div", {class: "bubble bubble--q", text: q}));
-  const wait = h("div", {class: "bubble bubble--a muted", text: "… denkt lokal nach"});
+  log.append(h("div", {class: "bubble bubble--q", dir: "auto", text: q}));
+  const wait = h("div", {class: "bubble bubble--a muted", text: t("chat.thinking")});
   log.append(wait);
   try {
     const r = await api("/api/chat", {json: {id: m.id, frage: q.slice(0, 500)}});
-    wait.replaceWith(h("div", {class: "bubble bubble--a"}, r.antwort || "(keine Antwort)",
-      h("small", {text: `${r.modell || "lokales Modell"} · ${ms(r.latenz_ms)} · offline`})));
-  } catch (e) { wait.textContent = "Fehler: " + e.message; }
+    wait.replaceWith(h("div", {class: "bubble bubble--a", dir: "auto"}, r.antwort || t("chat.none"),
+      h("small", {text: `${r.modell || t("chat.local")} · ${ms(r.latenz_ms)} · offline`})));
+  } catch (e) { wait.textContent = t("chat.err", {e: e.message}); }
 }
 
-// ------------------------------------------------------------------ SUCHE
+// ------------------------------------------------------------------ SEARCH
 let searchTimer = null;
 $("search-input").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 250); });
 $("search-form").addEventListener("submit", (e) => { e.preventDefault(); doSearch(); });
 async function doSearch() {
   const q = $("search-input").value.trim();
-  if (!q) { $("list-suche").replaceChildren(); $("search-info").textContent = "Volltextsuche über alle Nachrichten (lokal, SQLite FTS5)."; return; }
+  if (!q) { $("list-suche").replaceChildren(); $("search-info").textContent = t("search.info"); return; }
   try {
     const t0 = performance.now();
     const r = await api(`/api/suche?q=${encodeURIComponent(q)}&limit=50`);
-    const n = (r.treffer || []).length;
-    $("search-info").textContent = `${n} Treffer in ${Math.round(performance.now() - t0)} ms – lokal durchsucht.`;
+    $("search-info").textContent = t("search.hits", {n: (r.treffer || []).length, ms: Math.round(performance.now() - t0)});
     $("list-suche").replaceChildren(...(r.treffer || []).map((m) => row(m, m.ausschnitt)));
   } catch (e) { $("search-info").textContent = e.message; }
 }
 
 // ------------------------------------------------------------------ COCKPIT
 async function loadCockpit() {
-  try {
-    const c = await api("/api/cockpit");
-    renderCockpit(c);
-  } catch (e) { toast(e.message); }
+  try { S.cockpit = await api("/api/cockpit"); renderCockpit(S.cockpit); } catch (e) { toast(e.message); }
 }
 function renderCockpit(c) {
   const num = (v) => Number(v || 0);
@@ -510,10 +592,10 @@ function renderCockpit(c) {
   const metric = (label, value, sub) => h("div", {class: "metric"}, h("p", {class: "ofl-overline muted", text: label}),
     h("p", {class: "ofl-metric", text: value}), sub ? h("p", {class: "ofl-caption muted", text: sub}) : null);
   $("cockpit-metrics").replaceChildren(
-    metric("Notfälle heute", String(num(c.notfaelle_heute))),
-    metric("Nachrichten (14 Tage)", String(total), `${kan.mail || 0} E-Mails · ${kan.voicemail || 0} Sprachnachrichten`),
-    metric("Ø Zeit bis erledigt", c.mittlere_zeit_bis_erledigt_min ? `${Math.round(num(c.mittlere_zeit_bis_erledigt_min))} min` : "–"),
-    metric("Daten in der Cloud", "0", "alles lokal (chDB, SQLite)"));
+    metric(t("cockpit.m.emergencies"), String(num(c.notfaelle_heute))),
+    metric(t("cockpit.m.messages"), String(total), t("cockpit.m.messagesSub", {mail: kan.mail || 0, vm: kan.voicemail || 0})),
+    metric(t("cockpit.m.avgDone"), c.mittlere_zeit_bis_erledigt_min ? `${Math.round(num(c.mittlere_zeit_bis_erledigt_min))} min` : "–"),
+    metric(t("cockpit.m.cloud"), "0", t("cockpit.m.cloudSub")));
   $("cockpit-quelle").textContent = c.quelle || "";
 
   // stacked bars per day and category
@@ -523,7 +605,7 @@ function renderCockpit(c) {
   const perDay = days.map((d) => rows.filter((r) => r.tag === d).reduce((a, r) => a + r.n, 0));
   const max = Math.max(1, ...perDay);
   const W = 1200, H = 200, pad = 24, bw = days.length ? (W - pad) / days.length : 0;
-  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H + 20}`, role: "img", "aria-label": "Nachrichten pro Tag nach Kategorie"});
+  const svg = svgEl("svg", {viewBox: `0 0 ${W} ${H + 20}`, role: "img", "aria-label": t("cockpit.perDay"), dir: "ltr"});
   days.forEach((d, i) => {
     let y = H;
     for (const k of cats) {
@@ -533,7 +615,7 @@ function renderCockpit(c) {
       y -= hgt;
       const rect = svgEl("rect", {x: pad + i * bw + 2, y, width: Math.max(1, bw - 4), height: hgt, rx: 2});
       rect.style.fill = `var(${CAT_COLOR[k]})`;
-      rect.append(svgEl("title", {}, `${fmtDate(d)} – ${k}: ${n}`));
+      rect.append(svgEl("title", {}, t("cockpit.tipDay", {d: fmtDate(d), k: t("cat." + k), n})));
       svg.append(rect);
     }
     if (i % 2 === 0 || days.length < 10) svg.append(svgEl("text", {x: pad + i * bw + bw / 2, y: H + 14, "text-anchor": "middle"}, d.slice(8, 10) + "." + d.slice(5, 7) + "."));
@@ -545,28 +627,31 @@ function renderCockpit(c) {
   // per hour
   const hrs = (c.pro_stunde || []).map((r) => ({s: num(r.stunde), n: num(r.anzahl), nf: num(r.notfaelle)}));
   const hmax = Math.max(1, ...hrs.map((r) => r.n));
-  const sv2 = svgEl("svg", {viewBox: "0 0 340 150", role: "img", "aria-label": "Eingang nach Uhrzeit"});
+  const sv2 = svgEl("svg", {viewBox: "0 0 340 150", role: "img", "aria-label": t("cockpit.perHour"), dir: "ltr"});
   const bw2 = 320 / 24;
   hrs.forEach((r) => {
     const hgt = (r.n / hmax) * 120;
     const rect = svgEl("rect", {x: 10 + r.s * bw2 + 1, y: 125 - hgt, width: bw2 - 2, height: hgt, rx: 2});
     rect.style.fill = "var(--primary)";
-    rect.append(svgEl("title", {}, `${r.s}–${r.s + 1} Uhr: ${r.n} Nachrichten, ${r.nf} Notfälle`));
+    rect.append(svgEl("title", {}, t("cockpit.tipHour", {h: r.s, h2: r.s + 1, n: r.n, nf: r.nf})));
     sv2.append(rect);
-    if (r.nf) { const nf = svgEl("rect", {x: 10 + r.s * bw2 + 1, y: 125 - (r.nf / hmax) * 120, width: bw2 - 2, height: (r.nf / hmax) * 120}); nf.style.fill = "var(--prio-notfall)"; sv2.append(nf); }
+    if (r.nf) {
+      const nf = svgEl("rect", {x: 10 + r.s * bw2 + 1, y: 125 - (r.nf / hmax) * 120, width: bw2 - 2, height: (r.nf / hmax) * 120});
+      nf.style.fill = "var(--prio-notfall)"; sv2.append(nf);
+    }
   });
-  for (const s of [0, 6, 12, 18]) sv2.append(svgEl("text", {x: 10 + s * bw2, y: 142}, `${s} Uhr`));
+  for (const s of [0, 6, 12, 18]) sv2.append(svgEl("text", {x: 10 + s * bw2, y: 142}, t("cockpit.hour", {h: s})));
   $("chart-stunden").replaceChildren(sv2);
 
-  table($("table-zeit"), ["Priorität", "Median", "Mittel", "n"], (c.zeit_bis_erledigt || [])
-    .sort((a, b) => PRIOS.indexOf(a.prioritaet) - PRIOS.indexOf(b.prioritaet))
+  table($("table-zeit"), [t("cockpit.h.prio"), t("cockpit.h.median"), t("cockpit.h.mean"), "n"], (c.zeit_bis_erledigt || [])
+    .slice().sort((a, b) => PRIOS.indexOf(a.prioritaet) - PRIOS.indexOf(b.prioritaet))
     .map((r) => [prioChip(r.prioritaet), `${Math.round(num(r.median_min))} min`, `${Math.round(num(r.mittel_min))} min`, String(num(r.n))]));
   const lat = c.latenz || [];
-  table($("table-latenz"), ["Modell", "Kanal", "p50", "p95", "n"], lat.length ? lat.map((r) => [r.modell, r.kanal === "voicemail" ? "Sprachnachricht" : "E-Mail",
-    ms(num(r.p50_ms)), ms(num(r.p95_ms)), String(num(r.n))]) : [["Noch keine echten Klassifizierungen", "", "", "", ""]]);
-  table($("table-laeufe"), ["Lauf", "Zeilen"], (c.laeufe || []).map((r) => [r.name, String(num(r.zeilen))]));
-  const sql = c.abfragen || {};
-  $("cockpit-sql").replaceChildren(...Object.entries(sql).flatMap(([k, q]) => [h("h3", {text: k}), h("pre", {text: q})]));
+  table($("table-latenz"), [t("cockpit.h.model"), t("cockpit.h.channel"), "p50", "p95", "n"], lat.length ? lat.map((r) => [r.modell,
+    t(r.kanal === "voicemail" ? "row.voicemail" : "row.mail"), ms(num(r.p50_ms)), ms(num(r.p95_ms)), String(num(r.n))])
+    : [[t("cockpit.noReal"), "", "", "", ""]]);
+  table($("table-laeufe"), [t("cockpit.h.run"), t("cockpit.h.rows")], (c.laeufe || []).map((r) => [r.name, String(num(r.zeilen))]));
+  $("cockpit-sql").replaceChildren(...Object.entries(c.abfragen || {}).flatMap(([k, q]) => [h("h3", {text: k}), h("pre", {dir: "ltr", text: q})]));
 }
 function svgEl(tag, attrs = {}, text) {
   const el = document.createElementNS(SVGNS, tag);
@@ -596,7 +681,7 @@ document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click
 function resetAdd() {
   stopRecording(true);
   S.recBlob = null; S.chunks = [];
-  $("rec-time").textContent = "0:00"; $("rec-state").textContent = "Bereit";
+  $("rec-time").textContent = "0:00"; $("rec-state").textContent = t("add.ready");
   $("rec-file").value = ""; $("add-error").textContent = ""; $("add-job").hidden = true;
   for (const id of ["mail-from", "mail-subject", "mail-text"]) $(id).value = "";
   updateSend();
@@ -606,7 +691,9 @@ function updateSend() {
   $("add-send").disabled = !ok || Boolean(S.recorder);
 }
 ["rec-file", "mail-text"].forEach((id) => $(id).addEventListener("input", updateSend));
-$("rec-file").addEventListener("change", () => { S.recBlob = null; $("rec-state").textContent = $("rec-file").files.length ? "Datei gewählt" : "Bereit"; updateSend(); });
+$("rec-file").addEventListener("change", () => {
+  S.recBlob = null; $("rec-state").textContent = t($("rec-file").files.length ? "add.fileChosen" : "add.ready"); updateSend();
+});
 $("add-cancel").addEventListener("click", () => { stopRecording(true); dlg.close(); });
 dlg.addEventListener("close", () => stopRecording(true));
 
@@ -619,17 +706,17 @@ $("rec-toggle").addEventListener("click", async () => {
     S.chunks = [];
     rec.ondataavailable = (e) => { if (e.data.size) S.chunks.push(e.data); };
     rec.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
+      stream.getTracks().forEach((tr) => tr.stop());
       if (rec._discard) return;
       S.recBlob = new Blob(S.chunks, {type: rec.mimeType || "audio/webm"});
-      $("rec-state").textContent = `Aufnahme bereit (${Math.round(S.recBlob.size / 1024)} KB)`;
+      $("rec-state").textContent = t("add.recReady", {kb: Math.round(S.recBlob.size / 1024)});
       $("rec-file").value = "";
       updateSend();
     };
     rec.start(250);
     S.recorder = rec; S.recStart = Date.now();
-    $("rec-toggle").classList.add("is-recording"); $("rec-toggle").setAttribute("aria-label", "Aufnahme beenden");
-    $("rec-state").textContent = "Aufnahme läuft … zum Beenden erneut klicken";
+    $("rec-toggle").classList.add("is-recording"); $("rec-toggle").setAttribute("aria-label", t("add.stop"));
+    $("rec-state").textContent = t("add.recording");
     S.recTimer = setInterval(() => {
       const s = Math.floor((Date.now() - S.recStart) / 1000);
       $("rec-time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -637,14 +724,14 @@ $("rec-toggle").addEventListener("click", async () => {
     }, 250);
     updateSend();
   } catch (e) {
-    $("add-error").textContent = "Mikrofon nicht verfügbar: " + e.message + " – alternativ eine Audiodatei wählen.";
+    $("add-error").textContent = t("add.micErr", {e: e.message});
   }
 });
 function stopRecording(discard) {
   clearInterval(S.recTimer);
-  if (S.recorder) { S.recorder._discard = discard; try { S.recorder.stop(); } catch (e) {} }
+  if (S.recorder) { S.recorder._discard = discard; try { S.recorder.stop(); } catch (e) { /* already stopped */ } }
   S.recorder = null;
-  $("rec-toggle").classList.remove("is-recording"); $("rec-toggle").setAttribute("aria-label", "Aufnahme starten");
+  $("rec-toggle").classList.remove("is-recording"); $("rec-toggle").setAttribute("aria-label", t("add.start"));
   updateSend();
 }
 
@@ -670,18 +757,17 @@ $("add-send").addEventListener("click", async () => {
 });
 async function followJob(job) {
   $("add-job").hidden = false;
-  const label = {wartend: "In der Warteschlange …", transkribiert: "Transkribiert – wird sortiert …", fertig: "Fertig", fehler: "Fehler"};
   const t0 = Date.now();
   for (;;) {
-    $("add-job-text").textContent = `${label[job.status] || job.status} (${Math.round((Date.now() - t0) / 1000)} s)` +
+    $("add-job-text").textContent = `${t("job." + job.status)} (${Math.round((Date.now() - t0) / 1000)} s)` +
       (job.transkript ? ` – „${job.transkript.slice(0, 80)}${job.transkript.length > 80 ? "…" : ""}“` : "");
     if (job.status === "fertig") break;
-    if (job.status === "fehler") throw new Error(job.fehler || "Verarbeitung fehlgeschlagen");
+    if (job.status === "fehler") throw new Error(job.fehler || t("job.failed"));
     await new Promise((r) => setTimeout(r, 700));
     job = await api(`/api/job/${job.job_id}`);
   }
   dlg.close();
-  toast(`Einsortiert in ${Math.round((Date.now() - t0) / 100) / 10} s – lokal, offline`);
+  toast(t("job.toast", {s: Math.round((Date.now() - t0) / 100) / 10}));
   setView("heute");
   await loadHeute();
   if (job.nachricht_id) openMessage(job.nachricht_id);
@@ -690,7 +776,7 @@ async function followJob(job) {
 // ------------------------------------------------------------------ keyboard
 document.addEventListener("keydown", (e) => {
   if ($("app").hidden || dlg.open) return;
-  const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
   if (typing) { if (e.key === "Escape") document.activeElement.blur(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const ids = S.view === "heute" ? S.listIds : [...document.querySelectorAll("#list-suche .ofl-row")].map((r) => Number(r.dataset.id));
@@ -700,6 +786,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "e" && S.detail) setDone(S.detail.id, S.detail.status !== "erledigt");
   else if (e.key === "/") { setView("suche"); e.preventDefault(); }
   else if (e.key === "r") openAdd("voice");
+  else if (e.key === "t" && S.detail) translateCurrent();
   else if (e.key === "1") setView("heute");
   else if (e.key === "2") setView("suche");
   else if (e.key === "3") setView("cockpit");
