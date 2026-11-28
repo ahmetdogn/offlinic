@@ -48,12 +48,21 @@ the safety net only covers listed red flags. Models from Hugging Face are truste
 Aikido scans the public GitHub repo for code issues (SAST), vulnerable dependencies (SCA),
 secrets and IaC.
 
+Connected on 2026-11-28 via the Aikido GitHub app, with access granted to **this repository
+only** (least privilege). Aikido scans dependencies (SCA), code (SAST), secrets, IaC and licenses
+on every push. It is a development-time tool: nothing from Aikido runs inside the app.
+
 | | Critical | High | Medium | Low | Screenshot |
 |---|---|---|---|---|---|
-| Before fixes | _pending_ | _pending_ | _pending_ | _pending_ | `aikido-before.png` |
-| After fixes | _pending_ | _pending_ | _pending_ | _pending_ | `aikido-after.png` |
+| First scan (2026-11-28, ~16:00) | 0 | 0 | 0 | 2 | `aikido-before.jpg` |
+| After fixes | _pending rescan_ | | | | `aikido-after.jpg` |
 
-Findings and fixes: _to be filled after the scan (Sun 10:30 gate)._
+3 further findings were auto-ignored by Aikido as not reachable or not exploitable.
+
+| Finding | Severity | File | Status |
+|---|---|---|---|
+| Dangerous use of `assert` (stripped under `python -O`, so the checks silently vanish) | Low | `training/build_dataset.py` | **Fixed:** explicit `ValueError` checks; rebuilt dataset is byte-identical |
+| Potential user input in HTTP request (SSRF) | Low | `scripts/smoke.py` | Open (B): the URL comes only from the local test harness; pin the base URL to `127.0.0.1` to close it |
 
 ## How to verify yourself
 

@@ -121,14 +121,21 @@ synthgen:
 
 
 def check_seed(s: dict) -> None:
-    assert s["kategorie"] in KATEGORIEN, s["id"]
-    assert s["prioritaet"] in PRIORITAETEN, s["id"]
+    """Raise ValueError on an invalid seed. Explicit checks, not assert: assert is stripped
+    under `python -O` (flagged by Aikido SAST)."""
+    def require(ok: bool, msg: str) -> None:
+        if not ok:
+            raise ValueError(f"seed {s.get('id')}: {msg}")
+
+    require(s["kategorie"] in KATEGORIEN, f"unknown kategorie {s['kategorie']!r}")
+    require(s["prioritaet"] in PRIORITAETEN, f"unknown prioritaet {s['prioritaet']!r}")
     eingang = dt.date.fromisoformat(s["eingang"][:10])
     if s["frist"]:
-        assert dt.date.fromisoformat(s["frist"]) >= eingang, f"{s['id']}: frist before eingang"
+        require(dt.date.fromisoformat(s["frist"]) >= eingang, "frist before eingang")
     if s["prioritaet"] == "notfall":
-        assert s["aktion"] == "Sofort zurückrufen" and s["frist"] == s["eingang"][:10], s["id"]
-    assert len(s["aktion"].split()) <= 4, s["id"]
+        require(s["aktion"] == "Sofort zurückrufen" and s["frist"] == s["eingang"][:10],
+                "notfall needs aktion 'Sofort zurückrufen' and frist = eingang date")
+    require(len(s["aktion"].split()) <= 4, "aktion longer than 4 words")
 
 
 def main() -> None:
