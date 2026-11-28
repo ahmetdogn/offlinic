@@ -1,0 +1,55 @@
+{
+  "prompt_version": "v1",
+  "generated": "2026-11-28 16:23",
+  "n": 20,
+  "whisper": {
+    "model": "ggml-small.bin",
+    "wer_mean": 0.103,
+    "wer_median": 0.075,
+    "wer_emergencies_mean": 0.07,
+    "rtf_median": 0.078,
+    "whisper_ms_p50": 806.0
+  },
+  "metrics": {
+    "base": {
+      "n": 20,
+      "kategorie_correct": 14,
+      "prioritaet_correct": 11,
+      "frist_correct": 10,
+      "notfall_n": 5,
+      "notfall_recalled": 3,
+      "notfall_recall_ci95": [
+        0.231,
+        0.882
+      ],
+      "false_alarms": 1,
+      "non_notfall_n": 15,
+      "json_valid": 5,
+      "fallback": 0,
+      "latency_ms_p50": 2200.2,
+      "latency_ms_p95": 2614.3,
+      "in_tokens": 18769,
+      "out_tokens": 1406
+    },
+    "gemini": {
+      "n": 20,
+      "kategorie_correct": 19,
+      "prioritaet_correct": 18,
+      "frist_correct": 18,
+      "notfall_n": 5,
+      "notfall_recalled": 5,
+      "notfall_recall_ci95": [
+        0.566,
+        1.0
+      ],
+      "false_alarms": 0,
+      "non_notfall_n": 15,
+      "json_valid": 20,
+      "fallback": 0,
+      "latency_ms_p50": 5059.2,
+      "latency_ms_p95": 9510.6,
+      "in_tokens": 18499,
+      "out_tokens": 1736
+    }
+  }
+}

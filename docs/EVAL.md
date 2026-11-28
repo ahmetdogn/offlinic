@@ -117,8 +117,20 @@ so it is held to the same parser. Base and tuned are quantized the same way.
 - Confusion matrices for priority and category, and `eval/wins.md` with every case where base
   was wrong and tuned was right.
 
-The audio end-to-end eval (Gradium TTS → local Whisper → models) is reported separately in
-`eval/results_audio.md`.
+### Audio end-to-end eval (Gradium → telephone line → Whisper → model)
+
+`eval/run_eval_audio.py` speaks the 20 held-out voicemail cases with 19 different Gradium German
+voices. It then degrades the audio to an 8 kHz telephone band (300–3400 Hz), with pink background
+noise on 8 cases, and transcribes it with the same local `whisper.cpp` small model and settings as
+the app. The models then classify the transcript. Gradium has no emotion parameter, so "panicked",
+"urgent", "calm" and "bored" are approximated with voice choice, speed (`padding_bonus`) and
+sampling temperature (`temp`). The cast is in `eval/audio_cast.json`.
+
+First run (M1, 8 GB): Whisper word error rate is mean 0.10 / median 0.08, 0.07 on emergencies, and
+0.8 s per voicemail (real-time factor 0.08). On the empty voicemail (line noise only), Whisper
+hallucinated the text "[Aufregung]". End-to-end emergency recall: base 3/5, Gemini 5/5. The tuned
+model is added once it is trained. Full table: `eval/results_audio.md`. Synthetic speech is cleaner
+than real callers, so real-world WER will be higher.
 
 ## Reproduce
 

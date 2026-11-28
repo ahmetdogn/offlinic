@@ -1,0 +1,162 @@
+[
+ {
+  "id": "tv01",
+  "voice": "Michelle",
+  "style": "panisch",
+  "noise": true,
+  "seconds": 10.6,
+  "tts_s": 5.0
+ },
+ {
+  "id": "tv02",
+  "voice": "Jannik",
+  "style": "panisch",
+  "noise": false,
+  "seconds": 8.2,
+  "tts_s": 4.1
+ },
+ {
+  "id": "tv03",
+  "voice": "Stefanie",
+  "style": "panisch",
+  "noise": true,
+  "seconds": 9.7,
+  "tts_s": 5.1
+ },
+ {
+  "id": "tv04",
+  "voice": "Franziska",
+  "style": "panisch",
+  "noise": false,
+  "seconds": 9.5,
+  "tts_s": 4.5
+ },
+ {
+  "id": "tv05",
+  "voice": "Tom",
+  "style": "ruhig",
+  "noise": false,
+  "seconds": 9.6,
+  "tts_s": 4.6
+ },
+ {
+  "id": "tv06",
+  "voice": "Hans",
+  "style": "normal",
+  "noise": false,
+  "seconds": 10.1,
+  "tts_s": 4.9
+ },
+ {
+  "id": "tv07",
+  "voice": "Sabrina",
+  "style": "normal",
+  "noise": true,
+  "seconds": 10.2,
+  "tts_s": 5.0
+ },
+ {
+  "id": "tv08",
+  "voice": "Dominik",
+  "style": "normal",
+  "noise": false,
+  "seconds": 9.4,
+  "tts_s": 4.8
+ },
+ {
+  "id": "tv09",
+  "voice": "Moritz",
+  "style": "normal",
+  "noise": true,
+  "seconds": 10.5,
+  "tts_s": 5.2
+ },
+ {
+  "id": "tv10",
+  "voice": "Lea",
+  "style": "dringend",
+  "noise": false,
+  "seconds": 10.3,
+  "tts_s": 5.0
+ },
+ {
+  "id": "tv11",
+  "voice": "Niklas",
+  "style": "normal",
+  "noise": true,
+  "seconds": 11.5,
+  "tts_s": 5.4
+ },
+ {
+  "id": "tv12",
+  "voice": "Jasmin",
+  "style": "ruhig",
+  "noise": false,
+  "seconds": 13.4,
+  "tts_s": 6.3
+ },
+ {
+  "id": "tv13",
+  "voice": "Julian",
+  "style": "ruhig",
+  "noise": false,
+  "seconds": 8.5,
+  "tts_s": 4.0
+ },
+ {
+  "id": "tv14",
+  "voice": "Melanie",
+  "style": "normal",
+  "noise": true,
+  "seconds": 9.8,
+  "tts_s": 4.6
+ },
+ {
+  "id": "tv15",
+  "voice": "David",
+  "style": "ruhig",
+  "noise": false,
+  "seconds": 13.0,
+  "tts_s": 6.1
+ },
+ {
+  "id": "tv16",
+  "voice": "Jule",
+  "style": "normal",
+  "noise": false,
+  "seconds": 11.5,
+  "tts_s": 5.5
+ },
+ {
+  "id": "tv17",
+  "voice": "Dennis",
+  "style": "gelangweilt",
+  "noise": false,
+  "seconds": 17.3,
+  "tts_s": 8.0
+ },
+ {
+  "id": "tv18",
+  "voice": "Arne",
+  "style": "gelangweilt",
+  "noise": false,
+  "seconds": 8.4,
+  "tts_s": 4.0
+ },
+ {
+  "id": "tv19",
+  "voice": null,
+  "style": "stille",
+  "noise": true,
+  "seconds": 3.0,
+  "tts_s": 0.1
+ },
+ {
+  "id": "tv20",
+  "voice": "Lisa",
+  "style": "normal",
+  "noise": true,
+  "seconds": 13.2,
+  "tts_s": 6.2
+ }
+]
