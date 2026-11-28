@@ -23,6 +23,7 @@ from typing import Any, Literal, Optional
 
 from app import config  # noqa: F401  (sets offline env vars first)
 from app.safety import apply_backstop
+from shared.prompt_format import EMERGENCY_AKTION
 from shared.prompt_format import (
     GENERATION_KWARGS,
     FALLBACK,
@@ -206,6 +207,8 @@ class Engine:
         triage, parse_status = parse_output_with_status(raw)
         safety = apply_backstop(f"{mail.get('betreff') or ''}\n{mail.get('text') or ''}",
                                 triage["prioritaet"])
+        if safety["final_prioritaet"] == "notfall":
+            triage = {**triage, "aktion": EMERGENCY_AKTION}  # emergency invariant: no contradictory action
         return {
             **triage,
             "final_prioritaet": safety["final_prioritaet"],

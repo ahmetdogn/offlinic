@@ -137,6 +137,7 @@ class Ingest:
                 net = apply_backstop(text_original, result["final_prioritaet"])
                 if net["hochgestuft"]:
                     result["final_prioritaet"] = "notfall"
+                    result["aktion"] = "Sofort zurückrufen"
                     result["sicherheitsnetz"] = {"treffer": sorted(set(result["sicherheitsnetz"]["treffer"]) | set(net["treffer"])),
                                                  "hochgestuft": True}
             nid = self.store.insert(mail, result, quelle=quelle, audio_datei=audio_name,
