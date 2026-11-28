@@ -12,6 +12,7 @@ import email
 import email.policy
 import json
 import logging
+import os
 import queue
 import shutil
 import threading
@@ -200,6 +201,10 @@ class Ingest:
     def _move(self, f: Path, sub: str) -> Path:
         dest = self.inbox / sub / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}{f.suffix.lower()}"
         shutil.move(str(f), dest)
+        try:  # moves preserve the producer's mode (e.g. 0644); archived health data must be owner-only
+            os.chmod(dest, 0o600)
+        except OSError:
+            log.warning("could not restrict permissions of %s", dest.name)
         return dest
 
     def _ingest_mail_file(self, f: Path) -> None:
