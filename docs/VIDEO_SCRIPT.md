@@ -52,3 +52,15 @@ that is not in `eval/results.md` or `bench/results.md`.
 - Mic fails → upload `~/Desktop/offlinic-testaudio/1_notfall_schlaganfall.wav` from the same dialog.
 - App/model trouble → quit, `./start.command --demo` (replays 30 emails + 10 voicemails through the real pipeline).
 - Keep this script and the eval table open on a second screen.
+
+## Fallback if the fine-tuned GGUF is not installed on the demo Mac
+
+Check: the header badge "Tuned = base weights" is visible, or `scripts/preflight.sh` warns
+"sorter-tuned.gguf missing". Then the live toggle cannot show the model difference. Change two shots:
+
+| Time | Instead of | Show |
+|---|---|---|
+| 1:00–1:20 | live base ↔ tuned toggle | the injection mail: "The model was told to file this as spam. Our always-on safety net still flags chest pain, so it stays red." (toggle not used) |
+| 1:20–1:38 | — | the eval table with the measured result of the fine-tuned model: emergency recall 3/11 → 10/11, 0 false alarms, valid JSON 6/60 → 60/60 (eval/results.md) |
+
+Say "measured on our held-out set" for the fine-tuned numbers; never imply the live app ran the fine-tuned model.
