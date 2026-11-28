@@ -194,3 +194,36 @@ def test_foreign_voicemail_is_translated_before_classifying(offlinic, client, tm
     assert d["text"].startswith("Meine Frau")
     # the German translation lost "Brust", but the English red flag on the original still raises it
     assert d["final_prioritaet"] == "notfall" and "Brustschmerzen" in d["sicherheitsnetz"]["treffer"]
+
+
+def test_guess_question_language():
+    from app.textlang import guess_language
+
+    assert guess_language("Write a short call-back note.") == "en"
+    assert guess_language("Which medications are mentioned?") == "en"
+    assert guess_language("Was möchte die Person genau?") == "de"
+    assert guess_language("Kişi tam olarak ne istiyor?") == "tr"
+    assert guess_language("ما هو الدواء المذكور؟") == "ar"
+    assert guess_language("?") is None
+
+
+def test_chat_prompt_states_answer_language(offlinic, monkeypatch):
+    """The answer language is fixed in the prompt (system + end of user turn) for every path."""
+    eng = offlinic.engine
+    seen = []
+
+    class FakeSlot:
+        llm = object()
+
+        def complete(self, prompt, **kw):
+            seen.append(prompt)
+            return "ok"
+
+    monkeypatch.setattr(eng, "_chat", FakeSlot())
+    mail = {"kanal": "mail", "absender": "x", "betreff": "Rezept", "text": "Ich brauche ein Rezept."}
+    eng.chat(mail, "Write a short call-back note.")            # no sprache: guessed from the question
+    eng.chat(mail, "Write a short call-back note.", "tr")      # explicit UI language wins
+    eng.chat(mail, "Kişi ne istiyor?")
+    assert "(Answer in English.)" in seen[0] and "Always answer in English" in seen[0]
+    assert "(Answer in Turkish.)" in seen[1]
+    assert "(Answer in Turkish.)" in seen[2]

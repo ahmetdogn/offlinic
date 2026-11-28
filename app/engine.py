@@ -310,21 +310,30 @@ class Engine:
 
     # ------------------------------------------------------------------ chat
     def chat(self, mail: Mail, frage: str, sprache: Optional[str] = None) -> str:
-        """Answer one question about one message. `sprache` (a SPRACHEN key) fixes the answer
-        language, e.g. the UI language; without it the answer uses the language of the question."""
+        """Answer one question about one message.
+
+        Answer language: `sprache` (a SPRACHEN key, the UI language) if given; else the language the
+        question is written in (guessed offline); else German. The choice is stated in the system
+        prompt AND repeated at the very end of the user turn, because instructions such as "write a
+        call-back note" otherwise drift into the patient's language (German)."""
         frage = (frage or "").strip()[:500]
         if not frage:
             return ""
         if self._chat.llm is None:
             return ("(Mock-Antwort – Chat-Modell nicht geladen) Die Nachricht stammt von "
                     f"{mail.get('absender') or 'unbekannt'}.")
-        rule = (f"Always answer in {SPRACHEN[sprache]}, whatever language the message or question is in."
-                if sprache in SPRACHEN else
-                "Answer in the same language as the staff member's question.")
+        if sprache not in SPRACHEN:
+            from app.textlang import guess_language
+
+            sprache = guess_language(frage) or "de"
+        lang = SPRACHEN[sprache]
+        rule = (f"Always answer in {lang}, whatever language the message is in. Notes, call-back "
+                f"texts and summaries are written for the practice staff, so they are in {lang} too.")
         msg = (f"Message ({'email' if mail.get('kanal') == 'mail' else 'voicemail transcript'}) "
                f"from {mail.get('absender') or 'unknown'}"
                + (f", subject: {mail.get('betreff')}" if mail.get("betreff") else "")
-               + f":\n<<<\n{(mail.get('text') or '')[:6000]}\n>>>\n\nQuestion from the staff: {frage}")
+               + f":\n<<<\n{(mail.get('text') or '')[:6000]}\n>>>\n\nQuestion from the staff: {frage}"
+               f"\n\n(Answer in {lang}.)")
         msg = neutralize_control_tokens(msg)
         prompt = (f"<|im_start|>system\n{CHAT_SYSTEM.format(sprache_rule=rule)}<|im_end|>\n<|im_start|>user\n{msg}<|im_end|>\n"
                   "<|im_start|>assistant\n")
