@@ -27,6 +27,7 @@ from typing import Optional
 TOKEN_HEADER = "X-Offlinic-Token"
 PIN_RE = re.compile(r"^\d{4,8}$")
 MAX_FAILS, LOCKOUT_S = 5, 30
+MAX_LOCKOUT_S = 3600  # upper bound of the escalating lockout
 
 
 class Auth:
@@ -34,6 +35,8 @@ class Auth:
         self.pin_file = Path(pin_file)
         self._tokens: dict[str, float] = {}
         self._fails = 0
+        self._inflight = 0  # login verifications currently running
+        self._rounds = 0  # consecutive lockouts since the last successful login
         self._locked_until = 0.0
         self._gen = 0  # credential generation: bumped whenever the PIN is (re)written
         self._lock = threading.RLock()  # re-entrant: enroll() holds it across set_pin()
@@ -106,21 +109,41 @@ class Auth:
     def login(self, pin: str) -> Optional[str]:
         """Return a new session token, or None. Locks out for 30 s after 5 wrong PINs."""
         with self._lock:
-            if time.time() < self._locked_until:
-                raise PermissionError(f"Zu viele Fehlversuche. Bitte {LOCKOUT_S} Sekunden warten.")
+            remaining = self._locked_until - time.time()
+            if remaining > 0:
+                raise PermissionError(f"Zu viele Fehlversuche. Bitte {int(remaining) + 1} Sekunden warten.")
+            # Attempts that are still being verified count against the budget, so parallel
+            # requests cannot exceed MAX_FAILS guesses per lockout window.
+            if self._fails + self._inflight >= MAX_FAILS:
+                raise PermissionError("Zu viele gleichzeitige Anmeldeversuche. Bitte kurz warten.")
+            self._inflight += 1
             gen = self._gen
-            data = json.loads(self.pin_file.read_text())
-        ok = hmac.compare_digest(self._hash(pin or "", bytes.fromhex(data["salt"])),
-                                 bytes.fromhex(data["hash"]))
+            try:
+                data = json.loads(self.pin_file.read_text())
+            except Exception:
+                self._inflight -= 1
+                raise
+        try:
+            ok = hmac.compare_digest(self._hash(pin or "", bytes.fromhex(data["salt"])),
+                                     bytes.fromhex(data["hash"]))
+        finally:
+            with self._lock:
+                self._inflight -= 1
         with self._lock:
             if not ok:
                 self._fails += 1
                 if self._fails >= MAX_FAILS:
-                    self._fails, self._locked_until = 0, time.time() + LOCKOUT_S
+                    # Escalating lockout: 30 s, 60 s, 120 s ... capped at MAX_LOCKOUT_S. The round
+                    # counter is reset only by a correct PIN, so a short PIN cannot be enumerated
+                    # at a constant rate (10,000 guesses now take weeks instead of hours).
+                    delay = min(LOCKOUT_S * (2 ** min(self._rounds, 16)), MAX_LOCKOUT_S)
+                    self._rounds += 1
+                    self._fails, self._locked_until = 0, time.time() + delay
                 return None
             if gen != self._gen:
                 return None  # the PIN was replaced while this login was verifying: do not issue
             self._fails = 0
+            self._rounds = 0
             token = secrets.token_urlsafe(32)
             self._tokens[token] = time.time()
             return token
