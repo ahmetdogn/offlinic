@@ -1,0 +1,78 @@
+# Reviews from A (newest on top)
+
+## G1 Sat 21:45 – projected score 7.2/10 (previous: none; B's G1 says 7.0)
+
+Evidence below was checked in the repo at commit `5325762` on 2026-11-28 ~21:40 (M1, 8 GB). Not run from here: the airplane-mode UI run, the fresh-clone setup, any app run on the M3, the cold-read jury agent.
+
+**Hard gates: 7/11 pass** – FAILS/OPEN: #3 airplane mode with the UI · #9 video · #11 submission. #2 is partial (README steps were last timed before the Aikido `setup.sh` changes).
+
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | github.com/ahmetdogn/offlinic, 126 commits, `main` in sync with origin |
+| 2 | README setup from a fresh clone | ◐ | B timed 10 min at 18:25; `setup.sh` changed after that → re-test |
+| 3 | Airplane mode, UI, M3 | ❌ | not run |
+| 4 | Zero outbound connections | ✅ | `app/*.py` + `app/ui/*` contain no external URL (only `http://{HOST}` in `app/main.py:106`); B's lsof: 0 non-localhost sockets in 26 samples. `--save` run in airplane mode still pending |
+| 5 | No secrets in repo or history | ✅ | pattern scan over `git log -p --all` (Google, OpenAI, HF, Groq key shapes): 0 hits; `.env` never in any commit; `.env` is chmod 600, in `.gitignore` |
+| 6 | Measured tuned vs base, held-out, reproducible | ✅ | `eval/results.md`: emergency recall 3/11 → 10/11, JSON-valid 6/60 → 60/60; `eval/run_eval.py score` reproduces |
+| 7 | ≥ 4 partner techs documented | ✅ | distil labs, chDB, Aikido, Gemini, Gradium all in `docs/TECH_STACK.md` |
+| 8 | All APIs/tools documented | ✅ | `docs/API.md`; the SQLCipher/Keychain/ffmpeg/Offlinic.app rows B flagged as missing are now in `TECH_STACK.md` (lines 30–35) |
+| 9 | 2-min video | ❌ | script ready (`docs/VIDEO_SCRIPT.md`), not recorded |
+| 10 | No real patient data; README says synthetic | ✅ | README states it in bold |
+| 11 | Submission | ❌ | Sun 13:30 |
+
+**Automated checks (A's side)**
+```
+PASS  80 test cases have all fields and valid labels
+PASS  test ids are unique
+PASS  no exact/near duplicates test vs 3861 train texts (5-gram Jaccard > 0.5)
+PASS  shared/test_prompt_format.py: 18 passed
+PASS  .gitignore keeps *.gguf / *.wav / .env out; git ls-files shows only the 10 demo wavs under app/demo/voicemails/
+PASS  models: sha256 of local tuned (e8ff4a4b…) and base (079397b7…) GGUFs match scripts/models.sha256; both HF URLs return HTTP 200
+NOT RUN  preflight.sh (needs app deps, only on B's Mac), gitleaks (not installed; regex scan used instead)
+```
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 distil track TECH (deep) | 7.5 | same prompt + parser for base/tuned/Gemini/rules; hand-written set; counts + Wilson CIs + confusion matrices; adversarial 0/8 → 8/8; audio 3/5 → 5/5; tuned vs Gemini 10/11 vs 11/11 framed honestly; failure analysis (`te04`) now in EVAL.md | the judge score for the shipped **iteration-2** model is not recorded: README and EVAL.md still quote iteration-1's 0.857; live toggle not yet shown with the tuned GGUF |
+| 2 Usefulness (deep) | 7 | inbox with mail + voicemail, red emergencies with reason, chat, translation of foreign calls, cockpit | no time-saved estimate, no PVS story beyond folders |
+| 3 Creativity (deep) | 7 | voicemail channel with Whisper-noise data, hard negatives, prompt-injection case, offline proof, raise-only safety net | novelty not yet visible in a video |
+| 4 Sponsors | 8 | Aikido 25 findings fixed/justified; chDB with real queries; Gemini + Gradium used for eval only | Gemini cost/1,000 messages still "n/a" in `results.md` (price env vars unset) |
+| 5 Doctor (deep) | 7 | safety net only raises; 112 hint; "assists, never decides" | one missed emergency (`te04`, anticoagulated patient bleeding) and the net does not catch it; 10/11 has CI 0.62–0.98 |
+| 6 MFA (deep) | 6.5 | reason shown on red items, keys, done in 1 click; chat now sends `sprache: I.get()` (`app.js:577`) | UI chat not re-tested after that fix; false alarms 0/49 but small n |
+| 7 Patient (deep) | 8 | chest-pain voicemail red in ~3–4 s per B; local only | – |
+| 8 Compliance (deep) | 8 | SQLCipher + Keychain, audit log, no telemetry, MDR wording in README | retention/deletion policy not written |
+| 9 Red team | 8 | per B | – |
+| 10 Offline auditor | 8 | static scan clean; lsof per B | airplane-mode `--save` evidence |
+| 11 ML skeptic (deep) | 7 | leakage check passes; label fixes listed; limitations section; small n stated | label review "was not blind to Gemini's outputs" (disclosed in EVAL.md); demo voicemails 07–10 are held-out cases (B's finding); one Whisper-noise style, one team |
+| 12 Fresh clone | 6.5 | B: 10 min, sha256-pinned | re-test after `setup.sh` change; **8 GB Mac untested**; this Mac has a partial `app/models/sorter-tuned.gguf.part` and no tuned model installed |
+| 13 Code quality | 7 | typed modules, tests, small commits | per B: Aikido patches left a duplicate import and repeated literals |
+| 14 UX / a11y (deep) | 7 | icon + text for NOTFALL, EN/DE UI, calm theme, "maschinell übersetzt" label | contrast not measured; German strings not proofread end to end |
+| 15 Performance | 7.5 | tuned p50 2.6 s, p95 3.2 s on the eval Mac; Whisper RTF 0.08 (audio eval) | tuned Q4 not benchmarked on the M3; no M1 numbers |
+| 16 Vibes (deep) | 6 | strong story: Wi-Fi off → panicked call → red in seconds | not rehearsed, no video, `--demo` replay fallback untested by me |
+| 17 Finale (deep) | 5 | who pays and roadmap in `docs/QA_DRILL.md` | no sourced market numbers, no price; none will be invented |
+
+Projected = 0.4 × 7.5 + 0.3 × 7 + 0.3 × 7 = **7.2** (vibes 6; side challenges: Aikido + ClickHouse strong, Gemini/Gradium used honestly as dev-only).
+
+**Key numbers** (n = 60 held-out, 11 emergencies; `eval/results.md`, prompt v1, temperature 0)
+- Emergency recall: base **3/11** · tuned **10/11** (= tuned+safety) · Gemini **11/11** · rules 7/11
+- False alarms: 0/49 for every setup; adversarial set: 1/12 for base, tuned and Gemini
+- Category accuracy 41/60 → 56/60 (Gemini 55/60) · priority 28/60 → 49/60 (Gemini 51/60)
+- JSON valid without repair: 6/60 → 60/60
+- Latency p50 (p95): base 2.3 s (2.9) · tuned 2.6 s (3.2) · Gemini 5.5 s (12.7)
+- Audio end to end (n = 5 emergencies): 3/5 → 5/5; Whisper WER 0.103 mean
+
+**TOP 5 FIXES (points per minute)**
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| Install the tuned GGUF on the M3 (`scripts/setup.sh` now fetches it from HF); confirm the base↔tuned toggle shows a difference in the UI | 1, 15, 16 | 15 | B |
+| Airplane-mode run with the UI + `offline_check.sh --save` | 3, 10 | 15 | B + me |
+| Record iteration-2's distil labs judge score in `training/log.md`, README, EVAL.md (all three quote iteration 1) | 1, 11 | 10 | A |
+| Fresh-clone timed re-test after the Aikido `setup.sh` changes, plus one run on the 8 GB M1 | 12, 2 | 20 | B + A |
+| Fill the Gemini cost/1,000 row from the pricing page, or label it "not measured" | 1, 4 | 10 | A |
+
+**Findings for the partner**
+- `app/models/sorter-tuned.gguf.part` on the M1 is an interrupted download; the tuned model is not installed there. That is local, not in git.
+- Demo voicemails 07–10 reuse held-out test cases (your own finding #11). If they are shown in the video, say so or replace them, otherwise the ML skeptic will say they are test data.
+- `preflight.sh` could not be run on the M1 (no app deps). I need your latest PASS/FAIL output pasted here for G2.
+
+**Not done in this review:** Layer 4 cold-read with a fresh subagent, video check (no video), Q&A drill rehearsal. Do the cold read right after the README top is final.
