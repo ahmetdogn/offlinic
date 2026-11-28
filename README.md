@@ -69,8 +69,13 @@ Base, tuned and the eval all use the same prompt and parser (`shared/prompt_form
 
 ## Setup (fresh Mac → app running)
 
-Needs: Apple Silicon Mac (tested: M2 Pro, macOS 26.6), **16 GB RAM** (8 GB: use `--small`, not yet
-tested), about **6 GB free disk** (4.5 GB models + 0.8 GB venv), internet **once** for setup.
+Needs: Apple Silicon Mac (tested: M2 Pro, macOS 26.6), **16 GB RAM** (8 GB: use `--small`; tested
+Sat 21:35 on an M1 8 GB, macOS 14: preflight 18/18 smoke checks, 55 tests, offline checks pass; tuned
+email 3.8 s, voicemail 5.4 s, chat 2.9 s), about **6 GB free disk** (4.5 GB models + 0.8 GB venv),
+internet **once** for setup.
+On macOS 14, `brew install python@3.12` compiles from source (very slow); a Python 3.12 from
+python.org or `uv python install 3.12` on your PATH is faster. If you reuse an existing `.venv`
+without pip, run `.venv/bin/python -m ensurepip` first.
 Measured fresh-clone run (Sat 18:25, commit 203e27e, no pip cache, Python 3.12 / ffmpeg / Xcode
 tools already installed): `setup.sh` **10 min** (compiling llama.cpp + whisper.cpp with Metal and the
 4.5 GB model download), then `preflight.sh` **ALL PASS** in 48 s.
