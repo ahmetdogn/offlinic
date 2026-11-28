@@ -1,19 +1,19 @@
 # Jury Q&A drill
 
 One- or two-sentence answers for the live pitch and the finale. Every number comes from a file in
-this repo (source in brackets); `[EVAL …]` = fill in from `eval/results.md` after the tuned run.
+this repo (source in brackets); Tuned numbers: distil labs iteration 1, eval/results.md (Sat 18:55).
 If a judge asks for something we have not measured, say so: "we have not measured that yet".
 
-Key numbers to know by heart (Sat 18:45; held-out = 60 hand-written messages, 11 of them emergencies):
+Key numbers to know by heart (eval/results.md, Sat 18:55; held-out = 60 hand-written messages, 11 emergencies):
 
 | | Emergency recall (held-out) | Valid JSON without repair | Latency p50 (email) | Data leaves device |
 |---|---|---|---|---|
-| Base Qwen3-1.7B, same prompt | **3/11** (email 1/6, voicemail 2/5) | 5/40 emails | 2.2 s (eval Mac) | no |
-| **Fine-tuned (distil labs)** | **[EVAL tuned]** | [EVAL] | [EVAL] | no |
+| Base Qwen3-1.7B, same prompt | **3/11** (email 1/6, voicemail 2/5) | 6/60 | 2.3 s (eval Mac) | no |
+| **Fine-tuned (distil labs)** | **10/11** (email 5/6, voicemail 5/5), 0 false alarms / 49 | **60/60** | 2.3 s (eval Mac) | no |
 | Rules only (`app/safety.py`) | 7/11 | – (no categories) | 0 ms | no |
-| Gemini (cloud) | 11/11 | 40/40 | 5.5 s | **yes** |
+| Gemini (cloud) | 11/11 | 60/60 | 5.5 s | **yes** |
 
-[eval/results.md] · distil labs platform judge score (198-row test split): base 0.501 → tuned 0.857 (iteration 1) [training/log.md]
+Also: category 68% → 90% (Gemini 92%), priority 47% → 80% (85%); adversarial emergencies 0/8 → 8/8; real audio end-to-end 3/5 → 5/5. The one miss: te04 (bleeding while on blood thinners) rated "hoch". [eval/results.md, eval/results_audio.md] · distil labs platform judge score (198-row test split): base 0.501 → tuned 0.857 (iteration 1) [training/log.md]
 
 ## The model
 
@@ -21,7 +21,7 @@ Key numbers to know by heart (Sat 18:45; held-out = 60 hand-written messages, 11
 Rules alone catch 7 of 11 emergencies and cannot sort anything else: no category, action or deadline [eval/results.md]. We keep them only as an always-on safety net that can raise a message to emergency, never lower it.
 
 **Why fine-tune instead of prompting the base model?**
-With the identical prompt, the base model produced schema-valid JSON for 5 of 40 emails and caught 3 of 11 emergencies [eval/results.md]; it even obeyed a prompt injection and filed a chest-pain email as spam (demo mail `dm21`). Fine-tuning teaches the exact output format and the practice's triage policy: platform score 0.501 → 0.857 [training/log.md], held-out [EVAL base → tuned].
+With the identical prompt, the base model produced schema-valid JSON for 5 of 40 emails and caught 3 of 11 emergencies [eval/results.md]; it even obeyed a prompt injection and filed a chest-pain email as spam (demo mail `dm21`). Fine-tuning teaches the exact output format and the practice's triage policy: on our held-out set valid JSON 6/60 → 60/60 and emergency recall 3/11 → 10/11 [eval/results.md].
 
 **Why not a bigger local model?**
 A practice runs this on the Mac it already has, next to its practice software: the 1.7B sorter answers in about 1.3 s, and all four models together peak at 6.0 GB RAM on our 16 GB Mac [bench/results.md]. A bigger model costs RAM and seconds on every message; the narrow task does not need it.
@@ -38,7 +38,7 @@ From 57 hand-written seed messages it generated and validated 1,592 training row
 60 messages (40 email, 20 voicemail) plus 20 adversarial cases, written by hand by the team and never uploaded to distil labs; `eval/check_eval.py` fails on exact or near duplicates against the training data (character 5-gram Jaccard > 0.5) [docs/EVAL.md]. Base, tuned and Gemini all use the same prompt and parser, temperature 0, seed 42.
 
 **Is the difference significant with this n?**
-Honestly: only 11 emergencies, so we report counts with Wilson 95% intervals; base 3/11 has an interval of roughly 0.1–0.6 [eval/results.md], so only a large jump is convincing. [EVAL: say whether the tuned interval overlaps; quote it.]
+Honestly: only 11 emergencies, so we report counts with Wilson 95% intervals; base 3/11 has an interval of roughly 0.1–0.6 [eval/results.md], so only a large jump is convincing. Ours is: 3/11 → 10/11, intervals 0.10–0.57 vs 0.62–0.98 do not overlap; still a small sample, so we also show adversarial (0/8 → 8/8) and audio (3/5 → 5/5).
 
 **Did you cherry-pick the demo?**
 The demo mails are separate from the test set (max 5-gram overlap 0.31) [commit 3d9a26e]; the headline numbers are over the whole held-out set, and `eval/results.md` is generated, never hand-edited.
@@ -49,13 +49,13 @@ We tested the full path with 20 voicemails spoken by 19 Gradium voices over a si
 ## Safety
 
 **What if it misses an emergency?**
-Three layers: the fine-tuned model, a rule safety net for red-flag symptoms (chest pain, breathlessness, stroke signs, …) that can only raise priority and shows why, and a "Lebensgefahr? 112" hint. A person reads every message; Offlinic only decides the order. With safety net: [EVAL tuned+safety].
+Three layers: the fine-tuned model, a rule safety net for red-flag symptoms (chest pain, breathlessness, stroke signs, …) that can only raise priority and shows why, and a "Lebensgefahr? 112" hint. A person reads every message; Offlinic only decides the order. Measured: the fine-tuned model alone catches 10/11; the one miss (bleeding on blood thinners, rated "hoch") is still high priority, not lost.
 
 **Is this a medical device?**
 We position it as inbox triage and workflow support: it sorts messages for staff and never diagnoses or advises patients; a human makes every decision. We have not done a formal regulatory (MDR) assessment; that would come before any real deployment.
 
 **What about prompt injection in an email?**
-The system prompt treats message text as data, the rule safety net cannot be talked down, and we test it: adversarial set n=20 [eval/adversarial.jsonl]; demo mail `dm21` shows base vs tuned live.
+The system prompt treats message text as data and the rule safety net cannot be talked down. Measured: on the injection cases the base model obeys and files them as spam (e.g. te40), the fine-tuned model catches all 8 adversarial emergencies [eval/results.md, eval/wins.md].
 
 **How do you prove it is offline?**
 `scripts/offline_check.sh` runs real classify, transcribe and chat and samples the process's sockets with lsof: 0 non-localhost connections [scripts/preflight.sh output]; on stage we turn Wi-Fi off first.
