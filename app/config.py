@@ -92,8 +92,9 @@ class Settings:
 
 
 def ensure_dirs() -> None:
-    for d in (DATA_DIR, DATA_DIR / "uploads", INBOX_DIR / "mail", INBOX_DIR / "voicemail",
-              INBOX_DIR / "verarbeitet", INBOX_DIR / "abgelehnt"):
-        d.mkdir(parents=True, exist_ok=True)
-    os.chmod(DATA_DIR, 0o700)
-    os.chmod(DATA_DIR / "uploads", 0o700)
+    private = (DATA_DIR, DATA_DIR / "uploads", INBOX_DIR, INBOX_DIR / "mail", INBOX_DIR / "voicemail",
+               INBOX_DIR / "verarbeitet", INBOX_DIR / "abgelehnt")
+    for d in private:  # parents first, each created owner-only (mode is not applied to parents)
+        d.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for d in private:  # also repair pre-existing directories and defeat a permissive umask
+        os.chmod(d, 0o700)
