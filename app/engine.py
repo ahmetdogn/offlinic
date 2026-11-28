@@ -374,12 +374,23 @@ def _chunks(text: str, size: int = _CHUNK_CHARS) -> list[str]:
 
 
 def to_wav16k(src: Path, dst: Path, max_seconds: int = config.MAX_AUDIO_SECONDS) -> None:
-    """Decode with ffmpeg to 16 kHz mono PCM. Raises ValueError if the file is not decodable audio."""
+    """Decode with ffmpeg to 16 kHz mono PCM. Raises ValueError if the file is not decodable audio
+    or if it is longer than `max_seconds` (a silently truncated prefix must never be triaged)."""
+    # Decode a little beyond the limit so that an overlong source is detectable instead of being
+    # silently cut to a valid-looking prefix; the output size is bounded either way.
     cmd = [config.tool("ffmpeg"), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src),
-           "-t", str(max_seconds), "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(dst)]
+           "-t", str(max_seconds + 1), "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(dst)]
     res = subprocess.run(cmd, capture_output=True, timeout=120)
     if res.returncode != 0 or not dst.exists() or dst.stat().st_size < 1000:
         raise ValueError("Datei ist keine lesbare Audiodatei")
+    # 16 kHz * 2 bytes mono PCM + 44 byte WAV header
+    if dst.stat().st_size > int((max_seconds + config.MAX_AUDIO_SLACK_S) * 32000) + 44:
+        dst.unlink(missing_ok=True)
+        raise ValueError(f"Audio ist länger als {max_seconds // 60} Minuten")
+
+
+def audio_too_long(seconds: float, max_seconds: int = config.MAX_AUDIO_SECONDS) -> bool:
+    return seconds > max_seconds + config.MAX_AUDIO_SLACK_S
 
 
 def audio_duration_s(path: Path) -> float:

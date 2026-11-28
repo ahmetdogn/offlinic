@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from app import config
-from app.engine import Engine, audio_duration_s
+from app.engine import Engine, audio_duration_s, audio_too_long
 from app.security import AUDIO_EXT, open_inbox_file, sniff_audio
 from app.store import Store
 
@@ -279,6 +279,16 @@ class Ingest:
                         break
                     out.write(chunk)
             if too_big:
+                dest.unlink(missing_ok=True)
+                dest = None
+                self._move(f, "abgelehnt", fd)
+                return
+            try:
+                too_long = audio_too_long(audio_duration_s(dest))
+            except Exception:  # unprobeable: the decode-time limit in to_wav16k still applies
+                too_long = False
+            if too_long:
+                log.warning("rejected %s: audio longer than %d s", f.name, config.MAX_AUDIO_SECONDS)
                 dest.unlink(missing_ok=True)
                 dest = None
                 self._move(f, "abgelehnt", fd)
