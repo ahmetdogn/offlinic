@@ -2,7 +2,7 @@
 
 ## G1 Sat 21:45 – projected score 7.2/10 (previous: none; B's G1 says 7.0)
 
-Evidence below was checked in the repo at commit `5325762` on 2026-11-28 ~21:40 (M1, 8 GB). Not run from here: the airplane-mode UI run, the fresh-clone setup, any app run on the M3, the cold-read jury agent.
+Evidence below was checked in the repo at commit `5325762` on 2026-11-28 ~21:40 (M1, 8 GB). Not run from here: the airplane-mode UI run, the fresh-clone setup, any app run on the M2 Pro, the cold-read jury agent.
 
 **Hard gates: 7/11 pass** – FAILS/OPEN: #3 airplane mode with the UI · #9 video · #11 submission. #2 is partial (README steps were last timed before the Aikido `setup.sh` changes).
 
