@@ -48,6 +48,9 @@ HOST = "127.0.0.1"  # never 0.0.0.0: the API is reachable from this Mac only
 # Upload limits for POST /api/voicemail
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_AUDIO_SECONDS = 300
+# Aggregate bounds for POST /api/voicemail (storage quota and backlog of unprocessed jobs)
+MAX_UPLOAD_DIR_BYTES = 2 * 1024 * 1024 * 1024
+MAX_PENDING_UPLOADS = 20
 
 
 @dataclass(frozen=True)

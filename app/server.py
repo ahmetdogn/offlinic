@@ -69,6 +69,21 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
                   openapi_url=None)
     app.state.port = port
 
+    upload_state = {"inflight": 0}
+
+    def _uploads_bytes() -> int:
+        total = 0
+        try:
+            for p in (config.DATA_DIR / "uploads").iterdir():
+                try:
+                    if p.is_file():
+                        total += p.stat().st_size
+                except OSError:
+                    continue
+        except OSError:
+            pass
+        return total
+
     # ------------------------------------------------------------------ guard middleware
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -81,7 +96,27 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
         if path.startswith("/api/") and path not in PUBLIC_API:
             if not auth.check(request.headers.get(TOKEN_HEADER)):
                 return _err(401, "Nicht angemeldet")
-        resp = await call_next(request)
+        reserved = False
+        if path == "/api/voicemail" and request.method == "POST":
+            # Early admission control: runs before the multipart body is parsed or any file is written.
+            try:
+                clen = int(request.headers.get("content-length", ""))
+            except ValueError:
+                return _err(411, "Content-Length erforderlich")
+            if clen < 0 or clen > config.MAX_UPLOAD_BYTES + 64 * 1024:
+                return _err(413, "Datei zu groß (max. 25 MB)")
+            if ingest.pending() + upload_state["inflight"] >= config.MAX_PENDING_UPLOADS:
+                return _err(429, "Zu viele ausstehende Uploads, bitte später erneut versuchen")
+            if (_uploads_bytes() + (upload_state["inflight"] + 1) * config.MAX_UPLOAD_BYTES
+                    > config.MAX_UPLOAD_DIR_BYTES):
+                return _err(507, "Speicherkontingent für Uploads erschöpft")
+            upload_state["inflight"] += 1  # no await between check and reservation
+            reserved = True
+        try:
+            resp = await call_next(request)
+        finally:
+            if reserved:
+                upload_state["inflight"] -= 1
         for k, v in SECURITY_HEADERS.items():
             resp.headers.setdefault(k, v)
         return resp
@@ -222,10 +257,14 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
                     if size > config.MAX_UPLOAD_BYTES:
                         raise HTTPException(413, "Datei zu groß (max. 25 MB)")
                     out.write(chunk)
-        except HTTPException:
+        except BaseException:  # includes client disconnects and I/O errors (e.g. disk full)
             dest.unlink(missing_ok=True)
             raise
-        job = ingest.submit_voicemail(dest, absender=absender[:100] or "Anrufbeantworter")
+        try:
+            job = ingest.submit_voicemail(dest, absender=absender[:100] or "Anrufbeantworter")
+        except BaseException:
+            dest.unlink(missing_ok=True)
+            raise
         store.audit("voicemail_upload", f"job={job.id} bytes={size}")
         return job.public()
 
