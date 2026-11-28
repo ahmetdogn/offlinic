@@ -1,0 +1,87 @@
+# Jury Q&A drill
+
+One- or two-sentence answers for the live pitch and the finale. Every number comes from a file in
+this repo (source in brackets); `[EVAL …]` = fill in from `eval/results.md` after the tuned run.
+If a judge asks for something we have not measured, say so: "we have not measured that yet".
+
+Key numbers to know by heart (Sat 18:45; held-out = 60 hand-written messages, 11 of them emergencies):
+
+| | Emergency recall (held-out) | Valid JSON without repair | Latency p50 (email) | Data leaves device |
+|---|---|---|---|---|
+| Base Qwen3-1.7B, same prompt | **3/11** (email 1/6, voicemail 2/5) | 5/40 emails | 2.2 s (eval Mac) | no |
+| **Fine-tuned (distil labs)** | **[EVAL tuned]** | [EVAL] | [EVAL] | no |
+| Rules only (`app/safety.py`) | 7/11 | – (no categories) | 0 ms | no |
+| Gemini (cloud) | 11/11 | 40/40 | 5.5 s | **yes** |
+
+[eval/results.md] · distil labs platform judge score (198-row test split): base 0.501 → tuned 0.857 (iteration 1) [training/log.md]
+
+## The model
+
+**Why not just regex / rules?**
+Rules alone catch 7 of 11 emergencies and cannot sort anything else: no category, action or deadline [eval/results.md]. We keep them only as an always-on safety net that can raise a message to emergency, never lower it.
+
+**Why fine-tune instead of prompting the base model?**
+With the identical prompt, the base model produced schema-valid JSON for 5 of 40 emails and caught 3 of 11 emergencies [eval/results.md]; it even obeyed a prompt injection and filed a chest-pain email as spam (demo mail `dm21`). Fine-tuning teaches the exact output format and the practice's triage policy: platform score 0.501 → 0.857 [training/log.md], held-out [EVAL base → tuned].
+
+**Why not a bigger local model?**
+A practice runs this on the Mac it already has, next to its practice software: the 1.7B sorter answers in about 1.3 s, and all four models together peak at 6.0 GB RAM on our 16 GB Mac [bench/results.md]. A bigger model costs RAM and seconds on every message; the narrow task does not need it.
+
+**Why not Gemini / any cloud model?**
+§ 203 StGB (medical confidentiality) and GDPR Art. 9: patient messages may not leave the practice. Gemini is in our eval only as the benchmark; it never runs in the app (`app/` does not import it) [docs/TECH_STACK.md].
+
+**What did distil labs enable that we could not have done alone?**
+From 57 hand-written seed messages it generated and validated 1,592 training rows, measured a teacher target (0.931), and trained a 1.7B and a 0.6B student in parallel, for about $50 of credits in total [training/log.md]. Without it we would have had 57 examples and no training run this weekend.
+
+## The evaluation
+
+**How was the test set built and kept clean?**
+60 messages (40 email, 20 voicemail) plus 20 adversarial cases, written by hand by the team and never uploaded to distil labs; `eval/check_eval.py` fails on exact or near duplicates against the training data (character 5-gram Jaccard > 0.5) [docs/EVAL.md]. Base, tuned and Gemini all use the same prompt and parser, temperature 0, seed 42.
+
+**Is the difference significant with this n?**
+Honestly: only 11 emergencies, so we report counts with Wilson 95% intervals; base 3/11 has an interval of roughly 0.1–0.6 [eval/results.md], so only a large jump is convincing. [EVAL: say whether the tuned interval overlaps; quote it.]
+
+**Did you cherry-pick the demo?**
+The demo mails are separate from the test set (max 5-gram overlap 0.31) [commit 3d9a26e]; the headline numbers are over the whole held-out set, and `eval/results.md` is generated, never hand-edited.
+
+**Does it work on real phone audio?**
+We tested the full path with 20 voicemails spoken by 19 Gradium voices over a simulated phone line: local Whisper word error rate 10.3 % mean, 7 % on emergencies [eval/results_audio.md]. Real practice recordings: not tested (no real patient data).
+
+## Safety
+
+**What if it misses an emergency?**
+Three layers: the fine-tuned model, a rule safety net for red-flag symptoms (chest pain, breathlessness, stroke signs, …) that can only raise priority and shows why, and a "Lebensgefahr? 112" hint. A person reads every message; Offlinic only decides the order. With safety net: [EVAL tuned+safety].
+
+**Is this a medical device?**
+We position it as inbox triage and workflow support: it sorts messages for staff and never diagnoses or advises patients; a human makes every decision. We have not done a formal regulatory (MDR) assessment; that would come before any real deployment.
+
+**What about prompt injection in an email?**
+The system prompt treats message text as data, the rule safety net cannot be talked down, and we test it: adversarial set n=20 [eval/adversarial.jsonl]; demo mail `dm21` shows base vs tuned live.
+
+**How do you prove it is offline?**
+`scripts/offline_check.sh` runs real classify, transcribe and chat and samples the process's sockets with lsof: 0 non-localhost connections [scripts/preflight.sh output]; on stage we turn Wi-Fi off first.
+
+**How is the data protected on the Mac?**
+Messages are encrypted at rest with SQLCipher (AES-256), key in the macOS Keychain; API only on 127.0.0.1 with PIN login, session token and Host/Origin checks; Aikido scans every push [docs/security/SECURITY.md].
+
+## The practice
+
+**How does it connect to the practice software (PVS)?**
+Today through folders: the mail client or answering machine drops `.eml` or audio files into `inbox/`, and Offlinic picks them up. A direct PVS integration is roadmap, not built.
+
+**What does it cost the practice?**
+No API costs per message, it runs locally [eval/results.md]; it needs a Mac with Apple Silicon. Pricing is not decided; we would not quote a number we have not worked out.
+
+**Does it run on an 8 GB Mac?**
+There is a small configuration (`scripts/setup.sh --small`, 1.7B chat model); [A: result of the M1 8 GB test, or say "not yet tested"].
+
+**How much time does it save?**
+We have not measured it in a practice. If asked, give it explicitly as an estimate and say how you got it; never as a fact.
+
+**What about patients who do not speak German?**
+Offlinic detects the caller's language, transcribes it in that language, translates it locally to German for sorting, and keeps the original: an English chest-pain call became an emergency in about 5 s in our test [commit 58f3654].
+
+## Finale / investor (only if asked)
+
+- **Who pays:** the practice (owner). **Why now:** small fine-tuned models now run fast enough on a normal Mac, so private AI no longer needs a server or the cloud.
+- **Roadmap:** PVS integration, pilots in real practices, other professions bound by confidentiality (lawyers, tax advisors, therapists).
+- **Market size:** only quote a sourced number; we have none in the repo yet.
