@@ -1,0 +1,61 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Models (download via setup script / Hugging Face) ---
+*.gguf
+*.safetensors
+*.bin
+models/
+my-model*/
+llama.cpp-src/
+
+# --- Raw audio (generated during eval; only small demo files are tracked) ---
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.webm
+*.flac
+*.aac
+eval/audio/
+!app/demo/voicemails/*.mp3
+!app/demo/voicemails/*.wav
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# --- Local runtime data (patient-like data stays on the device) ---
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+chdb_data/
+.chdb/
+var/
+logs/
+*.log
+
+# --- distil labs working dirs (large downloads) ---
+training/runs/**/model.tar
+training/downloads/
+
+# --- OS / editors ---
+.DS_Store
+.idea/
+.vscode/
+*.swp
