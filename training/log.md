@@ -42,7 +42,7 @@ d9d1f6ca: judge 0.923 · 2dfb1c68: judge 0.918 → mean 0.920, noise ±0.005. No
 ## Demo facts (fill as we go)
 - Teacher (zai.glm-5.3-low-thinking) vs student: teacher 0.920 ±0.005 (round 1, 142 rows); **final target = 0.931 (0.927 / 0.934, noise ±0.004) on the frozen 198-row test set.** Iter 1 students: Qwen3-1.7B 0.857 (base 0.501), Qwen3-0.6B 0.838 (base 0.368); gap to teacher 0.074.
 - Size: teacher = large cloud LLM; students Qwen3-1.7B (Q4_K_M ≈1.1 GB) and Qwen3-0.6B. Base GGUF built: models/qwen3-1.7b-base-Q4_K_M.gguf, 1.28 GB, sha256 079397b7…37ad (llama.cpp b11669, HF→f16→Q4_K_M).
-- Iteration that worked: test-set gap top-up (0 → 6 Pharma rows, KV/Kasse/Spam up) before freezing. Iteration that didn't: pending (fill from training iterations).
+- Iteration that worked: test-set gap top-up (0 → 6 Pharma rows, KV/Kasse/Spam up) before freezing. Iteration that didn't: none so far; both trained iterations raised the judge score (iteration 2 table below). Open after iteration 2: held-out miss `te04` (heavy bleeding on anticoagulants → `hoch`), not targeted by a further run.
 - Tuned iter-1 GGUF: models/offlinic-1.7b-Q4_K_M.gguf, 1.11 GB (SLM 16448a80, merge.py → b11669 f16 → Q4_K_M).
 - GGUF plan: base and tuned both converted with llama.cpp b11669, HF → f16 → Q4_K_M; base = models/qwen3-1.7b-base-Q4_K_M.gguf, tuned = models/offlinic-1.7b-Q4_K_M.gguf; both to be published on Hugging Face for setup.sh.
 

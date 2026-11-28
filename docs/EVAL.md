@@ -194,6 +194,10 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 - `te04` (patient on Marcumar, bleeding heavily for 20 minutes) is rated `hoch`, not `notfall`.
   The safety net does not catch it, since we did not tune rules on the test set. This is
   the one missed emergency; the CI for 10/11 is wide (0.62–0.98), so we do not claim "never misses".
+- The `tuned+safety` column equals `tuned` on every held-out and adversarial metric: the safety
+  net adds no measured catch here. It is a backstop for real-world misses, not part of the gain.
+- The base model is slightly faster than the tuned one (M2 Pro p50 0.94 s vs 1.14 s per email,
+  `bench/results.md`); we have not profiled why (likely longer, complete JSON outputs).
 - Remaining priority errors are the `mittel`/`hoch`/`niedrig` boundary on routine mail, which is
   a judgement call even for humans (see Limitations).
 - Gemini beats the 1.7B model on deadlines (92% vs 80%) and on the one extra emergency, but it
@@ -203,7 +207,7 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 
 ## Limitations
 
-- **Small n.** There are 11 emergencies in the held-out set and 31 including adversarial cases.
+- **Small n.** There are 11 emergencies in the held-out set and 19 including the 8 adversarial ones.
   A recall of 11/11 has a Wilson 95% CI of roughly 0.74–1.00, so we report counts and
   intervals, and we do not claim significance for small differences.
 - **Synthetic data only.** No real practice inbox was available (§ 203 StGB). Real messages

@@ -10,18 +10,24 @@ local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practic
 
 > **Why offline?** Patient messages are covered by medical confidentiality (§ 203 StGB, German
 > Criminal Code) and are health data under GDPR Art. 9. Sending them to a cloud AI is not an
-> option for most practices. Offlinic never opens a network connection at runtime, and we
-> prove it (`scripts/offline_check.sh`, below).
+> option for most practices. Offlinic opens no outbound network connection at runtime, and we
+> check it on every run (`scripts/offline_check.sh` samples open sockets with lsof, below).
+
+### Key result: emergencies caught rise from **3 of 11 → 10 of 11** after fine-tuning
+
+On 60 hand-written held-out messages the model never saw in training, the same 1.7B model
+catches 10 of 11 emergencies instead of 3, with **0 false alarms** in 49 routine messages, fully
+offline. Cloud Gemini catches 11 of 11, but every message leaves the practice.
 
 | Key numbers (all measured; sources linked) | |
 |---|---|
-| **Emergency recall on our hand-written held-out set** (60 messages, 11 emergencies) | base Qwen3-1.7B **3/11 → fine-tuned 10/11**, 0 false alarms in 49 non-emergencies (95% CI 0.10–0.57 → 0.62–0.98) · Gemini (cloud) 11/11 · rules only 7/11 ([eval/results.md](eval/results.md)) |
-| distil labs judge score, base → fine-tuned (198-row **platform** test split, teacher-generated, *not* our held-out set) | **0.503 → 0.875** (iteration 2, the shipped model; iteration 1 was 0.857), emergencies 40/40 ([training/log.md](training/log.md)) |
+| **Emergency recall on our hand-written held-out set** (60 messages, 11 emergencies) | base Qwen3-1.7B **3/11 → fine-tuned 10/11**, 0 false alarms in 49 non-emergencies (95% confidence interval 0.10–0.57 → 0.62–0.98) · Gemini (cloud) 11/11 · keyword rules alone 7/11 ([eval/results.md](eval/results.md)) |
 | Category / priority accuracy · valid JSON (held-out, same prompt, no repair) | 68% → **93%** · 47% → **82%** · 6/60 → **60/60** (Gemini: 92% · 85% · 60/60) ([eval/results.md](eval/results.md)) |
-| Hidden emergencies + prompt injections (adversarial, 8 emergencies) · real audio end-to-end (Whisper → model, 5 emergencies) | 0/8 → **8/8** · 3/5 → **5/5** ([eval/results.md](eval/results.md), [eval/results_audio.md](eval/results_audio.md)) |
+| Hidden emergencies + prompt injections (adversarial set, 8 emergencies, 12 non-emergencies) · real audio end-to-end (Gradium text-to-speech → Whisper → model, 5 emergencies) | 0/8 → **8/8**, 1/12 false alarms for base, tuned and Gemini alike · 3/5 → **5/5** ([eval/results.md](eval/results.md), [eval/results_audio.md](eval/results_audio.md)) |
+| distil labs platform score, base → fine-tuned (an LLM judge compares outputs with the large teacher model's labels on a 198-row teacher-generated split, *not* our held-out set) | **0.503 → 0.875** (iteration 2, the shipped model; iteration 1 was 0.857), emergencies 40/40 ([training/log.md](training/log.md)) |
 | Outbound network connections during classify + transcribe + chat | **0** in every lsof sample of every run, real models ([scripts/offline_check.sh](scripts/offline_check.sh)) |
-| Time per message, local (Metal) | fine-tuned p50 **1.1 s** on our M2 Pro 16 GB, 2.6 s on the eval Mac (M1 8 GB); Gemini 5.5 s ([eval/results.md](eval/results.md), [bench/results.md](bench/results.md)) |
-| Whisper speed (German, `small`) | 0.12 × real time (20 s voicemail → ~2.4 s) |
+| Time per message, local (Metal) | fine-tuned p50 **1.1 s** on our M2 Pro 16 GB (the base model is slightly faster, 0.9 s); 2.6 s in the eval script on an M1 8 GB (3.8 s inside the app with `--small`); Gemini 5.5 s ([eval/results.md](eval/results.md), [bench/results.md](bench/results.md)) |
+| Whisper speed (German, `small`) | 0.12 × real time (20 s voicemail → ~2.4 s) ([bench/results.md](bench/results.md)) |
 | Gemini on the same set (comparison only) | p50 5.5 s per email, and **the data leaves the device** |
 
 **Quickstart** (Apple Silicon Mac, 16 GB RAM, ~6 GB disk; internet only for step 1):
@@ -101,9 +107,9 @@ scripts/preflight.sh
 ```
 
 Every model file is pinned by sha256 in [`scripts/models.sha256`](scripts/models.sha256); setup refuses
-any download that does not match. The fine-tuned sorter is added with
-`scripts/install_models.sh <tuned url> <sha256> [<base url> <sha256>]` (until then "tuned" runs on the
-base weights, and the app says so in `/api/status`).
+any download that does not match. `setup.sh` installs the fine-tuned sorter (iteration 2) together
+with the base model. If the fine-tuned file is ever missing, "tuned" falls back to the base weights
+and the app says so in `/api/status`.
 
 ## Start
 
@@ -150,6 +156,9 @@ and they appear within seconds.
   never lower a priority, and the UI shows why a message is red.
 - The model can still be wrong, and the rules only know listed symptoms. Offlinic sorts the inbox
   so staff see urgent messages first; a person reads and decides every message.
+- On our held-out set the safety net adds **no** extra catches (tuned and tuned+safety are both
+  10/11): the rules were deliberately not tuned on test cases. It is a backstop for listed
+  red-flag symptoms the model might miss in real use, not a source of our measured gain.
 - Test sets are small (60 held-out + 20 adversarial cases). We report counts and confidence
   intervals, not just percentages: [docs/EVAL.md](docs/EVAL.md).
 
