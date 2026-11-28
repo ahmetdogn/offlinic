@@ -1,5 +1,57 @@
 # Reviews from B (newest on top)
 
+## G2 Sun 00:10 (pulled forward from 09:00) – projected score 8.0/10 (previous: 7.0 at G1, ↑; A's G3: 7.8)
+
+Run on the demo Mac (M2 Pro 16 GB), commit `d129b00` (incl. A's Tavily safety rules b71c748), real models, tuned = iteration 2.
+
+**Hard gates: 9/11** – open: #9 video, #11 submission (both scheduled for Sun 12:00–13:30).
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | 164 commits, main in sync |
+| 2 | Fresh clone works | ✅ | 21:45 re-test after the Aikido setup.sh changes: setup 8:47 min, preflight ALL PASS; no setup-relevant change since (`git diff b2aa303..HEAD` on setup.sh, lock, manifest, make_app.sh: empty) |
+| 3 | Airplane mode, UI, demo Mac | ✅ | UI run with Wi-Fi off; live microphone confirmed by Deniston ("Offlinic" prompt, recording sorted) |
+| 4 | Zero outbound connections | ✅ | `docs/security/evidence/lsof-20261128-230308.txt` ("Wi-Fi: Off", 23 samples, only 127.0.0.1) + 31 samples in this preflight |
+| 5 | No secrets in repo/history | ✅ | regex scan, 164 commits; .env never committed |
+| 6 | Measured improvement, reproducible | ✅ | eval/results.md: 3/11 → 10/11, 0/49 false alarms, JSON 6/60 → 60/60; rules row recomputed with the CURRENT safety.py: still 7/11 held-out, 3/8 adversarial, 0 false alarms → table matches code |
+| 7 | ≥ 4 partner technologies | ✅ | distil labs, ClickHouse/chDB (runtime); Aikido, Gemini, Gradium, Tavily (dev/eval) |
+| 8 | APIs/tools documented | ✅ | docs/API.md, docs/TECH_STACK.md |
+| 9 | Video | ❌ | Sun 12:00, script ready |
+| 10 | Synthetic data only | ✅ | README; real Gmail/MultiMed deliberately not used |
+| 11 | Submission | ❌ | Sun 13:30 |
+
+**Automated checks**
+```
+preflight.sh            ALL PASS (82 tests · 4 model files sha256 OK · fine-tuned sorter installed · smoke 18/18 ·
+                        0 non-localhost sockets in 31 lsof samples · check_eval PASS)
+app tester (local)      112 pass · 0 fail · 1 warn (dm05 K+ 6.4 → mittel, model quality)   report-20261129-000700
+inbox integration       Gmail-format .eml 2.1 s, m4a/mp3 voicemails 6–7.6 s, 196 lsof samples 0 external
+record button → Notfall simulated mic on the real UI: red banner 5.2 s after "Sort in"; real mic confirmed by hand
+```
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 distil track TECH | 8 | 3/11 → 10/11 (CIs don't overlap), adversarial 0/8 → 8/8, audio 3/5 → 5/5, live toggle on demo Mac | n = 11 emergencies; summary errors (vm08 "Insulinlos") |
+| 2 Usefulness | 8 | mail + voicemail + foreign callers, inbox folders as PVS-free integration, time-saved estimate (labelled) | no real-practice pilot |
+| 3 Creativity | 8 | voicemail channel, safety net, injection demo, offline proof, local translation, public-guidance audit (Tavily) | video not recorded yet |
+| 4 Sponsors | 8 | Aikido 25 audit findings (24 fixed, 1 reverted with tests); chDB encrypted cockpit + run tables | Aikido after-scan of the latest commits |
+| 9 Red team | 8 | 82 tests incl. security; tester auth/rebinding/XSS/upload pass | gitleaks not installed |
+| 10 Offline auditor | 9 | Wi-Fi-off lsof evidence with the final model; static scan; env lock-down | – |
+| 12 Fresh clone | 8 | timed 8:47 min, ALL PASS; 8 GB tested by A on M1 (--small) | – |
+| 15 Performance | 8 | tuned 1.1 s/msg on M2 Pro, Whisper RTF 0.12, start 6.5 s, 6.9 GB | – |
+| 16 Vibes | 6 | demo works end to end, live mic works | not rehearsed on camera yet |
+
+Projected = 0.4 × 8 + 0.3 × 8 + 0.3 × 8 = **8.0** (vibes 6 until the video exists).
+
+### TOP 5 FIXES for Sunday
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| Record the video (≤ 2:00, caption "~6 s", frame vm08 without the summary line) | 9, 16 | 60 | A + B |
+| Submission: form, video link public, links checked logged out | 11 | 20 | A + B |
+| Aikido rescan of the current main → after-screenshot in SECURITY.md | 4 | 15 | B (Deniston logs in) |
+| Final airplane rehearsal + `offline_check.sh --save` on the frozen build | 3, 4 | 15 | B |
+| Optional: rescore eval/results.md once more so its timestamp is after safety.py b71c748 (numbers verified unchanged) | 11 | 5 | A |
+
+
 ## Inbox-folder integration test Sat ~23:55 (A's request: .eml, answering-machine files, offline)
 
 Agree: no Gmail/IMAP (it would be an outbound connection); `inbox/` folders are the integration point.
