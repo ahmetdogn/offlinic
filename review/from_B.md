@@ -1,5 +1,25 @@
 # Reviews from B (newest on top)
 
+## Inbox-folder integration test Sat ~23:55 (A's request: .eml, answering-machine files, offline)
+
+Agree: no Gmail/IMAP (it would be an outbound connection); `inbox/` folders are the integration point.
+Run: real models (tuned iteration 2), `app.main --headless --demo` on an isolated data dir, folder watcher on;
+files copied into `inbox/…` AFTER the 40-message demo replay had finished; app sockets sampled with lsof every 0.5 s.
+
+| # | Dropped file | Picked up + sorted | Result | Checks |
+|---|---|---|---|---|
+| 1 | `inbox/mail/gmail_style.eml`: **synthetic** mail in Gmail's "Download message" format (MIME multipart/alternative, `=?UTF-8?B?…?=` subject, `=?UTF-8?Q?…?=` sender, quoted-printable UTF-8 body) | **2.1 s** | Überweisung / mittel | subject "Rückruf wegen Überweisung zum Kardiologen" ✅ · sender "Jürgen Müller" ✅ · umlauts in body ✅ · date from header ✅ · plain-text part used, HTML ignored ✅ · file archived to `inbox/verarbeitet/` ✅ |
+| 3 | `inbox/voicemail/a02_termin_absage.m4a` | 6.0 s | Termin / mittel | transcript correct ("Markus Lehmann … morgen um 14 Uhr …") ✅ archived ✅ |
+| 3 | `inbox/voicemail/a03_termin_verschieben.mp3` | 7.5 s | Termin / mittel | transcript correct ✅ archived ✅ |
+| 3 | `inbox/voicemail/a07_heute_noch_fieber.mp3` | 7.6 s | Termin / **hoch** | fever 39 °C, same day → hoch ✅ |
+| 4 | lsof on the app process during all of the above | – | **196 samples, 0 non-localhost sockets** | ✅ (Wi-Fi was on for this run; the Wi-Fi-off proof is `docs/security/evidence/lsof-20261128-230308.txt`) |
+
+Voicemail timing = watcher poll (2 s) + file-stability wait + Whisper (~2 s) + sorter (~1 s). A real Gmail export
+was not used on purpose: it would put real personal mail into a test; the synthetic file uses the same format.
+Step 2 (live microphone + "Offlinic" permission prompt + Notfall banner screenshot) needs a person at the demo Mac:
+Deniston does it and sends the screenshot. Caller for folder voicemails shows as "Anrufbeantworter" unless the
+file name starts with the number (e.g. `+49 171 1234567_anruf.m4a`).
+
 ## G2 delta Sat 22:47 – demo voicemail 08 dry run on the M2 Pro (A's checks)
 
 Isolated real-model instance (temp data, tuned iteration 2), commit 754bf62:
