@@ -43,6 +43,20 @@ and the Keychain (same as any desktop app; mitigated by FileVault + screen lock)
 the safety net only covers listed red flags. Model files are pinned by sha256 (`scripts/models.sha256`); setup refuses mismatching downloads
 and preflight re-checks the installed files.
 
+## Retention and deletion
+
+**What is kept, and where.** Everything stays on this Mac. Messages (text, transcript, sorting result, status) and the
+search index are in the SQLCipher database in `var/`; the cockpit tables are in chDB, also under `var/`; voicemail audio
+is in `var/uploads/`; the original inbox files are archived in `inbox/verarbeitet/` (rejected ones in `inbox/abgelehnt/`);
+the audit log records actions only, never message content. Audio and archived inbox files are owner-only (mode 600) but
+not encrypted, so FileVault should be on.
+
+**How deletion works today.** Marking a message "erledigt" (done) only changes its status. Offlinic deletes nothing
+automatically and has no in-app delete or retention period yet (only failed uploads are removed right away). To delete
+everything, quit the app, remove `var/`, `inbox/verarbeitet/` and `inbox/abgelehnt/`, and delete the Keychain item
+"Offlinic database key". The practice sets its own retention period under its documentation duties; automatic
+deletion after that period is on the roadmap, not built.
+
 ## Aikido scan (before / after)
 
 Aikido scans the public GitHub repo for code issues (SAST), vulnerable dependencies (SCA),
