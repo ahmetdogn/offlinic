@@ -13,7 +13,10 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from starlette.concurrency import run_in_threadpool
+
 from app import config
+from app.engine import audio_duration_s, audio_too_long
 from app.ingest import IngestBusy
 from app.security import (
     SECURITY_HEADERS,
@@ -316,6 +319,13 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
                     if size > config.MAX_UPLOAD_BYTES:
                         raise HTTPException(413, "Datei zu groß (max. 25 MB)")
                     out.write(chunk)
+            # Reject overlong recordings before queueing: the decoder would otherwise truncate them.
+            try:
+                dauer = await run_in_threadpool(audio_duration_s, dest)
+            except Exception:  # unprobeable: the decode-time limit in to_wav16k still applies
+                dauer = 0.0
+            if audio_too_long(dauer):
+                raise HTTPException(413, "Aufnahme zu lang (max. 5 Minuten)")
         except BaseException:  # includes client disconnects and I/O errors (e.g. disk full)
             dest.unlink(missing_ok=True)
             raise
