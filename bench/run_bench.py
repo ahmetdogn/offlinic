@@ -70,7 +70,8 @@ def cold_start() -> float | None:
 
     tmp = Path(tempfile.mkdtemp(prefix="offlinic-bench-"))
     env = {**os.environ, "OFFLINIC_DATA_DIR": str(tmp / "var"), "OFFLINIC_INBOX_DIR": str(tmp / "inbox"),
-           "OFFLINIC_LOG": "WARNING", "OFFLINIC_KEYCHAIN": "0"}
+           "OFFLINIC_LOG": "WARNING", "OFFLINIC_KEYCHAIN": "0",
+           "OFFLINIC_ALLOW_FILE_KEY": "1"}
     t0 = time.perf_counter()
     p = subprocess.Popen([sys.executable, "-m", "app.main", "--headless", "--no-seed"], cwd=ROOT, env=env,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

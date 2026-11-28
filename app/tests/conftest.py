@@ -11,6 +11,7 @@ os.environ["OFFLINIC_DATA_DIR"] = str(_TMP / "var")
 os.environ["OFFLINIC_INBOX_DIR"] = str(_TMP / "inbox")
 os.environ.setdefault("OFFLINIC_MOCK", "1")
 os.environ["OFFLINIC_KEYCHAIN"] = "0"  # tests use var/db.key, never the login Keychain
+os.environ["OFFLINIC_ALLOW_FILE_KEY"] = "1"  # explicit opt-in to the insecure file key (tests only)
 
 PORT = 47811
 PIN = "4711"

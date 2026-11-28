@@ -95,7 +95,7 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="offlinic-smoke-"))
     env = {**os.environ, "OFFLINIC_DATA_DIR": str(tmp / "var"), "OFFLINIC_INBOX_DIR": str(tmp / "inbox"),
            "OFFLINIC_PIN": PIN, "OFFLINIC_LOG": "WARNING",
-           "OFFLINIC_KEYCHAIN": "0"}
+           "OFFLINIC_KEYCHAIN": "0", "OFFLINIC_ALLOW_FILE_KEY": "1"}
     cmd = [sys.executable, "-m", "app.main", "--headless"] + (["--mock"] if args.mock else [])
     if args.port:
         cmd += ["--port", str(args.port)]
