@@ -67,7 +67,13 @@ class App:
         atexit.register(self.shutdown)
 
     def shutdown(self) -> None:
-        """Stop workers, then free models and chDB before Python tears down (avoids Metal abort)."""
+        """Stop workers, then free models and chDB before Python tears down (avoids Metal abort).
+
+        Idempotent: runs from atexit (normal exit) AND from macOS's will-terminate notification
+        (Cmd+Q calls exit() directly, so atexit never runs there)."""
+        if getattr(self, "_shut", False):
+            return
+        self._shut = True
         self.ingest.stop()
         for t in self.ingest._threads:
             t.join(timeout=5)
@@ -95,6 +101,57 @@ class App:
     @property
     def url(self) -> str:
         return f"http://{config.HOST}:{self.port}/"
+
+
+_TERMINATE_OBSERVER = None
+
+
+def on_macos_terminate(callback) -> None:
+    """Run `callback` when Cocoa terminates the app (Cmd+Q, Dock > Quit, logout).
+
+    NSApplication.terminate: ends the process with exit(), skipping Python's atexit, so without
+    this the loaded llama.cpp models are torn down by Metal's static destructors and abort.
+    """
+    global _TERMINATE_OBSERVER
+    if sys.platform != "darwin":
+        return
+    try:
+        import AppKit
+        from Foundation import NSNotificationCenter, NSObject
+
+        class _Observer(NSObject):
+            def willTerminate_(self, _note):
+                try:
+                    callback()
+                except Exception:
+                    logging.exception("shutdown on terminate failed")
+
+        _TERMINATE_OBSERVER = _Observer.alloc().init()  # keep a reference: the center does not retain it
+        NSNotificationCenter.defaultCenter().addObserver_selector_name_object_(
+            _TERMINATE_OBSERVER, "willTerminate:", AppKit.NSApplicationWillTerminateNotification, None)
+    except Exception:
+        logging.exception("could not register the terminate hook")
+
+
+def brand_macos_app() -> None:
+    """Show "Offlinic" and its icon in the Dock and menu bar instead of "Python" (macOS only)."""
+    if sys.platform != "darwin":
+        return
+    try:
+        import AppKit
+        from Foundation import NSBundle
+
+        info = NSBundle.mainBundle().infoDictionary()
+        info["CFBundleName"] = "Offlinic"
+        info["CFBundleDisplayName"] = "Offlinic"
+        icon = config.ROOT / "assets" / "brand" / "offlinic.icns"
+        app = AppKit.NSApplication.sharedApplication()
+        if icon.exists():
+            image = AppKit.NSImage.alloc().initWithContentsOfFile_(str(icon))
+            if image is not None:
+                app.setApplicationIconImage_(image)
+    except Exception:  # cosmetic only
+        logging.exception("could not brand the macOS app")
 
 
 def enable_local_microphone(port: int) -> bool:
@@ -193,7 +250,9 @@ def main(argv: list[str] | None = None) -> int:
             replay(app)
 
     threading.Thread(target=_bg, name="offlinic-load", daemon=True).start()
+    brand_macos_app()
     enable_local_microphone(app.port)
+    on_macos_terminate(app.shutdown)
     webview.create_window("Offlinic", app.url, width=1360, height=880, min_size=(1000, 680),
                           text_select=True)
     webview.start(private_mode=True, debug=os.environ.get("OFFLINIC_DEBUG") == "1")

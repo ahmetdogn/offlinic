@@ -63,3 +63,6 @@ training/smoke-*/
 training/te-*/
 .claude/
 training/sweep/
+
+# --- Per-machine app bundle (scripts/make_app.sh; contains this checkout's absolute path) ---
+Offlinic.app/

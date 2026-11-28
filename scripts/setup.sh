@@ -118,4 +118,7 @@ if [[ "$NO_MODELS" == 0 ]]; then
 fi
 
 chmod 700 "$ROOT/app/models" 2>/dev/null || true
-say "Setup complete. Start the app with: ./start.command   (works with Wi-Fi off)"
+
+say "Building Offlinic.app (double-click to start; contains this folder's path, not in git)"
+"$ROOT/scripts/make_app.sh" || echo "note: Offlinic.app could not be built; ./start.command still works"
+say "Setup complete. Start: double-click Offlinic.app (or ./start.command). Works with Wi-Fi off."

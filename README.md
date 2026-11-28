@@ -29,6 +29,7 @@ local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practic
 git clone https://github.com/ahmetdogn/offlinic.git && cd offlinic
 scripts/setup.sh                  # ~10 min once: venv, Metal builds, sha256-verified models
 ./start.command --demo            # native window, fills the inbox with 40 demo messages
+open Offlinic.app                 # or double-click it / drag it to the Dock (built by setup.sh)
 ```
 
 **All data in this repository is synthetic. It contains no real patient data.**
@@ -100,8 +101,12 @@ base weights, and the app says so in `/api/status`).
 ## Start
 
 ```bash
-./start.command                  # or double-click start.command in Finder
+open Offlinic.app                # or double-click Offlinic.app / drag it to the Dock
+./start.command                  # same app from the terminal (accepts the options below)
 ```
+
+`Offlinic.app` is built for your Mac by `setup.sh` (`scripts/make_app.sh --install` also links it into
+`~/Applications`). It asks for microphone access as "Offlinic"; logs go to `~/Library/Logs/Offlinic.log`.
 
 Turn Wi-Fi off first if you like: nothing changes. On first start you choose a 4–8 digit PIN.
 
