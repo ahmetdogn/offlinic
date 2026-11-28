@@ -4,6 +4,7 @@
 #   scripts/offline_check.sh            # static scan + runtime socket audit (real models)
 #   scripts/offline_check.sh --static   # static scan only (fast)
 #   scripts/offline_check.sh --mock     # runtime audit with mocked models
+#   scripts/offline_check.sh --save     # keep the lsof log in docs/security/evidence/ (airplane-mode run)
 #
 # 1. STATIC: no http(s):// URL in app code or UI except localhost and the SVG XML namespace.
 # 2. RUNTIME: starts the real app headless, runs classify (base+tuned) + transcribe + chat via the
@@ -13,10 +14,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 PY="$ROOT/.venv/bin/python"
-OUTDIR="$ROOT/docs/security/evidence"
+OUTDIR="$ROOT/var/evidence"   # --save: keep the log as jury evidence in docs/security/evidence/
 STATIC_ONLY=0; MOCK=""
 for a in "$@"; do
-  case "$a" in --static) STATIC_ONLY=1 ;; --mock) MOCK="--mock" ;; esac
+  case "$a" in --static) STATIC_ONLY=1 ;; --mock) MOCK="--mock" ;; --save) OUTDIR="$ROOT/docs/security/evidence" ;; esac
 done
 fail=0
 
