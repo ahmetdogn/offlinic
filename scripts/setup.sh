@@ -32,6 +32,13 @@ done
 say() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 
+# Refuse a clean install that would resolve unpinned (>=) dependencies and run their build hooks
+# before any lock exists. Generating a lock is an explicit maintainer action (--lock) whose
+# result must be reviewed and committed.
+if [[ "$LOCK" == 0 && ! -f "$ROOT/requirements.lock" ]]; then
+  die "requirements.lock is missing. Refusing to resolve unpinned dependencies from requirements.txt during setup. Obtain the reviewed requirements.lock from the repository, or (maintainers only) run 'scripts/setup.sh --lock' on a trusted machine and review the result."
+fi
+
 # ---------------------------------------------------------------------------- 1. prerequisites
 say "Checking prerequisites"
 [[ "$(uname -s)" == "Darwin" ]] || die "Offlinic targets macOS."
@@ -57,14 +64,17 @@ say "Creating venv in .venv"
 [[ -d "$VENV" ]] || "$PY" -m venv "$VENV"
 # shellcheck disable=SC1091
 source "$VENV/bin/activate"
-python -m pip install --quiet --upgrade pip
+if [[ "$LOCK" == 1 ]]; then
+  # Dependency-resolution (maintainer) mode only; the locked install path never self-upgrades pip.
+  python -m pip install --quiet --upgrade pip
+fi
 
 # llama.cpp (inside llama-cpp-python) and whisper.cpp (inside pywhispercpp) are compiled with Metal.
 export CMAKE_ARGS="-DGGML_METAL=on"
 export FORCE_CMAKE=1
 
-if [[ "$LOCK" == 1 || ! -f requirements.lock ]]; then
-  say "Installing from requirements.txt and writing requirements.lock"
+if [[ "$LOCK" == 1 ]]; then
+  say "Installing from requirements.txt and writing requirements.lock (maintainer mode: unpinned resolution)"
   pip install -r requirements.txt
   pip freeze --exclude-editable | grep -v '^-e ' > requirements.lock
 else
