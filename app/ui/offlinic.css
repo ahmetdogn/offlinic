@@ -4,7 +4,15 @@
 
 :root, [data-theme="light"] {
   color-scheme: light;
-  --chart-mix: 58%;
+  --chart-termin: #8AC7DB;
+  --chart-rezept: #D68FA9;
+  --chart-befund: #8BA8DA;
+  --chart-ueberweisung: #AF95D0;
+  --chart-kasse: #D0B695;
+  --chart-kv: #A4AAC1;
+  --chart-praxisorga: #A9BCB7;
+  --chart-pharma: #C4D095;
+  --chart-spam: #B0B5B3;
   --pine-950: #071E1B;
   --pine-900: #0C2E2A;
   --pine-700: #14463F;
@@ -63,7 +71,6 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --chart-mix: 100%;
   --bg: #0A1312;
   --surface: #0F1B19;
   --surface-2: #152421;
@@ -114,7 +121,6 @@
 }
 [data-theme="contrast"] {
   color-scheme: light;
-  --chart-mix: 58%;
   --bg: #FFFFFF;
   --surface: #FFFFFF;
   --surface-2: #F0F2F1;
@@ -166,7 +172,6 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-  --chart-mix: 100%;
   --bg: #0A1312;
   --surface: #0F1B19;
   --surface-2: #152421;
@@ -219,7 +224,6 @@
 @media (prefers-contrast: more) {
   :root:not([data-theme]) {
     color-scheme: light;
-  --chart-mix: 58%;
   --bg: #FFFFFF;
   --surface: #FFFFFF;
   --surface-2: #F0F2F1;
