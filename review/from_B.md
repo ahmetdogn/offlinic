@@ -16,8 +16,15 @@ files copied into `inbox/…` AFTER the 40-message demo replay had finished; app
 
 Voicemail timing = watcher poll (2 s) + file-stability wait + Whisper (~2 s) + sorter (~1 s). A real Gmail export
 was not used on purpose: it would put real personal mail into a test; the synthetic file uses the same format.
-Step 2 (live microphone + "Offlinic" permission prompt + Notfall banner screenshot) needs a person at the demo Mac:
-Deniston does it and sends the screenshot. Caller for folder voicemails shows as "Anrufbeantworter" unless the
+Step 2 (record button → voicemail → Notfall), automated in headless Chrome on the real UI with a SIMULATED
+microphone (getUserMedia returns a live stream playing a TTS voicemail; the UI's own MediaRecorder records it in
+real time, 13 s → 199 KB webm): **red EMERGENCY card on top 5.2 s after "Sort in"**, banner "EMERGENCY – call back
+now … KI: möglicher Notfall (Brustschmerzen)", toast "Sorted in 3 s – local, offline", transcript word-for-word
+correct incl. the phone number; tuned model EMERGENCY, Termin, Sofort zurückrufen. Screenshots (local):
+`code/app_tester_code/reports/step2/step2_banner.png`, `step2_detail.png`.
+Not covered by automation (needs a person, by macOS design): the system permission prompt naming "Offlinic" and the
+physical microphone. The native-window wiring for both was fixed earlier (compiled launcher, WKWebView media-capture
+handler; the app logs "microphone permission status: 0 (ask)" when started from Offlinic.app). Caller for folder voicemails shows as "Anrufbeantworter" unless the
 file name starts with the number (e.g. `+49 171 1234567_anruf.m4a`).
 
 ## G2 delta Sat 22:47 – demo voicemail 08 dry run on the M2 Pro (A's checks)
