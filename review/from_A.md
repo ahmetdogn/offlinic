@@ -1,5 +1,58 @@
 # Reviews from A (newest on top)
 
+## G3 Sat 23:00 (pulled forward from Sun 10:30) – projected score 7.8/10 (previous: 7.6 at G2, ↑)
+
+I checked this on the M1 at `d0d020e` plus my uncommitted doc/UI-text changes. **Not run by me:** app UI, airplane mode, the M2 Pro.
+
+**Hard gates: 9/11 (↑1).** #3 now ✅ on B's evidence (`docs/security/evidence/lsof-20261128-221154.txt`, "Wi-Fi: Off", smoke 18/18; vm08 toggle base hoch → tuned notfall on the demo Mac). Still open: #9 video · #11 submission.
+
+**Automated checks (A, M1)**
+```
+PASS  shared/test_prompt_format.py: 18 passed
+PASS  check_eval: 80 test cases have all fields and valid labels
+PASS  check_eval: test ids are unique
+PASS  check_eval: no near duplicates test vs 114 train texts (seeds + training/offlinic-v1/train.jsonl;
+      the 3,861-row platform download is not on this machine, G2 checked it: PASS)
+PASS  no *.gguf / .env tracked; no tracked file > 10 MB
+PASS  http(s):// in app/*.py + app/ui: only http://{HOST} (app/main.py:106)
+PASS  WCAG contrast, 36 token pairs per theme: min light 4.67 · dark 5.11 · contrast 7.23 (AA = 4.5)
+```
+
+**Changed since G2 (A):**
+- `docs/EVAL.md` limitations now cover two things: summaries can be wrong even when the priority is right (vm08 "Insulinlos" vs "injected twice"), and the te04 miss.
+- `docs/TECH_STACK.md` has a new section "Data handling and retention": what is stored where, how it is protected, and how to delete it. Automatic deletion is **not built** and the section says so.
+- UI German: "Fragen zu dieser Nachricht" (formal address, like the rest of the UI), "Mittelwert" instead of "Mittel" (that clashed with priority *mittel*), and a queue sentence that no longer reads "1 Nachricht(en) werden".
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 TECH (deep) | 8.5 | 3/11 → 10/11 emergency recall, JSON 6/60 → 60/60, toggle vm08 live on the demo Mac (B) | te04; not seen by me in the UI |
+| 2 Usefulness (deep) | 7.5 (↑) | README time-saved estimate, labeled as an estimate (6dc3c05) | PVS only via folders |
+| 3 Creativity (deep) | 7 | voicemail channel, injection case, offline proof | only visible once the video exists |
+| 5 Doctor (deep) | 7 | 112 hint, te04 and summary errors disclosed | te04 not red |
+| 6 MFA (deep) | 7 | shortcuts J/K/E, reason shown when the safety net raises | alarm fatigue cannot be measured at this n |
+| 7 Patient (deep) | 8 | vm08 red in ~6–7 s on screen (B) | – |
+| 8 Compliance (deep) | 8.5 (↑) | retention section + SQLCipher/Keychain/audit log | automatic deletion not built |
+| 11 ML skeptic (deep) | 7.5 | limitations complete, label fixes documented | label review not blind to Gemini |
+| 14 UX / a11y (deep) | 7.5 (↑) | contrast measured (all ≥ 4.67), German proofread | projector not tested |
+| 16 Vibes (deep) | 6 | strong story; caption fixed to "~6 s" | no video, `--demo` not rehearsed |
+| 17 Finale (deep) | 5 | roadmap in QA_DRILL | no sourced market number, no price |
+| 4, 9, 10, 12, 13, 15 | as G2 / per B | – | – |
+
+Projected = 0.4 × 8.5 + 0.3 × 7.5 + 0.3 × 7 = **7.8**.
+
+**Key numbers (unchanged):** emergency recall base 3/11 · tuned 10/11 · Gemini 11/11 · false alarms 0/49 · category 41 → 56/60 · JSON valid 6 → 60/60 · tuned p50 1.14 s (M2 Pro).
+
+**TOP 5 fixes (points per minute)**
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| Record the video (frame vm08 on priority/action, not the summary) | 9-gate, 3, 16 | 60 | A+B |
+| G5 airplane rehearsal incl. `--demo` fallback | 16 | 20 | A+B |
+| Ask on Discord whether dev-only use (Gemini/Gradium) counts toward the 4 partner techs | 4 | 2 | A |
+| Auto-delete `erledigt` messages + audio after N days (setting) | 8 | 30 | B (after freeze: no) |
+| One sourced market number for the finale pitch | 17 | 15 | A |
+
+**For B:** (1) My retention section says nothing is deleted automatically. If you build auto-delete, update the table in `docs/TECH_STACK.md` or tell me. (2) I changed only `app/ui/i18n.js` strings and `brand-demo.html`, not `app.js`.
+
 ## G2 Sat 22:10 (pulled forward from Sun 09:00) – projected score 7.6/10 (previous: 7.4 at G1b, ↑)
 
 I checked this at commit `d6d1d7b` on the M1 (8 GB) by reading files, running A's checks and running the Layer-4 cold read. B's evidence for the tuned toggle, preflight and fresh clone comes from B's status message and `b2aa303`. **Not run by me:** the app UI, the airplane-mode run, any app run on the M2 Pro.
