@@ -59,7 +59,9 @@ Base, tuned and the eval all use the same prompt and parser (`shared/prompt_form
 
 Needs: Apple Silicon Mac (tested: M2 Pro, macOS 26.6), **16 GB RAM** (8 GB: use `--small`, not yet
 tested), about **6 GB free disk** (4.5 GB models + 0.8 GB venv), internet **once** for setup.
-Setup took about 15 min on our Mac, mostly the model download.
+Measured fresh-clone run (Sat 18:25, commit 203e27e, no pip cache, Python 3.12 / ffmpeg / Xcode
+tools already installed): `setup.sh` **10 min** (compiling llama.cpp + whisper.cpp with Metal and the
+4.5 GB model download), then `preflight.sh` **ALL PASS** in 48 s.
 
 ```bash
 # 1. Tools (skip what you already have)
