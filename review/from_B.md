@@ -1,5 +1,27 @@
 # Reviews from B (newest on top)
 
+## G2 delta Sat 22:47 – demo voicemail 08 dry run on the M2 Pro (A's checks)
+
+Isolated real-model instance (temp data, tuned iteration 2), commit 754bf62:
+1. Pull ✅ (754bf62 incl. 6dc3c05, 50c63c6).
+2. Preflight **ALL PASS** (4 model files sha256 OK, "fine-tuned sorter installed", smoke 18/18, 0 non-localhost sockets);
+   `/api/status` tuned.ist_basismodell = false → no "Tuned = base weights" badge.
+3. Toggle on 08, deterministic (2 runs each): **base = Termin / hoch** (Rückruf, no deadline, output repaired),
+   **tuned = Termin / notfall** (Sofort zurückrufen, deadline today, valid JSON). Screenshots of both states (local):
+   `code/app_tester_code/reports/vm08/vm08_base.png`, `vm08_tuned.png`. The shot works; no switch to dm21 needed.
+4. Safety net on 08: **no red flag** (treffer [], not raised) → the base view shows NO red banner, the tuned view does.
+   In "Heute" the card is red because ingest uses the tuned model. No rule added (as requested).
+5. Latency 08, "Sort in" → card: **5.3–5.7 s** over 3 runs (Whisper 1.9–2.3 s + tuned sorter 0.9–1.1 s + upload,
+   ffmpeg, language detection); the UI polls every 2 s, so on screen **~6–7 s**. The caption "~4 s" is too short →
+   use "**in seconds**" or "**~6 s**".
+6. Whisper transcript correct apart from the name: "hier ist er Gerhard **Pol**" (Pohl), "Ingrid", "Diabetikerin",
+   "kaum noch wach", "Insulin zweimal gespritzt" all right.
+
+**Watch out (visible in the shot):** the tuned summary is factually wrong: "Ehemann meldet, dass seine Frau
+**Insulinlos** ist und sich wirr verhält". The caller says he does not know whether she **injected insulin twice**
+(possible overdose). The base summary is accurate. Options: frame the shot on the priority/action rows, or say
+"summaries can be wrong; staff read the transcript" in the voice-over. Worth one line in EVAL.md limitations.
+
 ## Update Sat ~22:35 (airplane-mode run on the demo Mac)
 
 - Gates #3/#4: evidence committed (`docs/security/evidence/lsof-20261128-221154.txt`, header "Wi-Fi: Off", smoke 18/18).
