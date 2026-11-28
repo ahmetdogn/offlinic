@@ -293,8 +293,9 @@ function renderHeute() {
   const notf = msgs.filter((m) => prioOf(m) === "notfall" && m.status !== "erledigt");
   // At most 3 banners so the list stays visible; the rows themselves are red too.
   const more = notf.length - 3;
+  // replaceChildren() would render a null argument as the text "null": pass only real nodes.
   $("banners").replaceChildren(...notf.slice(0, 3).map(banner),
-    more > 0 ? h("p", {class: "more-notfall", text: more === 1 ? t("today.more1") : t("today.moreN", {n: more})}) : null);
+    ...(more > 0 ? [h("p", {class: "more-notfall", text: more === 1 ? t("today.more1") : t("today.moreN", {n: more})})] : []));
   $("hint112").hidden = notf.length === 0;
   $("queue-info").textContent = d.warteschlange ? t("today.queue", {n: d.warteschlange}) : "";
   S.listIds = msgs.map((m) => m.id);
