@@ -238,7 +238,9 @@ Same shape. `status`: `wartend` → `transkribiert` (voicemail; `transkript` fil
 
 ### POST /api/chat
 
-Request `{"id": 17, "frage": "Was genau möchte die Patientin?"}` (max 500 chars).
+Request `{"id": 17, "frage": "Was genau möchte die Patientin?", "sprache": "en"}` (max 500 chars).
+`sprache` (optional, same codes as `/api/translate`): the answer language. **Send the UI language**
+so answers match the interface. Without it, the model answers in the language of the question.
 
 ```json
 {"id": 17, "frage": "...", "antwort": "Sie bittet um ...", "latenz_ms": 1830.4, "modell": "chat-4b.gguf"}

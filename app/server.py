@@ -48,6 +48,7 @@ class ClassifyIn(BaseModel):
 class ChatIn(BaseModel):
     id: int
     frage: str = Field(..., min_length=1, max_length=500)
+    sprache: Optional[str] = Field(None, pattern=r"^[a-z]{2}$")  # answer language (UI language)
 
 
 class TranslateIn(BaseModel):
@@ -247,7 +248,7 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
             raise HTTPException(404, "Nachricht nicht gefunden")
         import time
         t0 = time.perf_counter()
-        antwort = engine.chat(m, body.frage)
+        antwort = engine.chat(m, body.frage, body.sprache)
         return {"id": body.id, "frage": body.frage, "antwort": antwort,
                 "latenz_ms": round((time.perf_counter() - t0) * 1000, 1),
                 "modell": engine.paths.chat.name}
