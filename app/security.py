@@ -18,6 +18,7 @@ import json
 import os
 import re
 import secrets
+import stat
 import threading
 import time
 from pathlib import Path
@@ -184,15 +185,57 @@ def validate_upload_name(filename: Optional[str]) -> None:
 # --------------------------------------------------------------------------- inbox paths
 
 
-def safe_inbox_file(path: Path, inbox_dir: Path) -> bool:
-    """True only for a regular, non-symlink file whose real parent IS inbox_dir."""
+def open_inbox_file(path: Path, inbox_dir: Path) -> Optional[int]:
+    """Open an inbox entry race-free and return a read-only file descriptor, or None.
+
+    The entry is opened relative to a descriptor of the (resolved) inbox directory with
+    O_NOFOLLOW, and the *opened* object is then verified to be a regular file via fstat. All
+    later reads must use the returned descriptor, never the pathname, so a directory-entry
+    replacement after this call cannot redirect the consumer to another file. The caller must
+    close the descriptor.
+    """
+    dir_fd = None
+    fd = None
     try:
-        if path.is_symlink() or not path.is_file():
-            return False
-        real = path.resolve(strict=True)
-        return real.parent == inbox_dir.resolve(strict=True) and not path.name.startswith(".")
+        name = path.name
+        if not name or name.startswith(".") or name in (".", "..") or os.sep in name:
+            return None
+        real_dir = inbox_dir.resolve(strict=True)
+        if path.parent.resolve(strict=True) != real_dir:
+            return None
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) \
+            | getattr(os, "O_CLOEXEC", 0)
+        if os.open in os.supports_dir_fd:
+            dir_fd = os.open(real_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                             | getattr(os, "O_CLOEXEC", 0))
+            fd = os.open(name, flags, dir_fd=dir_fd)
+        else:  # pragma: no cover - platforms without dir_fd support
+            fd = os.open(real_dir / name, flags)
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            os.close(fd)
+            fd = None
+            return None
+        result, fd = fd, None
+        return result
     except (OSError, RuntimeError):
+        return None
+    finally:
+        if fd is not None:
+            os.close(fd)
+        if dir_fd is not None:
+            os.close(dir_fd)
+
+
+def safe_inbox_file(path: Path, inbox_dir: Path) -> bool:
+    """True only for a regular, non-symlink file whose real parent IS inbox_dir.
+
+    Advisory pre-filter only: consumers must use open_inbox_file() and read via the descriptor.
+    """
+    fd = open_inbox_file(path, inbox_dir)
+    if fd is None:
         return False
+    os.close(fd)
+    return True
 
 
 SECURITY_HEADERS = {

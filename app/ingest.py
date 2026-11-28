@@ -24,7 +24,7 @@ from typing import Any, Optional
 
 from app import config
 from app.engine import Engine, audio_duration_s
-from app.security import AUDIO_EXT, safe_inbox_file, sniff_audio
+from app.security import AUDIO_EXT, open_inbox_file, sniff_audio
 from app.store import Store
 
 log = logging.getLogger("offlinic.ingest")
@@ -185,68 +185,128 @@ class Ingest:
                 for f in sorted(mail_dir.iterdir()):
                     if not self.has_capacity():
                         break
-                    if f.suffix.lower() in (".eml", ".json") and safe_inbox_file(f, mail_dir):
-                        self._ingest_mail_file(f)
+                    if f.suffix.lower() in (".eml", ".json"):
+                        self._ingest_mail_file(f, mail_dir)
                 for f in sorted(vm_dir.iterdir()):
                     if not self.has_capacity():
                         break
-                    if f.suffix.lower() in AUDIO_EXT and safe_inbox_file(f, vm_dir):
-                        self._ingest_audio_file(f)
+                    if f.suffix.lower() in AUDIO_EXT:
+                        self._ingest_audio_file(f, vm_dir)
             except FileNotFoundError:
                 config.ensure_dirs()
             except Exception:
                 log.exception("watcher error")
             self._stop.wait(2.0)
 
-    def _move(self, f: Path, sub: str) -> Path:
+    def _move(self, f: Path, sub: str, fd: Optional[int] = None) -> Optional[Path]:
+        """Archive an inbox entry. With `fd`, move only if the entry still IS the opened inode."""
+        if fd is not None:
+            try:
+                cur, opened = os.stat(f, follow_symlinks=False), os.fstat(fd)
+            except OSError:
+                return None
+            if (cur.st_dev, cur.st_ino) != (opened.st_dev, opened.st_ino):
+                log.warning("inbox entry %s was replaced during processing; left untouched", f.name)
+                return None
         dest = self.inbox / sub / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}{f.suffix.lower()}"
         shutil.move(str(f), dest)
         try:  # moves preserve the producer's mode (e.g. 0644); archived health data must be owner-only
-            os.chmod(dest, 0o600)
+            # fchmod on a no-follow descriptor: never chmod a symlink's target.
+            dfd = os.open(dest, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+            try:
+                os.fchmod(dfd, 0o600)
+            finally:
+                os.close(dfd)
         except OSError:
             log.warning("could not restrict permissions of %s", dest.name)
         return dest
 
-    def _ingest_mail_file(self, f: Path) -> None:
-        if not _stable(f) or f.stat().st_size > MAX_MAIL_BYTES:
-            if f.stat().st_size > MAX_MAIL_BYTES:
-                self._move(f, "abgelehnt")
+    def _ingest_mail_file(self, f: Path, mail_dir: Path) -> None:
+        # Open once (no-follow, regular-file verified) and use only the descriptor from here on.
+        fd = open_inbox_file(f, mail_dir)
+        if fd is None:
             return
         try:
-            mail = parse_mail_file(f)
-        except Exception as e:
-            log.warning("rejected %s: %s", f.name, e)
-            self._move(f, "abgelehnt")
-            return
-        self._move(f, "verarbeitet")
+            if not _stable_fd(fd):
+                return
+            if os.fstat(fd).st_size > MAX_MAIL_BYTES:
+                self._move(f, "abgelehnt", fd)
+                return
+            os.lseek(fd, 0, os.SEEK_SET)
+            with os.fdopen(fd, "rb", closefd=False) as fh:
+                raw = fh.read(MAX_MAIL_BYTES + 1)
+            try:
+                if len(raw) > MAX_MAIL_BYTES:
+                    raise ValueError("mail too large")
+                mail = parse_mail_bytes(raw, f.suffix)
+            except Exception as e:
+                log.warning("rejected %s: %s", f.name, e)
+                self._move(f, "abgelehnt", fd)
+                return
+            if self._move(f, "verarbeitet", fd) is None:
+                return
+        finally:
+            os.close(fd)
         self.submit_mail(mail, quelle="ordner", enforce_limit=False)  # capacity checked by _watch
 
-    def _ingest_audio_file(self, f: Path) -> None:
-        if not _stable(f):
+    def _ingest_audio_file(self, f: Path, vm_dir: Path) -> None:
+        fd = open_inbox_file(f, vm_dir)
+        if fd is None:
             return
-        with open(f, "rb") as fh:
-            ok = sniff_audio(fh.read(16)) is not None
-        if not ok or f.stat().st_size > config.MAX_UPLOAD_BYTES:
-            self._move(f, "abgelehnt")
-            return
-        # Copy into the private uploads dir under a random name, then archive the original.
-        dest = config.DATA_DIR / "uploads" / f"{uuid.uuid4().hex}{f.suffix.lower()}"
-        shutil.copyfile(f, dest)
-        dest.chmod(0o600)
-        absender = _caller_from_name(f.stem)
-        self._move(f, "verarbeitet")
-        self.submit_voicemail(dest, absender=absender, quelle="ordner", enforce_limit=False)
+        dest: Optional[Path] = None
+        try:
+            if not _stable_fd(fd):
+                return
+            ok = sniff_audio(os.pread(fd, 16, 0)) is not None
+            if not ok or os.fstat(fd).st_size > config.MAX_UPLOAD_BYTES:
+                self._move(f, "abgelehnt", fd)
+                return
+            # Copy from the validated descriptor into the private uploads dir under a random
+            # name (the inbox pathname is never reopened), then archive the original.
+            dest = config.DATA_DIR / "uploads" / f"{uuid.uuid4().hex}{f.suffix.lower()}"
+            out_fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+            copied, too_big = 0, False
+            with os.fdopen(out_fd, "wb") as out:
+                offset = 0
+                while True:
+                    chunk = os.pread(fd, 1024 * 1024, offset)
+                    if not chunk:
+                        break
+                    offset += len(chunk)
+                    copied += len(chunk)
+                    if copied > config.MAX_UPLOAD_BYTES:
+                        too_big = True
+                        break
+                    out.write(chunk)
+            if too_big:
+                dest.unlink(missing_ok=True)
+                dest = None
+                self._move(f, "abgelehnt", fd)
+                return
+            absender = _caller_from_name(f.stem)
+            if self._move(f, "verarbeitet", fd) is None:
+                dest.unlink(missing_ok=True)
+                return
+            audio_dest, dest = dest, None
+        except BaseException:
+            if dest is not None:
+                dest.unlink(missing_ok=True)
+            raise
+        finally:
+            os.close(fd)
+        self.submit_voicemail(audio_dest, absender=absender, quelle="ordner", enforce_limit=False)
 
 
 def _now() -> str:
     return dt.datetime.now().replace(microsecond=0).isoformat()
 
 
-def _stable(f: Path, wait: float = 0.3) -> bool:
-    """Skip files still being written."""
-    s1 = f.stat().st_size
+def _stable_fd(fd: int, wait: float = 0.3) -> bool:
+    """Skip files still being written (checked on the opened inode, not the pathname)."""
+    s1 = os.fstat(fd)
     time.sleep(wait)
-    return f.exists() and f.stat().st_size == s1 and s1 > 0
+    s2 = os.fstat(fd)
+    return s1.st_size == s2.st_size and s1.st_mtime_ns == s2.st_mtime_ns and s1.st_size > 0
 
 
 def _caller_from_name(stem: str) -> str:
@@ -259,8 +319,11 @@ def _caller_from_name(stem: str) -> str:
 
 def parse_mail_file(f: Path) -> dict:
     """Parse .eml (RFC 822) or .json ({kanal?, absender, betreff, text, eingang?}) into a mail dict."""
-    raw = f.read_bytes()
-    if f.suffix.lower() == ".json":
+    return parse_mail_bytes(f.read_bytes(), f.suffix)
+
+
+def parse_mail_bytes(raw: bytes, suffix: str) -> dict:
+    if suffix.lower() == ".json":
         d = json.loads(raw.decode("utf-8"))
         if not isinstance(d, dict) or not isinstance(d.get("text"), str):
             raise ValueError("JSON mail needs a 'text' string")
