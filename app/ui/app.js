@@ -398,16 +398,17 @@ function renderFacts() {
   const m = S.detail;
   const r = S.results[S.shown] || {};
   const raw = r.prioritaet || "mittel";
-  const final = S.shown === "tuned" ? (r.final_prioritaet || raw) : raw;
+  // The safety-net-adjusted final_prioritaet is authoritative for every model view; the raw value is informational only.
+  const final = r.final_prioritaet || raw;
   const facts = $("d-facts");
   facts.replaceChildren(
     h("dt", {text: t("fact.prio")}), h("dd", {}, prioChip(final),
-      S.shown === "tuned" && final !== raw ? h("span", {class: "ofl-caption muted", text: t("detail.raisedNote", {p: prioLabel(raw)})}) : null),
+      final !== raw ? h("span", {class: "ofl-caption muted", text: t("detail.raisedNote", {p: prioLabel(raw)})}) : null),
     h("dt", {text: t("fact.cat")}), h("dd", {}, catChip(r.kategorie)),
     h("dt", {text: t("fact.action")}), h("dd", {dir: "auto", text: r.aktion || "–"}),
     h("dt", {text: t("fact.deadline")}), h("dd", {text: r.frist ? fmtDate(r.frist) : "–"}));
   facts.classList.remove("is-flash"); void facts.offsetWidth; facts.classList.add("is-flash");
-  // The red box follows the model currently shown, so the toggle visibly flips Mittel <-> NOTFALL.
+  // The red box follows the safety-adjusted final priority of the model shown, never the raw priority.
   $("d-notfall").hidden = final !== "notfall";
   $("d-summary").setAttribute("dir", "auto");
   $("d-summary").textContent = r.zusammenfassung || (S.results[S.shown] ? t("row.noSummary") : t("detail.computing"));
