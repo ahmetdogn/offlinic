@@ -125,7 +125,7 @@ Turn Wi-Fi off first if you like: nothing changes. On first start you choose a 4
 
 | Option | What it does |
 |---|---|
-| `./start.command --demo` | replays 30 demo emails and 10 demo voicemails (6 macOS TTS, 4 Gradium) into the inbox (stage fallback if the mic fails). The 4 Gradium files (07–10) are spoken versions of held-out test cases, used for this replay only, not as evidence of generalization |
+| `./start.command --demo` | replays 30 demo emails and 10 demo voicemails (6 macOS TTS, 4 Gradium) into the inbox (stage fallback if the mic fails). The 4 Gradium files (07–10) are demo-only scripts (`app/demo/voicemail_scripts.jsonl`, made by `eval/make_demo_voicemails.py`): not held-out test cases and not training data, checked for near duplicates (max 5-gram Jaccard 0.19) |
 | `./start.command --mock` | no models, keyword mock (UI development only; `/api/status` reports `mock_aktiv`) |
 | `./start.command --headless --port 8765` | API only, for tests and benchmarks |
 | `OFFLINIC_CHAT=1.7b ./start.command` | small chat model on 8 GB Macs |
