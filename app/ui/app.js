@@ -645,7 +645,7 @@ function renderCockpit(c) {
       const hgt = (n / max) * (H - 10);
       y -= hgt;
       const rect = svgEl("rect", {x: pad + i * bw + 2, y, width: Math.max(1, bw - 4), height: hgt, rx: 2});
-      rect.style.fill = `var(${CAT_COLOR[k]})`;
+      rect.style.fill = `color-mix(in srgb, var(${CAT_COLOR[k]}) var(--chart-mix, 100%), var(--surface))`;
       rect.append(svgEl("title", {}, t("cockpit.tipDay", {d: fmtDate(d), k: t("cat." + k), n})));
       svg.append(rect);
     }
