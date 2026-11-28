@@ -59,8 +59,8 @@ addresses are invented.
 
 | | n | notfall | hoch | mittel | niedrig |
 |---|---|---|---|---|---|
-| email | 40 | 6 | 7 | 11 | 16 |
-| voicemail | 20 | 5 | 3 | 10 | 2 |
+| email | 40 | 6 | 7 | 14 | 13 |
+| voicemail | 20 | 5 | 4 | 9 | 2 |
 
 Every category appears at least once per channel, except KV in voicemail. The emergencies
 include hidden ones that never say "Notfall" (stroke signs, anaphylaxis, suicidal statements,
@@ -147,4 +147,18 @@ copied from there once the tuned model is evaluated.
 
 ## Label fixes
 
-None so far.
+Rule: a test label may only change when it contradicts the written definition in
+`SYSTEM_PROMPT`, never because a model disagrees. Every change is listed here.
+
+**2026-11-28, before any base or tuned result was scored.** The Gemini run pointed us to the
+disagreements, so this review was not blind to Gemini's outputs. We checked all 19 Gemini
+disagreements against the definitions and changed only the four that contradict them. Borderline
+cases (opening-hours questions, invoice questions, Rote-Hand-Brief, attest without a deadline)
+keep their original label.
+
+| id | field | old → new | definition it contradicted |
+|---|---|---|---|
+| te07 | prioritaet | niedrig → mittel | "mittel: … repeat prescriptions" |
+| te17 | prioritaet | niedrig → mittel | "mittel: … routine results" |
+| te21 | prioritaet | niedrig → mittel | "mittel: … referrals" (request to start therapy) |
+| tv09 | prioritaet | mittel → hoch | "hoch: … a deadline today or tomorrow" (pick-up tomorrow) |
