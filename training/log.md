@@ -36,3 +36,9 @@ d9d1f6ca: judge 0.923 · 2dfb1c68: judge 0.918 → mean 0.920, noise ±0.005. No
 | 11-28 16:20 | teacher eval final run 1 (198 rows) | 795a0953-0912-47cf-935e-8b3107737afb | $2.62 | running |
 | 11-28 16:20 | teacher eval final run 2 (198 rows) | 5fa4cb7e-7dae-4d00-b13b-96da46ac7b43 | $2.62 | running |
 | 11-28 16:20 | train generation 1500 | 85950bde | $28.46 (dry run) | running |
+
+## Demo facts (fill as we go)
+- Teacher (zai.glm-5.3-low-thinking) vs student: teacher 0.920 ±0.005 (round 1, 142 rows); final target = mean of 795a0953/5fa4cb7e on 198 rows. Student: pending.
+- Size: teacher = large cloud LLM; students Qwen3-1.7B (Q4_K_M ≈1.1 GB) and Qwen3-0.6B. Exact GGUF sizes: pending.
+- Iteration that worked: test-set gap top-up (0 → 6 Pharma rows, KV/Kasse/Spam up) before freezing. Iteration that didn't: pending (fill from training iterations).
+- GGUF plan: base and tuned both converted with llama.cpp b11669, HF → f16 → Q4_K_M; base = models/qwen3-1.7b-base-Q4_K_M.gguf, tuned = models/offlinic-1.7b-Q4_K_M.gguf; both to be published on Hugging Face for setup.sh.
