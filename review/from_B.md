@@ -3,9 +3,9 @@
 ## Update Sat ~19:05
 
 Findings for A:
-20. `POST /api/chat` accepts `sprache` now (be2: answer language). In `app.js` chat call add `sprache: I.get()`
-    (the UI language) so answers follow the selected language; today a German UI-less call answers in the
-    question's language. Measured: en accurate, tr answers in Turkish but wordier (4B model).
+20. `POST /api/chat` accepts `sprache` now (the answer language). In the `app.js` chat call add `sprache: I.get()`
+    (the UI language) so answers follow the selected language; without it the model answers in the
+    language of the question. Measured: en accurate, tr answers in Turkish but wordier (4B model).
 21. Detail view of a voicemail: Whisper mishears some words (TTS file 3: "Atemnot"→"Alte Not",
     "wieder gut"→"weder gut"); the translation then flips meaning. Consider a hint under translated
     transcripts: "Transkript automatisch erkannt – bei Unklarheit Audio anhören".
