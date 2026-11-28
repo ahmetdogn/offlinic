@@ -24,9 +24,10 @@ if command -v gitleaks >/dev/null; then
 else
   # regex scan of every added line in every commit on every branch
   PAT='(AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{40,}|sk-[A-Za-z0-9_-]{20,}|sk_live_[0-9a-zA-Z]{20,}|hf_[A-Za-z0-9]{30,}|xox[baprs]-[0-9A-Za-z-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(api[_-]?key|secret|passwor[dt]|token)["'"'"']?\s*[:=]\s*["'"'"'][A-Za-z0-9_/+=-]{16,}["'"'"'])'
-  leaks="$(git log -p --all --no-color | grep -E '^\+' | grep -v '^+++' | grep -noE "$PAT" | grep -v 'X-Offlinic-Token' | head -5)"
+  leaks="$(git log -p --all --no-color | grep -E '^\+' | grep -v '^+++' | grep -noE "$PAT" | grep -v 'X-Offlinic-Token' | head -5 | sed -E 's/^([0-9]+):.*/\1:[REDACTED]/')"
+  # The matched text is redacted before it is stored, so a credential found in history is never printed or logged.
   if [[ -z "$leaks" ]]; then pass "secrets: regex scan clean over full git history ($(git rev-list --all --count) commits; gitleaks not installed)"
-  else fail "secrets: possible secret in history:"; echo "$leaks" | sed 's/^/      /'; fi
+  else fail "secrets: possible secret in history (match text withheld; install gitleaks and run: gitleaks git -v --redact .):"; echo "$leaks" | sed 's/^/      /'; fi
 fi
 if git log --all --format=%H -- .env '.env.*' ':!.env.example' | grep -q .; then fail "secrets: a .env file was committed at some point"
 else pass "secrets: no .env ever committed"; fi
