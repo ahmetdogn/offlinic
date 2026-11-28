@@ -2,7 +2,9 @@
 
 Not derived from the PIN on purpose: a 4-digit PIN has 10 000 values and would be brute-forced
 offline in minutes. The Keychain is OS-protected, offline, and unlocked with the macOS login.
-Fallback (tests, headless CI, OFFLINIC_KEYCHAIN=0): var/db.key with mode 600.
+There is no silent fallback: if the Keychain fails, startup is refused. A var/db.key file (mode 600)
+is used only when OFFLINIC_KEYCHAIN=0 and OFFLINIC_ALLOW_FILE_KEY=1 are both set explicitly
+(tests, headless CI); it does NOT protect copied data directories.
 """
 
 from __future__ import annotations
@@ -14,6 +16,10 @@ import subprocess
 from pathlib import Path
 
 SERVICE = "Offlinic database key"
+
+
+class KeychainUnavailable(RuntimeError):
+    """The database key cannot be stored securely; startup must not continue."""
 
 
 def _account(data_dir: Path) -> str:
@@ -48,8 +54,18 @@ def db_key(data_dir: Path) -> tuple[str, str]:
             key = secrets.token_hex(32)
             if _keychain_put(acct, key) and _keychain_get(acct) == key:
                 return key, "keychain"
-        except (OSError, subprocess.SubprocessError):
-            pass
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise KeychainUnavailable(
+                "Keychain access failed; refusing to store the database key next to the database."
+            ) from exc
+        raise KeychainUnavailable(
+            "Keychain access failed; refusing to store the database key next to the database."
+        )
+    if os.environ.get("OFFLINIC_ALLOW_FILE_KEY", "0") != "1":
+        raise KeychainUnavailable(
+            "OFFLINIC_KEYCHAIN=0 requires OFFLINIC_ALLOW_FILE_KEY=1 (tests/CI only): the file key "
+            "would sit beside the database and defeat encryption of copied backups."
+        )
     f = data_dir / "db.key"
     if f.exists():
         return f.read_text().strip(), "file"
