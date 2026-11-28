@@ -42,11 +42,11 @@ B tester: 111 pass, 1 warn (dm05 K⁺ 6.4 → mittel)
 | 4 Sponsors | 8 | Aikido 25 findings, chDB real queries, Gemini cost measured (~$2.7/1,000) | – |
 | 5 Doctor (deep) | 7 | 112 hint, assists-never-decides, te04 disclosed | te04 missed by model and net; dm05 (K⁺ 6.4) → mittel in B's tester |
 | 6 MFA (deep) | 7 (↑) | B tester: chat answers in the UI language, MT label, 111 pass | dm05 under-triaged; alarm fatigue untestable at this n |
-| 7 Patient (deep) | 8 | anaphylaxis voicemail 07 red in 5.3 s with tuned (B) | – |
+| 7 Patient (deep) | 8 | new demo voicemails 07 (asthma) and 08 (low blood sugar) both red with tuned, in the real app on the M1 | – |
 | 8 Compliance (deep) | 8 | SQLCipher + Keychain, audit log, MDR wording | retention/deletion policy still not written |
 | 9 Red team | 8 | per B | – |
 | 10 Offline auditor | 8 | static + lsof, 0 sockets | airplane-mode `--save` file |
-| 11 ML skeptic (deep) | 7.5 (↑) | demo voicemails 07–10 labeled in README; safety-net column stated as 0 gain; count fixed; base faster disclosed | label review not blind to Gemini; one team wrote seeds and test set |
+| 11 ML skeptic (deep) | 7.5 (↑) | demo voicemails 07–10 replaced by demo-only scripts (not held-out, max 5-gram Jaccard 0.19); safety-net column stated as 0 gain; count fixed; base faster disclosed | label review not blind to Gemini; one team wrote seeds and test set |
 | 12 Fresh clone | 7.5 (↑) | 9 min, ALL PASS (B); M1 8 GB `--small` documented | not timed by me |
 | 13 Code quality | 7 | per B | Aikido leftovers (duplicate import) |
 | 14 UX / a11y (deep) | 7 | icon + text NOTFALL, EN/DE | contrast not measured; German strings not proofread |
@@ -62,7 +62,7 @@ Projected = 0.4 × 8.5 + 0.3 × 7 + 0.3 × 7 = **7.6** (vibes 6; side challenges
 | Fix | Perspective | Min | Owner |
 |---|---|---|---|
 | Airplane-mode run with the UI on the M2 Pro + `offline_check.sh --save` → `docs/security/evidence/` | 3, 10 (hard gate 3) | 15 | B + A |
-| Finish the in-progress swap of demo voicemails 07–10 (new Gradium files + `eval/make_demo_voicemails.py` are in the working tree, uncommitted), replay `--demo`, confirm the two new emergencies are red, then fix the README label | 11, 16 | 20 | A |
+| ~~Swap demo voicemails 07–10~~ **done** (`bcea51f`, README `7bb1cdc`): `--demo` replay on the M1, 07 and 08 red, 09 Rezept/hoch, 10 Pharma/niedrig; on 08 base says hoch, tuned NOTFALL (use 08 for the video toggle) | 11, 16 | – | A |
 | Time-saved estimate, **labeled as an estimate**, with the assumptions written out (messages/day × minutes saved), in README + pitch | 2, 17 | 15 | A |
 | Retention/deletion policy in two sentences in `docs/security/SECURITY.md` (what is kept, how "delete" works) | 8 | 10 | B |
 | Q&A drill out loud once (`docs/QA_DRILL.md`), especially "te04 miss" and "is it significant at n = 11" | 16, 17 | 15 | A + B |
