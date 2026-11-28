@@ -44,3 +44,48 @@ app code.
 | Hugging Face Hub | Hosting the GGUF for `scripts/setup.sh`. Only setup downloads from it, never the app at runtime |
 | ffmpeg | Optional background noise for the audio test set |
 | Claude Code | Coding assistant during the hackathon |
+
+## ClickHouse (chDB): why and how
+
+**Why chDB.** The practice cockpit asks analytical questions: messages per category per day,
+p50/p95 model latency, time from arrival to "erledigt" per priority, load per hour. Those are
+column scans with quantiles and time buckets: ClickHouse's home turf, and awkward in SQLite.
+But Offlinic must stay **one offline process with no server and no open port**. chDB is the real
+ClickHouse engine embedded in Python: same SQL and functions, persisted to `var/chdb/`, nothing
+to install or run, nothing listening. SQLite stays the transactional store (one row per message,
+FTS5 search); chDB is the analytical side (append-only event log).
+
+**What goes in** (`app/analytics.py`, database `offlinic`):
+
+| Table | Rows | Written by |
+|---|---|---|
+| `ereignisse` | one per classification: time, channel, category, final priority, model (base/tuned), backend, latency, transcription time, safety-net raise | ingest worker, `POST /api/classify` (base↔tuned toggle runs are tagged `quelle='vergleich'`) |
+| `erledigt` | one per "erledigt" click: time, priority, seconds from arrival to done | `POST /api/nachricht/{id}/erledigt` |
+| `bench_<run>` | every benchmark measurement (`bench/runs/<run>.jsonl`) | loaded at app start with ClickHouse's `file(..., 'JSONEachRow')` reader |
+| `eval_latest`, `eval_<run>` | A's eval results (`eval/results.json`, `eval/results/*.json`) | same loader |
+
+On first start, 14 days of **synthetic** history (`quelle='seed'`, fixed random seed) are inserted
+so the cockpit has something to show in the demo.
+
+**Queries** (all in `app/analytics.py` `QUERIES`, returned verbatim by `GET /api/cockpit` in
+`abfragen` so the UI can show them):
+
+```sql
+-- model latency per model and channel
+SELECT modell, kanal, round(quantile(0.5)(latenz_ms)) AS p50_ms,
+       round(quantile(0.95)(latenz_ms)) AS p95_ms, count() AS n
+FROM offlinic.ereignisse WHERE backend = 'llama.cpp' GROUP BY modell, kanal;
+
+-- time to done per priority, last 14 days
+SELECT prioritaet, round(avg(dauer_s) / 60, 1) AS mittel_min,
+       round(quantile(0.5)(dauer_s) / 60, 1) AS median_min, count() AS n
+FROM offlinic.erledigt WHERE ts >= today() - 13 GROUP BY prioritaet;
+```
+
+Ad hoc, e.g. comparing benchmark runs across Macs:
+
+```python
+from chdb import session
+s = session.Session("var/chdb")   # stop the app first: a chDB data dir has one writer
+print(s.query("SELECT cpu, metric, median(value) FROM offlinic.bench_m2_pro_16gb GROUP BY ALL", "Pretty"))
+```
