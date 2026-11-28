@@ -1,0 +1,55 @@
+# Offlinic runtime socket audit 20261128-230308 on Apple M2 Pro, macOS 26.6.2
+# Wi-Fi: Off
+## sample 3 23:03:10
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 4 23:03:10
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 5 23:03:11
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 6 23:03:12
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 7 23:03:12
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 8 23:03:13
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 9 23:03:13
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 10 23:03:14
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 11 23:03:14
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 12 23:03:15
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 13 23:03:16
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+Python  85985 denistonantony   17u  IPv4 0x407394a7ea3028a6      0t0  TCP 127.0.0.1:64774->127.0.0.1:64779 (ESTABLISHED)
+## sample 14 23:03:16
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+Python  85985 denistonantony   17u  IPv4 0xa8af5762d9b64ee6      0t0  TCP 127.0.0.1:64774->127.0.0.1:64780 (ESTABLISHED)
+## sample 15 23:03:17
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+Python  85985 denistonantony   17u  IPv4 0xa8af5762d9b64ee6      0t0  TCP 127.0.0.1:64774->127.0.0.1:64780 (ESTABLISHED)
+## sample 16 23:03:17
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+Python  85985 denistonantony   17u  IPv4 0xcf732e3890548f65      0t0  TCP 127.0.0.1:64774->127.0.0.1:64781 (ESTABLISHED)
+## sample 17 23:03:18
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+Python  85985 denistonantony   17u  IPv4 0xcf732e3890548f65      0t0  TCP 127.0.0.1:64774->127.0.0.1:64781 (ESTABLISHED)
+## sample 18 23:03:19
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+Python  85985 denistonantony   17u  IPv4 0xcf732e3890548f65      0t0  TCP 127.0.0.1:64774->127.0.0.1:64781 (ESTABLISHED)
+## sample 19 23:03:19
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 20 23:03:20
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 21 23:03:20
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 22 23:03:21
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 23 23:03:22
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 24 23:03:22
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+## sample 25 23:03:23
+Python  85985 denistonantony   14u  IPv4 0x1fa95af80aa9c292      0t0  TCP 127.0.0.1:64774 (LISTEN)
+Python  85985 denistonantony   27u  IPv4 0x1af7c6fcfb555749      0t0  TCP 127.0.0.1:64774->127.0.0.1:64811 (ESTABLISHED)

@@ -203,10 +203,6 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
   the one missed emergency; the CI for 10/11 is wide (0.62–0.98), so we do not claim "never misses".
 - The `tuned+safety` column equals `tuned` on every held-out and adversarial metric: the safety
   net adds no measured catch here. It is a backstop for real-world misses, not part of the gain.
-- Summaries can be wrong even when the priority is right. On demo voicemail 08 (not an eval
-  case) the tuned model writes that the wife is "Insulinlos" (without insulin); the caller says
-  he does not know whether she injected insulin twice (possible overdose). The base summary is
-  accurate. Staff should read the transcript, not only the summary.
 - The base model is slightly faster than the tuned one (M2 Pro p50 0.94 s vs 1.14 s per email,
   `bench/results.md`); we have not profiled why (likely longer, complete JSON outputs).
 - Remaining priority errors are the `mittel`/`hoch`/`niedrig` boundary on routine mail, which is
@@ -229,6 +225,14 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
   real Whisper) checks this.
 - **One reference label per case.** Some cases are borderline (`hoch` vs `mittel`, which date
   counts as `frist`). Accuracy on those is partly a judgement call.
+- **Summaries can be wrong even when the priority is right.** We score `zusammenfassung` only
+  with the Gemini judge (1–5), not for factual accuracy per case. Example (demo voicemail 08, not a
+  held-out case): the tuned model sets `notfall` correctly but summarizes "seine Frau ist
+  Insulinlos", while the caller says he does not know whether she injected insulin *twice*
+  (possible overdose). The base summary is accurate there. Staff must read the transcript; the
+  summary is a reading aid, never the basis for a decision.
+- **One known held-out emergency miss.** `te04` (heavy bleeding on Marcumar) gets `hoch`, and the
+  rule safety net does not catch it either. It still sorts high in the inbox, but not red.
 - **Not a medical device.** Offlinic sorts an inbox and supports staff. It does not diagnose,
   and every message is still read by a human.
 
