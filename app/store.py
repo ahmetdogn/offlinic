@@ -102,7 +102,12 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if key is not None and not re.fullmatch(r"[0-9a-f]{64}", key):
             raise ValueError("database key must be 64 hex characters")
-        self._key = key if ENCRYPTED else None
+        if key is not None and not ENCRYPTED:
+            # Fail closed: never discard a caller-supplied key and silently write plaintext.
+            raise RuntimeError(
+                "SQLCipher (sqlcipher3) is unavailable, but an encryption key was supplied; "
+                "refusing to create or open an unencrypted database. Install sqlcipher3.")
+        self._key = key
         self.encrypted = self._key is not None
         self._local = threading.local()
         self._write_lock = threading.Lock()
