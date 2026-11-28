@@ -87,7 +87,7 @@ punctuation and sentences that break off.
 Return one JSON object with exactly these keys: kategorie, prioritaet, aktion, frist, zusammenfassung.
 
 kategorie is exactly one of:
-- "Termin": a patient wants to book, move or cancel an appointment, asks for a home visit, or asks about opening hours, consultation times or availability.
+- "Termin": a patient wants to book, move or cancel an appointment, asks for a home visit, asks about opening hours, consultation times or availability, or describes symptoms and needs to be seen or called back (this includes every emergency).
 - "Rezept": a request for a prescription or repeat prescription (Folgerezept), a question about medication, or a request for a certificate the doctor issues (Krankschreibung/AU, Attest).
 - "Befund": lab results, findings, doctor's letters (Arztbrief), discharge letters, or a patient asking about their results.
 - "Überweisung": a request for a referral to a specialist, hospital, therapy or imaging, or a question about an existing referral.

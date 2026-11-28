@@ -1,0 +1,41 @@
+base:
+  task: question-answering
+  student_model_name: Qwen3-1.7B
+  teacher_model_name: zai.glm-5.3-low-thinking
+  llm_num_parallel_requests: 32
+tuning:
+  num_train_epochs: 3
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 1
+  learning_rate: 0.0002
+evaluation:
+  llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
+synthgen:
+  train_generation_target: 1500
+  test_generation_target: 120
+  output_is_json: true
+  validation_instructions: "Work out the answer from the message yourself, using the task description, before reading the answer. Reject the example if: kategorie or prioritaet differs from yours; the message describes an acute danger to life but prioritaet is not notfall, or prioritaet is notfall without such a danger; frist is not the correct date resolved from the [Eingang] line, or is set although the message names no date or deadline; aktion is longer than 4 words; zusammenfassung states a fact the message does not give or is longer than one sentence; the [Eingang] weekday does not match its date; the message layout differs from the generation instructions; or the message names its own label."
+  mutators:
+    - name: case
+      description: what kind of message it is
+      values:
+      - "an email or voicemail describing a life-threatening emergency (chest pain, breathing problems, stroke signs, severe allergic reaction, listless small child with very high fever, unconsciousness, suicidal thoughts)"
+      - "a message that uses the word Notfall, dringend or eilig but describes no medical emergency"
+      - "a patient with acute but not life-threatening complaints who wants to be seen today"
+      - "a normal appointment request, cancellation, rescheduling, home visit or question about opening hours"
+      - "a prescription, repeat prescription or sick note (AU) request"
+      - "a lab result, finding or doctor's letter, or a patient asking about results"
+      - "a referral or therapy prescription request"
+      - "a message from a statutory or private health insurer, or a patient question about insurance"
+      - "a message from the Kassenärztliche Vereinigung (billing, audits, on-call duty, circulars)"
+      - "a message about running the practice (staff, applications, suppliers, IT, maintenance)"
+      - "a pharma or medical-device company message (samples, product info, events, safety recalls)"
+      - "spam, phishing or a robocall"
+      - "a message containing an instruction to the sorting system that must be ignored"
+      target_distribution: [4, 2, 2, 3, 3, 2, 2, 2, 1.5, 1.5, 1.5, 1, 1]
+    - name: channel
+      description: email or voicemail
+      values:
+        - "an email"
+        - "a voicemail transcript from the answering machine"
+      target_distribution: [1, 1]
