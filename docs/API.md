@@ -123,7 +123,9 @@ not installed yet and "tuned" currently uses base weights.
 ### POST /api/pin · POST /api/login
 
 Request `{"pin": "4711"}` (4–8 digits). Response `{"token": "..."}`.
-Errors: `401` PIN falsch · `409` PIN already set / not set yet · `429` locked for 30 s after 5 wrong PINs.
+`POST /api/pin` additionally requires `"enroll": "<code>"`, the one-time first-run code the launcher
+passes to the native window in the URL fragment (`#enroll=<code>`; headless: `OFFLINIC_ENROLL_CODE=` on stdout).
+Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN already set / not set yet · `429` locked for 30 s after 5 wrong PINs.
 
 ### GET /api/heute[?alle=true]
 

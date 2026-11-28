@@ -61,6 +61,10 @@ class PinIn(BaseModel):
     pin: str = Field(..., min_length=4, max_length=8)
 
 
+class PinSetIn(PinIn):
+    enroll: str = Field("", max_length=128)  # first-run enrollment code (see Auth.enroll)
+
+
 def _err(status: int, msg: str) -> JSONResponse:
     return JSONResponse({"fehler": msg}, status_code=status)
 
@@ -186,15 +190,17 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
                 "datum": dt.date.today().isoformat()}
 
     @app.post("/api/pin")
-    def set_pin(body: PinIn):
-        if auth.pin_set():
-            raise HTTPException(409, "PIN ist bereits gesetzt")
+    def set_pin(body: PinSetIn):
         try:
-            auth.set_pin(body.pin)
+            token = auth.enroll(body.pin, body.enroll)
+        except FileExistsError:
+            raise HTTPException(409, "PIN ist bereits gesetzt")
+        except PermissionError:
+            raise HTTPException(403, "Einrichtung nicht autorisiert")
         except ValueError as e:
             raise HTTPException(400, str(e))
         store.audit("pin_gesetzt")
-        return {"token": auth.login(body.pin)}
+        return {"token": token}
 
     @app.post("/api/login")
     def login(body: PinIn):

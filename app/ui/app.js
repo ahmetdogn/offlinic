@@ -216,7 +216,8 @@ $("pin-form").addEventListener("submit", async (ev) => {
   const pin = $("pin-input").value.trim();
   const first = S.status && S.status.pin_gesetzt === false;
   try {
-    const r = await api(first ? "/api/pin" : "/api/login", {json: {pin}});
+    const enroll = (new URLSearchParams(location.hash.replace(/^#/, ""))).get("enroll") || "";
+    const r = await api(first ? "/api/pin" : "/api/login", {json: first ? {pin, enroll} : {pin}});
     S.token = r.token;
     S.status.pin_gesetzt = true;
     $("pin").hidden = true;

@@ -38,10 +38,35 @@ class Auth:
         env_pin = os.environ.get("OFFLINIC_PIN")
         if env_pin and not self.pin_set():
             self.set_pin(env_pin)
+        # First-run enrollment proof: a random, in-memory-only code that is handed solely to the
+        # process that launched the app (native window URL fragment / launcher's stdout). Another
+        # local process cannot guess it, so it cannot claim the first-run PIN enrollment.
+        self._enroll_code: Optional[str] = None if self.pin_set() else secrets.token_urlsafe(24)
 
     # ------------------------------------------------------------------ PIN
     def pin_set(self) -> bool:
         return self.pin_file.exists()
+
+    @property
+    def enroll_code(self) -> Optional[str]:
+        """The pending first-run enrollment code, or None once a PIN exists."""
+        return self._enroll_code if not self.pin_set() else None
+
+    def enroll(self, pin: str, code: Optional[str]) -> Optional[str]:
+        """Set the initial PIN iff `code` proves ownership of this process; return a session token.
+
+        Raises FileExistsError when a PIN already exists, PermissionError for a missing/wrong code,
+        ValueError for an invalid PIN.
+        """
+        with self._lock:
+            if self.pin_set():
+                raise FileExistsError("PIN ist bereits gesetzt")
+            expected = self._enroll_code
+            if not expected or not code or not hmac.compare_digest(code.encode(), expected.encode()):
+                raise PermissionError("Einrichtung nicht autorisiert")
+            self.set_pin(pin)
+            self._enroll_code = None
+        return self.login(pin)
 
     @staticmethod
     def _hash(pin: str, salt: bytes) -> bytes:
