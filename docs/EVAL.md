@@ -99,7 +99,7 @@ so it is held to the same parser. Base and tuned are quantized the same way.
 - **False emergency alarms**: non-emergencies predicted as `notfall`. Too many lead to alarm
   fatigue at the front desk.
 - **Category / priority accuracy**, and exact `frist` match.
-- **JSON-valid rate**: raw output that parses as JSON and matches the schema without repair.
+- **Schema-valid output**: raw output that parses as JSON and matches the schema with no repair (valid labels, ISO date or null). Base often writes parseable JSON with `"frist": "morgen"`, which counts as invalid.
 - **Latency** p50 / p95 per message, measured on the machine named in `results.md`.
 - **Cost per 1,000 messages**: local models have no API cost (electricity not counted). For
   Gemini: measured tokens × the list price, which is set explicitly via env vars and never

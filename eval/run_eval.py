@@ -286,7 +286,7 @@ def score(a) -> None:
         row("category accuracy", lambda m: frac(m["kategorie_correct"], m["n"]))
         row("priority accuracy", lambda m: frac(m["prioritaet_correct"], m["n"]))
         row("deadline (frist) exact", lambda m: frac(m["frist_correct"], m["n"]))
-        row("JSON valid (raw output)", lambda m: frac(m["json_valid"], m["n"]))
+        row("schema-valid output (no repair)", lambda m: frac(m["json_valid"], m["n"]))
         row("latency p50 / p95", lambda m: "–" if m["latency_ms_p50"] is None else
             f"{m['latency_ms_p50']:.0f} / {m['latency_ms_p95']:.0f} ms")
         md.append("| cost per 1,000 messages | " + " | ".join(cost_per_1000(n, ms[n]) for n in names) + " |")

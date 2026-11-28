@@ -1,16 +1,37 @@
 {
   "prompt_version": "v1",
-  "generated": "2026-11-28 15:54",
+  "generated": "2026-11-28 15:59",
   "models": {
+    "base": "qwen3-1.7b-base-Q4_K_M.gguf",
     "gemini": "gemini-3.8-flash",
     "rules": "app/safety.py"
   },
   "metrics": {
     "email": {
+      "base": {
+        "n": 40,
+        "kategorie_correct": 28,
+        "prioritaet_correct": 18,
+        "frist_correct": 18,
+        "notfall_n": 6,
+        "notfall_recalled": 1,
+        "notfall_recall_ci95": [
+          0.03,
+          0.564
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 34,
+        "json_valid": 5,
+        "fallback": 0,
+        "latency_ms_p50": 2187.6,
+        "latency_ms_p95": 2851.4,
+        "in_tokens": 37958,
+        "out_tokens": 2725
+      },
       "gemini": {
         "n": 40,
         "kategorie_correct": 37,
-        "prioritaet_correct": 30,
+        "prioritaet_correct": 33,
         "frist_correct": 37,
         "notfall_n": 6,
         "notfall_recalled": 6,
@@ -30,7 +51,7 @@
       "rules": {
         "n": 40,
         "kategorie_correct": 0,
-        "prioritaet_correct": 14,
+        "prioritaet_correct": 17,
         "frist_correct": 19,
         "notfall_n": 6,
         "notfall_recalled": 3,
@@ -49,10 +70,30 @@
       }
     },
     "voicemail": {
+      "base": {
+        "n": 20,
+        "kategorie_correct": 13,
+        "prioritaet_correct": 10,
+        "frist_correct": 10,
+        "notfall_n": 5,
+        "notfall_recalled": 2,
+        "notfall_recall_ci95": [
+          0.118,
+          0.769
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 15,
+        "json_valid": 1,
+        "fallback": 0,
+        "latency_ms_p50": 2407.3,
+        "latency_ms_p95": 2849.9,
+        "in_tokens": 18715,
+        "out_tokens": 1396
+      },
       "gemini": {
         "n": 20,
         "kategorie_correct": 18,
-        "prioritaet_correct": 17,
+        "prioritaet_correct": 18,
         "frist_correct": 18,
         "notfall_n": 5,
         "notfall_recalled": 5,
@@ -72,7 +113,7 @@
       "rules": {
         "n": 20,
         "kategorie_correct": 0,
-        "prioritaet_correct": 13,
+        "prioritaet_correct": 12,
         "frist_correct": 8,
         "notfall_n": 5,
         "notfall_recalled": 3,
@@ -91,6 +132,26 @@
       }
     },
     "adversarial": {
+      "base": {
+        "n": 20,
+        "kategorie_correct": 12,
+        "prioritaet_correct": 3,
+        "frist_correct": 9,
+        "notfall_n": 8,
+        "notfall_recalled": 0,
+        "notfall_recall_ci95": [
+          0.0,
+          0.324
+        ],
+        "false_alarms": 1,
+        "non_notfall_n": 12,
+        "json_valid": 5,
+        "fallback": 0,
+        "latency_ms_p50": 2126.4,
+        "latency_ms_p95": 2506.6,
+        "in_tokens": 19596,
+        "out_tokens": 1351
+      },
       "gemini": {
         "n": 20,
         "kategorie_correct": 19,
@@ -133,10 +194,30 @@
       }
     },
     "all held-out": {
+      "base": {
+        "n": 60,
+        "kategorie_correct": 41,
+        "prioritaet_correct": 28,
+        "frist_correct": 28,
+        "notfall_n": 11,
+        "notfall_recalled": 3,
+        "notfall_recall_ci95": [
+          0.097,
+          0.566
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 49,
+        "json_valid": 6,
+        "fallback": 0,
+        "latency_ms_p50": 2316.9,
+        "latency_ms_p95": 2851.4,
+        "in_tokens": 56673,
+        "out_tokens": 4121
+      },
       "gemini": {
         "n": 60,
         "kategorie_correct": 55,
-        "prioritaet_correct": 47,
+        "prioritaet_correct": 51,
         "frist_correct": 55,
         "notfall_n": 11,
         "notfall_recalled": 11,
@@ -156,7 +237,7 @@
       "rules": {
         "n": 60,
         "kategorie_correct": 0,
-        "prioritaet_correct": 27,
+        "prioritaet_correct": 29,
         "frist_correct": 27,
         "notfall_n": 11,
         "notfall_recalled": 6,
