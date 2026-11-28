@@ -1,0 +1,5 @@
+# eval-only dependencies (Gemini is dev/eval only, never in the app)
+pytest
+pyyaml
+google-genai
+llama-cpp-python

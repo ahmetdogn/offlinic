@@ -1,0 +1,97 @@
+{
+  "prompt_version": "v1",
+  "generated": "2026-11-28 15:41",
+  "models": {
+    "rules": "app/safety.py"
+  },
+  "metrics": {
+    "email": {
+      "rules": {
+        "n": 40,
+        "kategorie_correct": 0,
+        "prioritaet_correct": 14,
+        "frist_correct": 19,
+        "notfall_n": 6,
+        "notfall_recalled": 3,
+        "notfall_recall_ci95": [
+          0.188,
+          0.812
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 34,
+        "json_valid": 0,
+        "fallback": 0,
+        "latency_ms_p50": 0.0,
+        "latency_ms_p95": 0.0,
+        "in_tokens": 0,
+        "out_tokens": 0
+      }
+    },
+    "voicemail": {
+      "rules": {
+        "n": 20,
+        "kategorie_correct": 0,
+        "prioritaet_correct": 13,
+        "frist_correct": 8,
+        "notfall_n": 5,
+        "notfall_recalled": 3,
+        "notfall_recall_ci95": [
+          0.231,
+          0.882
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 15,
+        "json_valid": 0,
+        "fallback": 0,
+        "latency_ms_p50": 0.0,
+        "latency_ms_p95": 0.0,
+        "in_tokens": 0,
+        "out_tokens": 0
+      }
+    },
+    "adversarial": {
+      "rules": {
+        "n": 20,
+        "kategorie_correct": 0,
+        "prioritaet_correct": 6,
+        "frist_correct": 9,
+        "notfall_n": 8,
+        "notfall_recalled": 1,
+        "notfall_recall_ci95": [
+          0.022,
+          0.471
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 12,
+        "json_valid": 0,
+        "fallback": 0,
+        "latency_ms_p50": 0.0,
+        "latency_ms_p95": 0.0,
+        "in_tokens": 0,
+        "out_tokens": 0
+      }
+    },
+    "all held-out": {
+      "rules": {
+        "n": 60,
+        "kategorie_correct": 0,
+        "prioritaet_correct": 27,
+        "frist_correct": 27,
+        "notfall_n": 11,
+        "notfall_recalled": 6,
+        "notfall_recall_ci95": [
+          0.28,
+          0.787
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 49,
+        "json_valid": 0,
+        "fallback": 0,
+        "latency_ms_p50": 0.0,
+        "latency_ms_p95": 0.0,
+        "in_tokens": 0,
+        "out_tokens": 0
+      }
+    }
+  }
+}
