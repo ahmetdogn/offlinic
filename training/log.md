@@ -7,7 +7,7 @@ Phase: 3 (test set) · Backend: CLI (distil 0.43.0) · Budget: $200 credits · E
 - task_description = `shared/prompt_format.SYSTEM_PROMPT` (PROMPT_VERSION v1). Built by `training/build_dataset.py`.
 - Teacher + judge: zai.glm-5.3-low-thinking. Students: Qwen3-1.7B (main), Qwen3-0.6B (fast) in parallel.
 - Metric: llm-as-a-judge, 5-criteria rubric (kategorie, prioritaet, aktion, frist, zusammenfassung).
-- Platform test split = teacher-generated (128 rows). **Separate** from our own held-out set in `eval/` (never uploaded).
+- Platform test split = teacher-generated, **198 rows frozen**: generation target 128 → 142 rows (validator keeps ~90%, rounds up per batch) → +32 gap top-up target → 56 more rows = 198. Teacher round 1 ran on the 142; the final target on all 198. **Separate** from our own held-out set in `eval/` (never uploaded).
 - Skipped for speed (hackathon guide): blind review of smokes, memory smoke before training.
 
 ## Lineage
@@ -22,9 +22,9 @@ Phase: 3 (test set) · Backend: CLI (distil 0.43.0) · Budget: $200 credits · E
 | Time | Job | Id | Price | Result |
 |---|---|---|---|---|
 | 11-28 15:35 | test-set generation (128) | 26f155df | $0.39 (dry run) | JOB_SUCCESS, 142 rows (validator ~90% accept) |
-| 11-28 15:50 | teacher eval run 1 | d9d1f6ca-7222-43bb-bba7-00fb506d6eb8 | $1.88 | running |
-| 11-28 15:50 | teacher eval run 2 | 2dfb1c68-8b9d-444b-92ff-0b8210989977 | $1.88 | running |
-| 11-28 16:00 | test gap top-up (32) | 4c6043d4 | $0.64 | running. Reason: 142-row test had 0 Pharma, 3 Spam, 3 KV, 4 Kasse, voicemail notfall 36/72 (found by peer session review) |
+| 11-28 15:50 | teacher eval run 1 | d9d1f6ca-7222-43bb-bba7-00fb506d6eb8 | $1.88 | judge 0.923 (142 rows) |
+| 11-28 15:50 | teacher eval run 2 | 2dfb1c68-8b9d-444b-92ff-0b8210989977 | $1.88 | judge 0.918 (142 rows) |
+| 11-28 16:00 | test gap top-up (32) | 4c6043d4 | $0.64 | JOB_SUCCESS, test 142 → 198 rows. Reason: 142-row test had 0 Pharma, 3 Spam, 3 KV, 4 Kasse, voicemail notfall 36/72 (found by peer session review) |
 
 Decision: evals d9d1f6ca/2dfb1c68 = round 1 (prompt check on 142 rows). Final noise + target come from 2 new evals on 4c6043d4; test set frozen after that.
 
