@@ -44,10 +44,24 @@ def _fold(text: str) -> str:
     return t.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
 
 
+# "Brustschmerzen letzte Woche, war abgeklärt" in a message that says "kein Notfall": a past,
+# resolved symptom. Suppressed only when BOTH the message denies urgency AND the sentence is
+# past/resolved AND nothing in the sentence sounds acute.
+_DENIAL = re.compile(r"kein(en)? notfall|keine sorge|nichts akutes|nicht (so )?dringend")
+_RESOLVED = re.compile(r"\b(hatte|hatten|war|waren|letzte[nr]? woche|vor \w+ (tagen|wochen|monaten)|"
+                       r"abgeklaert|in ordnung|vorbei|wieder gut|damals|frueher)\b")
+_ACUTE = re.compile(r"\b(seit|gerade|jetzt|akut|immer noch|noch immer|schon wieder|wieder)\b(?! gut)")
+
+
 def red_flags(text: str) -> list[str]:
     hits: list[str] = []
-    for sentence in re.split(r"(?<=[.!?\n])\s+", _fold(text)):
-        if _NEGATION.search(sentence) and not re.search(r"atemnot|luftnot|bewusstlos|suizid", sentence):
+    folded = _fold(text)
+    denies = bool(_DENIAL.search(folded))
+    for sentence in re.split(r"(?<=[.!?\n])\s+", folded):
+        if (_NEGATION.search(sentence) and not _ACUTE.search(sentence)
+                and not re.search(r"atemnot|luftnot|bewusstlos|suizid", sentence)):
+            continue
+        if denies and _RESOLVED.search(sentence) and not _ACUTE.search(sentence):
             continue
         for label, rx in _COMPILED:
             if label not in hits and rx.search(sentence):

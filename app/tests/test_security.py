@@ -140,6 +140,13 @@ def test_safety_net_hard_negatives():
     assert red_flags("Unser neues Notfallset für Ihre Praxis – jetzt bestellen") == []
     assert "Brustschmerzen" in red_flags("seit heute morgen druck auf der brust")
     assert "Atemnot" in red_flags("mein vater kriegt so schlecht luft")
+    # regression: past, resolved symptom in a message that denies urgency (demo voicemail 06)
+    assert red_flags("Das ist kein Notfall, keine Sorge. Ich hatte letzte Woche Brustschmerzen beim "
+                     "Sport, das war abgeklärt. Ist der Arztbrief da?") == []
+    # ...but an acute symptom still fires even if the caller says "kein Notfall"
+    assert "Brustschmerzen" in red_flags("Ist wohl kein Notfall, aber ich habe seit einer Stunde "
+                                         "Druck auf der Brust.")
+    assert "Brustschmerzen" in red_flags("Ich hatte gestern Brustschmerzen.")  # no denial -> fires
 
 
 def test_files_are_owner_only(offlinic):
