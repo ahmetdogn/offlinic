@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import config
+from app.ingest import IngestBusy
 from app.security import (
     SECURITY_HEADERS,
     TOKEN_HEADER,
@@ -262,6 +263,9 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
             raise
         try:
             job = ingest.submit_voicemail(dest, absender=absender[:100] or "Anrufbeantworter")
+        except IngestBusy:
+            dest.unlink(missing_ok=True)
+            raise HTTPException(429, "Zu viele ausstehende Aufträge, bitte später erneut versuchen")
         except BaseException:
             dest.unlink(missing_ok=True)
             raise
@@ -270,7 +274,10 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
 
     @app.post("/api/mail", status_code=202)
     def mail_in(body: MailIn):
-        job = ingest.submit_mail(body.model_dump(), quelle="api")
+        try:
+            job = ingest.submit_mail(body.model_dump(), quelle="api")
+        except IngestBusy:
+            raise HTTPException(429, "Zu viele ausstehende Aufträge, bitte später erneut versuchen")
         return job.public()
 
     @app.get("/api/job/{job_id}")

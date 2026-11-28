@@ -53,7 +53,7 @@ def demo_mails(folder: Path | None = None, now: dt.datetime | None = None) -> li
 def replay(app, voicemails: bool = True) -> int:
     n = 0
     for mail in demo_mails():
-        app.ingest.submit_mail(mail, quelle="demo")
+        app.ingest.submit_mail(mail, quelle="demo", enforce_limit=False)
         n += 1
     if voicemails:
         for f in sorted((config.DEMO_DIR / "voicemails").glob("*")):
@@ -65,7 +65,8 @@ def replay(app, voicemails: bool = True) -> int:
             dest = config.DATA_DIR / "uploads" / f"{uuid.uuid4().hex}{f.suffix.lower()}"
             shutil.copyfile(f, dest)
             dest.chmod(0o600)
-            app.ingest.submit_voicemail(dest, absender=_caller(f.stem), quelle="demo")
+            app.ingest.submit_voicemail(dest, absender=_caller(f.stem), quelle="demo",
+                                       enforce_limit=False)
             n += 1
     log.info("demo replay queued %d messages", n)
     return n
