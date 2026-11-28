@@ -114,7 +114,7 @@ so it is held to the same parser. Base and tuned are quantized the same way.
 - **Category / priority accuracy**, and exact `frist` match.
 - **Schema-valid output**: raw output that parses as JSON and matches the schema with no repair (valid labels, ISO date or null). Base often writes parseable JSON with `"frist": "morgen"`, which counts as invalid.
 - **Latency** p50 / p95 per message. All local latencies in `results.md` were measured on A's
-  **M1 Mac, 8 GB** (llama-cpp-python, Metal); the M3 16 GB demo Mac is faster. Gemini latency
+  **M1 Mac, 8 GB** (llama-cpp-python, Metal); the M2 Pro 16 GB demo Mac is faster. Gemini latency
   includes the network round trip.
 - **Cost per 1,000 messages**: local models have no API cost (electricity not counted). For
   Gemini: measured tokens × the list price, which is set explicitly via env vars and never

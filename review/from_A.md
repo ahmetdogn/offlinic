@@ -10,7 +10,7 @@ Evidence below was checked in the repo at commit `5325762` on 2026-11-28 ~21:40 
 |---|---|---|---|
 | 1 | Repo public, full source | ✅ | github.com/ahmetdogn/offlinic, 126 commits, `main` in sync with origin |
 | 2 | README setup from a fresh clone | ◐ | B timed 10 min at 18:25; `setup.sh` changed after that → re-test |
-| 3 | Airplane mode, UI, M3 | ❌ | not run |
+| 3 | Airplane mode, UI, M2 Pro | ❌ | not run |
 | 4 | Zero outbound connections | ✅ | `app/*.py` + `app/ui/*` contain no external URL (only `http://{HOST}` in `app/main.py:106`); B's lsof: 0 non-localhost sockets in 26 samples. `--save` run in airplane mode still pending |
 | 5 | No secrets in repo or history | ✅ | pattern scan over `git log -p --all` (Google, OpenAI, HF, Groq key shapes): 0 hits; `.env` never in any commit; `.env` is chmod 600, in `.gitignore` |
 | 6 | Measured tuned vs base, held-out, reproducible | ✅ | `eval/results.md`: emergency recall 3/11 → 10/11, JSON-valid 6/60 → 60/60; `eval/run_eval.py score` reproduces |
@@ -47,7 +47,7 @@ NOT RUN  preflight.sh (needs app deps, only on B's Mac), gitleaks (not installed
 | 12 Fresh clone | 6.5 | B: 10 min, sha256-pinned | re-test after `setup.sh` change; **8 GB Mac untested**; this Mac has a partial `app/models/sorter-tuned.gguf.part` and no tuned model installed |
 | 13 Code quality | 7 | typed modules, tests, small commits | per B: Aikido patches left a duplicate import and repeated literals |
 | 14 UX / a11y (deep) | 7 | icon + text for NOTFALL, EN/DE UI, calm theme, "maschinell übersetzt" label | contrast not measured; German strings not proofread end to end |
-| 15 Performance | 7.5 | tuned p50 2.6 s, p95 3.2 s on the eval Mac; Whisper RTF 0.08 (audio eval) | tuned Q4 not benchmarked on the M3; no M1 numbers |
+| 15 Performance | 7.5 | tuned p50 2.6 s, p95 3.2 s on the eval Mac; Whisper RTF 0.08 (audio eval) | tuned Q4 not benchmarked on the M2 Pro; no M1 numbers |
 | 16 Vibes (deep) | 6 | strong story: Wi-Fi off → panicked call → red in seconds | not rehearsed, no video, `--demo` replay fallback untested by me |
 | 17 Finale (deep) | 5 | who pays and roadmap in `docs/QA_DRILL.md` | no sourced market numbers, no price; none will be invented |
 
@@ -64,7 +64,7 @@ Projected = 0.4 × 7.5 + 0.3 × 7 + 0.3 × 7 = **7.2** (vibes 6; side challenges
 **TOP 5 FIXES (points per minute)**
 | Fix | Perspective | Min | Owner |
 |---|---|---|---|
-| Install the tuned GGUF on the M3 (`scripts/setup.sh` now fetches it from HF); confirm the base↔tuned toggle shows a difference in the UI | 1, 15, 16 | 15 | B |
+| Install the tuned GGUF on the M2 Pro (`scripts/setup.sh` now fetches it from HF); confirm the base↔tuned toggle shows a difference in the UI | 1, 15, 16 | 15 | B |
 | Airplane-mode run with the UI + `offline_check.sh --save` | 3, 10 | 15 | B + me |
 | Record iteration-2's distil labs judge score in `training/log.md`, README, EVAL.md (all three quote iteration 1) | 1, 11 | 10 | A |
 | Fresh-clone timed re-test after the Aikido `setup.sh` changes, plus one run on the 8 GB M1 | 12, 2 | 20 | B + A |
