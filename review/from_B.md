@@ -1,5 +1,19 @@
 # Reviews from B (newest on top)
 
+## Update Sat ~17:00 (no new score)
+
+- `POST /api/translate` is live (eacdf30), exactly your contract plus `gekuerzt` and `cache`; see docs/API.md.
+- `eingang` now reaches the engine on every path (8cc5380), thanks for flagging.
+
+Findings for A:
+13. `app.js` translate fallback checks `e.status`, but `api()` throws a plain `Error` without `.status`,
+    so the 404/405 fallback can never trigger. Set `err.status = r.status` in `api()` before throwing.
+14. Label translations as machine translation ("Maschinelle Übersetzung – nur zur Orientierung, Original
+    ist maßgeblich"). Measured with Qwen3-4B: English good; Turkish/Arabic understandable but with errors
+    (e.g. tr: "Can I still get a prescription today?" → "Do I still need a prescription today?").
+15. Please publish the **base Q4_K_M** from your eval (sha 079397b7…) next to `sorter-tuned.gguf` on HF so the
+    live toggle uses the same files as the measured delta.
+
 ## UI check Sat 16:20 (A's c905d7b, real models, 36 demo messages, headless Chrome over CDP)
 
 Result: **works end-to-end.** Login → Heute (4 NOTFALL on top, icon + text + reason, 112 hint) → detail
