@@ -92,3 +92,33 @@ def test_404s(client):
     assert client.get("/api/nachricht/999999").status_code == 404
     assert client.post("/api/nachricht/999999/erledigt").status_code == 404
     assert "fehler" in client.get("/api/job/nope").json()
+
+
+def test_demo_mails_parse_and_are_synthetic():
+    import datetime as dt
+
+    from app.demo import demo_mails
+
+    now = dt.datetime(2026, 11, 29, 9, 0, 0)
+    mails = demo_mails(now=now)
+    assert len(mails) >= 30
+    assert all(m["kanal"] == "mail" and m["text"] and m["absender"] for m in mails)
+    assert all(".example." in m["absender"] or m["absender"].endswith(("example.de", "example.com", "example.org"))
+               for m in mails)  # fictional senders only
+    times = [m["eingang"] for m in mails]
+    assert times == sorted(times) and max(times) <= now.isoformat()  # oldest first, none in future
+
+
+def test_demo_replay_fills_inbox(offlinic, client):
+    from app.demo import replay
+
+    before = client.get("/api/heute").json()["zaehler"]["offen"]
+    n = replay(offlinic, voicemails=False)
+    import time
+    t0 = time.time()
+    while offlinic.ingest.pending() and time.time() - t0 < 60:
+        time.sleep(0.1)
+    time.sleep(0.3)
+    h = client.get("/api/heute").json()
+    assert h["zaehler"]["offen"] >= before + n - 1
+    assert h["nachrichten"][0]["final_prioritaet"] == "notfall"
