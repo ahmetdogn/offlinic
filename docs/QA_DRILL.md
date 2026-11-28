@@ -72,7 +72,7 @@ Today through folders: the mail client or answering machine drops `.eml` or audi
 No API costs per message, it runs locally [eval/results.md]; it needs a Mac with Apple Silicon. Pricing is not decided; we would not quote a number we have not worked out.
 
 **Does it run on an 8 GB Mac?**
-There is a small configuration (`scripts/setup.sh --small`, 1.7B chat model); [A: result of the M1 8 GB test, or say "not yet tested"].
+There is a small configuration (`scripts/setup.sh --small`, 1.7B chat model); tested on an M1 8 GB (macOS 14): preflight passes (55 tests, 18/18 smoke checks, offline checks), fine-tuned sorter 3.8 s per email and 5.4 s per voicemail inside the app, chat 2.9 s [README "Setup"].
 
 **How much time does it save?**
 We have not measured it in a practice, so say "estimate" first. Our assumption: 20 voicemails and 40 emails a day. Handling them by hand takes ~2 min per voicemail and ~1 min per email, 80 min in total. With the sorted cards it takes ~1 min and ~0.5 min, 40 min in total. That is **~40 min a day, ~3.3 h a week** [README "Time saved"]. What is measured: the machine sorts those 60 messages in ~2 min [bench/results.md]. The bigger point is not minutes: the emergency on the answering machine is at the top, not number 14 in the queue.

@@ -159,6 +159,16 @@ def test_safety_net_hard_negatives():
     assert "Schlaganfall-Zeichen" in red_flags("Er kann nicht mehr sprechen")
     assert "Schlaganfall-Zeichen" in red_flags("Meine Frau kann plötzlich nicht sprechen.")
     assert red_flags("Ich kann gerade nicht sprechen, rufen Sie bitte später zurück.") == []
+    # regression (demo voicemail 07): asthma attack in everyday wording, Whisper output without umlauts
+    hits = red_flags("der kriegt seit einer halben stunde kaum noch luft, er kann nicht mal mehr ganze "
+                     "saetze sprechen und die lippen sind so blaeulich")
+    assert "Atemnot" in hits and "Blaue/graue Haut" in hits
+    # regression (demo voicemail 08): severe hypoglycaemia, barely rousable
+    hits = red_flags("Meine Frau ist Diabetikerin, jetzt ist sie ganz verschwitzt und redet so wirres "
+                     "Zeug, ich krieg sie kaum noch wach.")
+    assert "Unterzuckerung" in hits and "Bewusstlosigkeit" in hits
+    assert red_flags("Ich bin Diabetikerin und brauche ein neues Rezept für Insulin.") == []
+    assert red_flags("Mein Sohn hat Asthma, wir brauchen ein neues Spray.") == []
 
 
 def test_files_are_owner_only(offlinic):

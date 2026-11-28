@@ -98,6 +98,13 @@ to speak) and the revert `acebc9d`. These were driven by security findings and t
 eval cases. Both rows were rerun from scratch afterwards (21:18): `rules` 7/11 held-out, 3/8
 adversarial; `tuned+safety` unchanged at 10/11, 0/49 false alarms. `te04` is still missed.
 
+**Update 2026-11-28 night.** New patterns for demo voicemails 07 (asthma: "kaum noch Luft", "nicht mal
+mehr ganze Sätze", bluish lips) and 08 (diabetic, confused, "kaum noch wach": new label
+`Unterzuckerung`), written from the demo scripts only. Before/after scan of every eval, demo, seed and
+training text: the only changed hits are 07, 08, seed `sv05`, one training row (all emergencies) and
+an extra label on `te05` and `dm26`, which were already flagged. No routine message gains a hit, so the
+`rules` and `tuned+safety` rows are unchanged; they have not been rerun with the eval script.
+
 **Fairness.** Every setup gets the identical system prompt and user turn
 (`build_messages()`; for llama.cpp the byte-identical ChatML from `render_qwen3_prompt()` with
 thinking switched off), and every raw output goes through the same `parse_output_with_status()`.

@@ -18,7 +18,9 @@ from typing import TypedDict
 # Whisper output without umlauts ("brustschmerzen", "atemnot", "kriegt keine luft") also matches.
 RED_FLAGS: list[tuple[str, str]] = [
     ("Brustschmerzen", r"brust\s*(schmerz|druck|enge|stechen)|druck auf (der|die) brust|schmerz(en)? in der brust|engegefuehl in der brust"),
-    ("Atemnot", r"atemnot|luftnot|keine luft|kaum luft|schlecht luft|ringt nach luft|erstick"),
+    ("Atemnot", r"atemnot|luftnot|keine luft|kaum (noch )?luft|schlecht luft|ringt nach luft|erstick"
+                # Too breathless to finish a sentence (demo voicemail 07: "kann nicht mal mehr ganze Sätze sprechen").
+                r"|nicht (mal |einmal )?(mehr )?(in )?ganzen? saetzen? (mehr )?(sprechen|reden)"),
     # FAST signs: Face (drooping mouth/face), Arm (cannot lift/hold, one-sided numbness), Speech.
     ("Schlaganfall-Zeichen", r"schlaganfall|haengende?[rs]? (mundwinkel|gesicht|augenlid)|(mundwinkel|gesicht)\w* (haengt|haengen|herab|schief)"
                              r"|(arm|hand|bein)\b.{0,50}\bnicht (mehr )?(heben|bewegen|halten|spueren)"
@@ -42,12 +44,19 @@ RED_FLAGS: list[tuple[str, str]] = [
     # systolic value of 220+ is matched; "Blutdruck etwas hoch" is not an emergency.
     ("Bluthochdruck-Krise", r"hypertensive[rn]? (krise|notfall)|bluthochdruck(krise|notfall)"
                             r"|blutdruck\b.{0,25}\b(2[2-9]\d|3\d\d)\s*(/|zu\b)"),
-    ("Bewusstlosigkeit", r"bewusstlos|ohnmaechtig|nicht (mehr )?ansprechbar|zusammengebrochen|kollabiert|krampfanfall"),
+    ("Bewusstlosigkeit", r"bewusstlos|ohnmaechtig|nicht (mehr )?ansprechbar|zusammengebrochen|kollabiert|krampfanfall"
+                         # Barely rousable (demo voicemail 08: "ich krieg sie kaum noch wach").
+                         r"|(krieg\w*|bekomm\w*) (sie|ihn|es) (kaum|nicht) (noch |mehr )?wach|kaum (noch )?wach (zu )?(kriegen|bekommen)"),
     ("Starke Blutung", r"(starke|heftige|massive) blutung|blutet (stark|sehr|heftig)|blut erbrochen|bluterbrechen"),
     ("Allergische Reaktion", r"anaphyla(?!\w*-?(notfall)?(set|kit|schulung|training))|allergischer schock|zunge schwillt|hals schwillt zu|quaddeln und (atemnot|luftnot)"),
     ("Suizidgedanken", r"suizid|umbringen|nicht mehr leben|mir etwas antun|mir was antun|selbstmord"),
     ("Kind mit hohem Fieber", r"(kind|baby|saeugling|tochter|sohn).{0,80}(4[01][,.]?\d? ?grad|fieber.{0,30}(apathisch|teilnahmslos|schlapp|nicht (mehr )?wach))"),
-    ("Blaue/graue Haut", r"(grau|blau|fahl) (im gesicht|angelaufen|anlaufen)|blaue lippen|lippen (sind|werden) blau"),
+    # Severe hypoglycaemia: a diabetic who is confused, sweaty or hard to wake (demo voicemail 08).
+    ("Unterzuckerung", r"(diabeti\w*|insulin|unterzucker\w*).{0,120}(wirr\w*|verwirrt|kaum (noch )?wach|nicht (mehr )?wach|krampf\w*)"
+                       r"|(wirr\w*|verwirrt|kaum (noch )?wach).{0,120}(diabeti\w*|unterzucker\w*)"),
+    # "die Lippen sind so bläulich" (demo voicemail 07) folds to "blaeulich".
+    ("Blaue/graue Haut", r"(grau|blau|fahl) (im gesicht|angelaufen|anlaufen)|(blaue|blaeuliche) lippen"
+                         r"|lippen (sind|werden|wirken) (\w+ ){0,2}(blau|blaeulich)"),
 ]
 # English red flags for callers who do not speak German (voicemails are transcribed in the caller's
 # language and translated; these catch the original words even if the translation is weak).
