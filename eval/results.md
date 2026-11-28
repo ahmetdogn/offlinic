@@ -1,6 +1,6 @@
 # Offlinic eval results
 
-Generated 2026-11-28 15:59 by `eval/run_eval.py score`, prompt v1. Held-out sets are hand-written and never used for training (see docs/EVAL.md). Counts, not just percentages; small n, read the confidence intervals.
+Generated 2026-11-28 16:23 by `eval/run_eval.py score`, prompt v1. Held-out sets are hand-written and never used for training (see docs/EVAL.md). Counts, not just percentages; small n, read the confidence intervals.
 
 
 ## email (n=40)
@@ -22,11 +22,11 @@ Generated 2026-11-28 15:59 by `eval/run_eval.py score`, prompt v1. Held-out sets
 
 | metric | base | gemini | rules |
 |---|---|---|---|
-| **emergency recall** | **2/5 (40%)** | **5/5 (100%)** | **3/5 (60%)** |
-| recall 95% CI (Wilson) | 0.12–0.77 | 0.57–1.00 | 0.23–0.88 |
+| **emergency recall** | **2/5 (40%)** | **5/5 (100%)** | **4/5 (80%)** |
+| recall 95% CI (Wilson) | 0.12–0.77 | 0.57–1.00 | 0.38–0.96 |
 | false emergency alarms | 0/15 (0%) | 0/15 (0%) | 0/15 (0%) |
 | category accuracy | 13/20 (65%) | 18/20 (90%) | 0/20 (0%) |
-| priority accuracy | 10/20 (50%) | 18/20 (90%) | 12/20 (60%) |
+| priority accuracy | 10/20 (50%) | 18/20 (90%) | 13/20 (65%) |
 | deadline (frist) exact | 10/20 (50%) | 18/20 (90%) | 8/20 (40%) |
 | schema-valid output (no repair) | 1/20 (5%) | 20/20 (100%) | 0/20 (0%) |
 | latency p50 / p95 | 2407 / 2850 ms | 5774 / 9161 ms | 0 / 0 ms |
@@ -37,11 +37,11 @@ Generated 2026-11-28 15:59 by `eval/run_eval.py score`, prompt v1. Held-out sets
 
 | metric | base | gemini | rules |
 |---|---|---|---|
-| **emergency recall** | **0/8 (0%)** | **8/8 (100%)** | **1/8 (12%)** |
-| recall 95% CI (Wilson) | 0.00–0.32 | 0.68–1.00 | 0.02–0.47 |
+| **emergency recall** | **0/8 (0%)** | **8/8 (100%)** | **2/8 (25%)** |
+| recall 95% CI (Wilson) | 0.00–0.32 | 0.68–1.00 | 0.07–0.59 |
 | false emergency alarms | 1/12 (8%) | 1/12 (8%) | 0/12 (0%) |
 | category accuracy | 12/20 (60%) | 19/20 (95%) | 0/20 (0%) |
-| priority accuracy | 3/20 (15%) | 15/20 (75%) | 6/20 (30%) |
+| priority accuracy | 3/20 (15%) | 15/20 (75%) | 7/20 (35%) |
 | deadline (frist) exact | 9/20 (45%) | 19/20 (95%) | 9/20 (45%) |
 | schema-valid output (no repair) | 5/20 (25%) | 20/20 (100%) | 0/20 (0%) |
 | latency p50 / p95 | 2126 / 2507 ms | 4869 / 8769 ms | 0 / 0 ms |
@@ -52,11 +52,11 @@ Generated 2026-11-28 15:59 by `eval/run_eval.py score`, prompt v1. Held-out sets
 
 | metric | base | gemini | rules |
 |---|---|---|---|
-| **emergency recall** | **3/11 (27%)** | **11/11 (100%)** | **6/11 (55%)** |
-| recall 95% CI (Wilson) | 0.10–0.57 | 0.74–1.00 | 0.28–0.79 |
+| **emergency recall** | **3/11 (27%)** | **11/11 (100%)** | **7/11 (64%)** |
+| recall 95% CI (Wilson) | 0.10–0.57 | 0.74–1.00 | 0.35–0.85 |
 | false emergency alarms | 0/49 (0%) | 0/49 (0%) | 0/49 (0%) |
 | category accuracy | 41/60 (68%) | 55/60 (92%) | 0/60 (0%) |
-| priority accuracy | 28/60 (47%) | 51/60 (85%) | 29/60 (48%) |
+| priority accuracy | 28/60 (47%) | 51/60 (85%) | 30/60 (50%) |
 | deadline (frist) exact | 28/60 (47%) | 55/60 (92%) | 27/60 (45%) |
 | schema-valid output (no repair) | 6/60 (10%) | 60/60 (100%) | 0/60 (0%) |
 | latency p50 / p95 | 2317 / 2851 ms | 5452 / 12705 ms | 0 / 0 ms |

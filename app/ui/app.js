@@ -263,7 +263,7 @@ function renderHeute() {
   // At most 3 banners so the list stays visible; the rows themselves are red too.
   const more = notf.length - 3;
   $("banners").replaceChildren(...notf.slice(0, 3).map(banner),
-    more > 0 ? h("p", {class: "more-notfall", text: `+ ${more} weitere Notfälle in der Liste unten`}) : null);
+    more > 0 ? h("p", {class: "more-notfall", text: more === 1 ? "+ 1 weiterer Notfall in der Liste unten" : `+ ${more} weitere Notfälle in der Liste unten`}) : null);
   $("hint112").hidden = notf.length === 0;
   $("queue-info").textContent = d.warteschlange ? `⏳ ${d.warteschlange} Nachricht(en) werden gerade transkribiert/sortiert …` : "";
   S.listIds = msgs.map((m) => m.id);
@@ -387,7 +387,8 @@ function renderFacts() {
   $("d-notfall").hidden = final !== "notfall";
   $("d-summary").textContent = r.zusammenfassung || (S.results[S.shown] ? "(keine Zusammenfassung)" : "Wird berechnet …");
   document.querySelectorAll(".model-switch .ofl-seg button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.model === S.shown)));
-  const label = S.shown === "tuned" ? "feinabgestimmt mit distil labs" : "Qwen3 ohne Feinabstimmung";
+  const tunedIsBase = Boolean(S.status && S.status.modelle && S.status.modelle.tuned && S.status.modelle.tuned.ist_basismodell);
+  const label = S.shown === "tuned" ? (tunedIsBase ? "noch Basisgewichte (Feinabstimmung nicht installiert)" : "feinabgestimmt mit distil labs") : "Qwen3 ohne Feinabstimmung";
   $("d-model-info").textContent = r.latenz_ms ? `${label} · ${ms(r.latenz_ms)}` : label;
   if (m && S.shown === "base" && !S.results.base) $("d-model-info").textContent = "Basismodell rechnet …";
 }

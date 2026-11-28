@@ -85,6 +85,13 @@ The adversarial set covers:
 | `gemini` | Gemini (model name in `results.json`) | cloud, eval only |
 | `rules` | `app/safety.py` alone (no model): the "why not regex?" baseline for priority | local |
 
+**Safety-net version.** The `rules` and `tuned+safety` rows use `app/safety.py` at commit
+`58b518c` (2026-11-28). Two rule changes before that commit, `e771af7` (ignore past, resolved
+symptoms when the caller denies urgency) and `58b518c` (FAST stroke signs in everyday wording),
+were driven by the **demo** messages, not by these eval cases. The `rules` row was rerun after
+them: held-out emergency recall went from 6/11 to 7/11 and adversarial from 1/8 to 2/8, still
+with 0 false alarms. A later change to `app/safety.py` requires rerunning both rows.
+
 **Fairness.** Every setup gets the identical system prompt and user turn
 (`build_messages()`; for llama.cpp the byte-identical ChatML from `render_qwen3_prompt()` with
 thinking switched off), and every raw output goes through the same `parse_output_with_status()`.
