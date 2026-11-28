@@ -79,7 +79,14 @@ if [[ "$LOCK" == 1 ]]; then
   pip freeze --exclude-editable | grep -v '^-e ' > requirements.lock
 else
   say "Installing pinned dependencies from requirements.lock"
-  pip install -r requirements.lock
+  # When the committed lock carries --hash= entries, pip must verify every downloaded artifact
+  # against them (--require-hashes); a mismatch or an unhashed package aborts the installation.
+  if grep -q -- '--hash=' requirements.lock; then
+    pip install --require-hashes -r requirements.lock
+  else
+    echo "WARNING: requirements.lock has no --hash= entries; downloaded artifacts are not verified." >&2
+    pip install -r requirements.lock
+  fi
 fi
 
 python - <<'PY'
