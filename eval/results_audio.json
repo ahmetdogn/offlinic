@@ -1,6 +1,6 @@
 {
   "prompt_version": "v1",
-  "generated": "2026-11-28 16:23",
+  "generated": "2026-11-28 17:35",
   "n": 20,
   "whisper": {
     "model": "ggml-small.bin",
@@ -30,6 +30,46 @@
       "latency_ms_p95": 2614.3,
       "in_tokens": 18769,
       "out_tokens": 1406
+    },
+    "tuned": {
+      "n": 20,
+      "kategorie_correct": 20,
+      "prioritaet_correct": 18,
+      "frist_correct": 16,
+      "notfall_n": 5,
+      "notfall_recalled": 5,
+      "notfall_recall_ci95": [
+        0.566,
+        1.0
+      ],
+      "false_alarms": 0,
+      "non_notfall_n": 15,
+      "json_valid": 20,
+      "fallback": 0,
+      "latency_ms_p50": 2220.0,
+      "latency_ms_p95": 2526.9,
+      "in_tokens": 18769,
+      "out_tokens": 1451
+    },
+    "tuned+safety": {
+      "n": 20,
+      "kategorie_correct": 20,
+      "prioritaet_correct": 18,
+      "frist_correct": 16,
+      "notfall_n": 5,
+      "notfall_recalled": 5,
+      "notfall_recall_ci95": [
+        0.566,
+        1.0
+      ],
+      "false_alarms": 0,
+      "non_notfall_n": 15,
+      "json_valid": 20,
+      "fallback": 0,
+      "latency_ms_p50": 2220.0,
+      "latency_ms_p95": 2526.9,
+      "in_tokens": 18769,
+      "out_tokens": 1451
     },
     "gemini": {
       "n": 20,
