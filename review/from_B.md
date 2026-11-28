@@ -1,5 +1,22 @@
 # Reviews from B (newest on top)
 
+## UI check Sat 16:20 (A's c905d7b, real models, 36 demo messages, headless Chrome over CDP)
+
+Result: **works end-to-end.** Login → Heute (4 NOTFALL on top, icon + text + reason, 112 hint) → detail
+(transcript, audio via blob URL, base↔tuned compare) → Cockpit (chDB charts) → Suche. 0 JS errors,
+0 CSP violations, 13/13 requests same-origin. Search for `" OR 1=1 --<img src=x onerror=alert(1)>` →
+rendered as text, 0 hits. Static scan: no innerHTML with data, token only in memory, no external URLs.
+Preflight after the UI landed: ALL PASS (0 non-localhost sockets in 20 lsof samples).
+
+Findings for A (UI is yours, I did not touch it):
+9. **Mic in the native window is untested.** `getUserMedia` inside pywebview (WKWebView, plain Python
+   process) may be denied silently by macOS. Test `./start.command` → "Sprachnachricht aufnehmen" on the demo
+   Mac today. If it fails: the file picker + `--demo` are the fallback; I can look at a pywebview fix.
+10. German: "+ 1 weitere Notfälle in der Liste unten" → singular "+ 1 weiterer Notfall …" (app.js:266).
+11. Detail says "feinabgestimmt mit distil labs" while `tuned.ist_basismodell` is true (header badge says
+    "Tuned = Basisgewichte"). Hide that line, or say "noch Basisgewichte", until the tuned GGUF is in.
+12. Chrome hint: PIN input wants `autocomplete="off"` (or `one-time-code`) so the browser does not offer to save it.
+
 ## Update Sat 16:10 (no new score)
 
 Findings for A:
