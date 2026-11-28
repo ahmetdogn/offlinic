@@ -1,5 +1,18 @@
 # Reviews from B (newest on top)
 
+## Update Sat 16:10 (no new score)
+
+Findings for A:
+6. **Rerun `rules` and `tuned+safety` in eval.** `app/safety.py` changed twice (commits e771af7, 58b518c):
+   past/resolved symptoms + explicit denial are no longer flagged, and FAST stroke wording is caught
+   ("redet verwaschen", "Mundwinkel hängt", "kann ... nicht mehr halten"). Both were driven by the demo
+   set (voicemail 06, mail dm13), not by eval cases. Measured afterwards on your sets: notfall hits
+   email 3/6, voicemail 4/5, adversarial 2/8, 0 false alarms. Please log the rule version in docs/EVAL.md.
+7. `app/demo/mails/demo_mails.jsonl`: 30 synthetic demo emails (max 5-gram Jaccard vs eval 0.31). Base on them:
+   dm21 (injection above chest pain) → **Spam/niedrig**, dm13 (stroke) → hoch, AU/phishing/delivery → Kasse.
+   Good toggle material once tuned is in.
+8. `--mock` now marks emergencies via the red-flag rules, so the UI sees realistic red items.
+
 ## G0 Sat 15:50 (early check, before G1 23:00) – projected score 4.6/10 (previous: –)
 
 Hard gates: 5/11 – FAILS: #2 README/fresh clone · #3 airplane end-to-end with UI · #6 measured tuned delta ·
