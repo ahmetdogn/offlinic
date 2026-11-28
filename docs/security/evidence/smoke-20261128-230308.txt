@@ -1,0 +1,19 @@
+PASS  smoke: app starts headless  - 6.9s to ready
+PASS  smoke: GET /api/status
+PASS  smoke: real models loaded (no mock)  - tuned=llama.cpp, base=llama.cpp, chat=llama.cpp, whisper=whisper.cpp
+PASS  smoke: API rejects calls without token
+PASS  smoke: POST /api/login
+PASS  smoke: POST /api/classify?model=base  - Rezept/hoch 824.3 ms repaired
+PASS  smoke: POST /api/classify?model=tuned  - Rezept/mittel 779.7 ms valid
+PASS  smoke: demo voicemail present
+PASS  smoke: POST /api/voicemail
+PASS  smoke: voicemail transcribed + classified  - Ja hallo, hier ist Becker, Monika Becker. Im, mein Mann, der Klaus, der hat seit ungefähr 
+PASS  smoke: GET /api/heute shape
+PASS  smoke: chest-pain voicemail is red at the top  - voicemail notfall grund=KI: möglicher Notfall (Brustschmerzen)
+PASS  smoke: GET /api/suche
+PASS  smoke: search injection harmless
+PASS  smoke: GET /api/nachricht/{id}
+PASS  smoke: POST /api/chat  - 670.3 ms: Das Medikament ist Ramipril 5 mg.
+PASS  smoke: POST /api/nachricht/{id}/erledigt
+PASS  smoke: GET /api/cockpit (chDB)  - latenz=[{'modell': 'base', 'kanal': 'mail', 'p50_ms': 824, 'p95_ms': 824, 'n': 1}, {'modell': 'tuned', 'kanal': 'mail', 'p50_ms': 780, 'p95_ms': 780, 'n': 1}, {'modell': 'tuned', 'kanal': 'voicemail', 'p50_ms': 1222, 'p95_ms': 1222, 'n': 1}]
+PASS  smoke: 18/18 checks
