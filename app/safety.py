@@ -10,6 +10,7 @@ Deliberately simple and transparent: a regex list a doctor can read and extend.
 
 from __future__ import annotations
 
+import html
 import re
 from typing import TypedDict
 
@@ -97,7 +98,47 @@ def _strip_untrusted_context(folded: str) -> str:
     return "\n".join(ln for ln in folded.split("\n") if not ln.lstrip().startswith(">"))
 
 
+# Markup that the sorter's prompt builder removes (tags) or decodes (entities) must not hide a red
+# flag from the backstop. `[^<>]*` cannot cross another "<", so the scan stays linear in the input.
+_TAG = re.compile(r"</?[a-zA-Z][^<>]*>")
+
+
+def _unescape(t: str) -> str:
+    """Decode HTML entities, twice, so that double-encoded forms (&amp;#x73;) are resolved too."""
+    for _ in range(2):
+        u = html.unescape(t)
+        if u == t:
+            break
+        t = u
+    return t
+
+
+def _views(text: str) -> list[str]:
+    """The raw text plus its HTML-normalised variants (tags removed or replaced by a space, with
+    and without entity decoding). Tags are dropped without a separator as well, because inline
+    markup can sit in the middle of a word (\"Brust<b>schmerzen</b>\")."""
+    raw = text or ""
+    bases = [raw]
+    if "<" in raw:
+        bases += [_TAG.sub("", raw), _TAG.sub(" ", raw)]
+    views: list[str] = []
+    for b in bases:
+        for v in (b, _unescape(b) if "&" in b else b):
+            if v not in views:
+                views.append(v)
+    return views
+
+
 def red_flags(text: str) -> list[str]:
+    hits: list[str] = []
+    for view in _views(text):
+        for label in _red_flags_single(view):
+            if label not in hits:
+                hits.append(label)
+    return hits
+
+
+def _red_flags_single(text: str) -> list[str]:
     hits: list[str] = []
     folded = _strip_untrusted_context(_fold(text))
     denies = bool(_DENIAL.search(folded))
