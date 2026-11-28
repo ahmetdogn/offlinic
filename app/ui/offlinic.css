@@ -348,6 +348,13 @@ a { color: var(--primary-text); }
 .ofl-chip--niedrig { background: var(--prio-niedrig-soft); color: var(--prio-niedrig-fg); font-weight: 500; }
 
 /* Category chips */
+.attach-chip { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 var(--space-2);
+  border-radius: var(--radius-sm); border: 1px solid currentColor; color: var(--c-fg, inherit); opacity: .8;
+  font: 500 12px/1 var(--font-sans); white-space: nowrap; }
+.attachments { margin-top: var(--space-2); }
+.attachments ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.attachments li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.attach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ofl-cat { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-sm);
   background: var(--c-soft); color: var(--c-fg); font: 500 12px/1 var(--font-sans); white-space: nowrap; }
 .ofl-cat--termin { --c-fg: var(--cat-termin-fg); --c-soft: var(--cat-termin-soft); }

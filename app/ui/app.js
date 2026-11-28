@@ -18,6 +18,7 @@ const ICONS = {
   alert: [["circle", {cx: 12, cy: 12, r: 9}], ["path", {d: "M12 7.5v5.5"}], ["path", {d: "M12 16.5h.01"}]],
   chat: [["path", {d: "M5 5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L7 21v-3.5H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"}]],
   check: [["path", {d: "M5 12.5l4.5 4.5L19 7.5"}]],
+  clip: [["path", {d: "M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"}]],
   cockpit: [["path", {d: "M4 20h16"}], ["path", {d: "M7 16.5v-5"}], ["path", {d: "M12 16.5V7"}], ["path", {d: "M17 16.5v-3"}]],
   lock: [["rect", {x: 5, y: 10.5, width: 14, height: 10, rx: 2.5}], ["path", {d: "M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"}]],
   mail: [["rect", {x: 3, y: 5, width: 18, height: 14, rx: 2.5}], ["path", {d: "M4 7.5l8 5.5 8-5.5"}]],
@@ -330,7 +331,8 @@ function row(m, snippet) {
   cb.checked = done;
   const meta = h("div", {class: "ofl-row__meta"}, prioChip(p), catChip(m.kategorie),
     m.aktion ? h("span", {class: "ofl-row__action", dir: "auto", text: "→ " + m.aktion}) : null,
-    m.frist ? h("span", {class: "frist" + (isDue(m.frist) ? " frist--due" : ""), text: t("row.deadline", {d: fmtDate(m.frist)})}) : null);
+    m.frist ? h("span", {class: "frist" + (isDue(m.frist) ? " frist--due" : ""), text: t("row.deadline", {d: fmtDate(m.frist)})}) : null,
+    attachChip(m.anhaenge));
   const main = h("div", {class: "ofl-row__main"},
     h("div", {class: "ofl-row__top"}, h("span", {class: "ofl-row__from", dir: "auto", text: m.absender || t("row.unknown")}),
       h("span", {class: "ofl-row__time", text: fmtWhen(m.eingang)})),
@@ -346,6 +348,19 @@ function row(m, snippet) {
       icon(m.kanal === "voicemail" ? "voicemail" : "mail")),
     main,
     h("div", {class: "ofl-row__side"}, h("label", {class: "ofl-check", onclick: (e) => e.stopPropagation()}, cb)));
+}
+function attachChip(list) {
+  const n = (list || []).length; if (!n) return null;
+  const label = t("row.attach", {n});
+  return h("span", {class: "attach-chip", title: label, "aria-label": label}, icon("clip", 14), String(n));
+}
+function fmtBytes(b) { return b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((b || 0) / 1024))} KB`; }
+function renderAttachments() {
+  const list = (S.detail && S.detail.anhaenge) || [];
+  $("d-anhaenge").hidden = list.length === 0;
+  $("d-anhaenge-list").replaceChildren(...list.map((a) => h("li", {},
+    icon("clip", 14), h("span", {class: "attach-name", dir: "auto", text: a.name}),
+    h("span", {class: "muted", text: fmtBytes(a.bytes)}))));
 }
 function snippetEl(s) {
   // "… Rezept für «Ramipril» 5 mg …" -> text nodes + <mark>, never innerHTML.
@@ -408,6 +423,7 @@ function renderDetail() {
   renderFacts();
   $("d-text-label").textContent = m.kanal === "voicemail" ? `${t("detail.text.vm")} · ${t("detail.vm.hint")}` : t("detail.text.mail");
   renderText();
+  renderAttachments();
   $("d-audio-block").hidden = !(m.kanal === "voicemail" && m.audio_url);
   $("d-audio-info").textContent = m.audio_dauer_s ? `${Math.round(m.audio_dauer_s)} s` : "";
   $("d-chat-suggest").replaceChildren(...["chat.s1", "chat.s2", "chat.s3"].map((k) =>
