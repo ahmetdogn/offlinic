@@ -150,7 +150,7 @@ class Ingest:
             result = self.engine.classify(mail, "tuned")
             if text_original:  # safety net also reads the caller's original words (English red flags)
                 from app.safety import apply_backstop
-                net = apply_backstop(text_original, result["final_prioritaet"], result.get("kategorie"))
+                net = apply_backstop(text_original, result["final_prioritaet"])
                 if net["hochgestuft"]:
                     result["final_prioritaet"] = "notfall"
                     result["aktion"] = "Sofort zurückrufen"

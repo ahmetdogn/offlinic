@@ -207,7 +207,7 @@ class Engine:
         latency_ms = round((time.perf_counter() - t0) * 1000, 1)
         triage, parse_status = parse_output_with_status(raw)
         safety = apply_backstop(f"{mail.get('betreff') or ''}\n{mail.get('text') or ''}",
-                                triage["prioritaet"], triage.get("kategorie"))
+                                triage["prioritaet"])
         if safety["final_prioritaet"] == "notfall":
             triage = {**triage, "aktion": EMERGENCY_AKTION}  # emergency invariant: no contradictory action
         return {

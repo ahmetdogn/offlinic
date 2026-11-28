@@ -64,6 +64,40 @@ on every push. It is a development-time tool: nothing from Aikido runs inside th
 | Dangerous use of `assert` (stripped under `python -O`, so the checks silently vanish) | Low | `training/build_dataset.py` | **Fixed:** explicit `ValueError` checks; rebuilt dataset is byte-identical |
 | Potential user input in HTTP request (SSRF): the URL came from the app's stdout | Low | `scripts/smoke.py` | **Fixed:** client builds a fixed `http://127.0.0.1:<int port>` origin and rejects any path that is not `/api/…`; smoke test still 17/17 PASS |
 
+## Aikido code audit (2026-11-28 evening): 25 findings, 24 fixed, 1 deliberately reverted
+
+Aikido's AI code audit then reviewed the application logic and proposed AutoFix pull requests
+(#1–#25). Count by severity: **1 High, 19 Medium, 5 Low** (as rated by Aikido in each PR).
+Every PR was merged after review and re-tested: 53 tests, `scripts/preflight.sh` ALL PASS with
+real models (0 non-localhost sockets), prompt identical for all 167 real messages (so the app still
+matches the evaluated model), parser identical on all 240 stored eval outputs, and a first-run PIN
+enrollment test in a real browser.
+
+| PR | Severity | Finding → fix | Area |
+|---|---|---|---|
+| #25 | High | Shell command injection in the preflight file-size scan → no shell interpolation of file names | `scripts/preflight.sh` |
+| #9, #10 | Medium | Any local process could claim the first-run PIN → one-time enrollment code, delivered only to the app window (URL fragment), checked in constant time under a lock | `app/security.py`, `app/server.py` |
+| #17, #18 | Medium | PIN brute force, also via parallel requests → escalating lockout (30 s doubling, max 1 h), in-flight guesses counted | `app/security.py` |
+| #13, #15 | Medium | Silent fallbacks to a plaintext DB or a key file next to the DB → fail closed; Keychain required (file key only with two explicit test flags) | `app/main.py`, `app/keystore.py` |
+| #14 | Medium | chDB analytics stored in plaintext → live files only in a private temp dir; persisted as a SQLCipher-encrypted snapshot (every 30 s and on quit) | `app/analytics.py` |
+| #12, #16 | Medium | Loose inbox permissions; symlink swap between check and use → mode 700/600, file opened once and re-checked by descriptor | `app/config.py`, `app/ingest.py` |
+| #5, #6, #7, #21 | Medium/Low | Upload and queue exhaustion; voicemails > 5 min silently truncated → admission control, queue cap 200, streamed size limits, over-long audio rejected | `app/server.py`, `app/ingest.py` |
+| #8, #23 | Low/Medium | ReDoS in HTML cleanup; ChatML control tokens inside a message could open a fake system turn → linear-time cleanup, tokens neutralised | `shared/prompt_format.py`, `app/engine.py` |
+| #1, #22, #24 | Medium | Safety net could be bypassed by a generic "kein Notfall", by "kann nicht mehr sprechen", or by HTML tags/entities inside a symptom → symptom-scoped negation, new stroke patterns, HTML-normalised scan | `app/safety.py` |
+| #2, #3 | Medium | Base-model view could hide a safety-net emergency; an emergency could carry a non-callback action → final priority always shown, action forced to "Sofort zurückrufen" | `app/ui/app.js`, engine/store |
+| #11, #19, #20 | Medium | Secret scan printed matches; setup could resolve unpinned packages; no hash checking → redacted output, lockfile required, `--require-hashes` when the lock has hashes | `scripts/` |
+| **#4** | Medium | "Untrusted red-flag text escalates to the emergency queue" → **merged, then reverted** (below) | `app/safety.py` |
+
+**Why #4 was reverted.** The patch stopped the safety net from raising messages the model had
+labelled Spam or Pharma, and stopped scanning quoted (`>`) and forwarded text. Both reopen the
+failures the safety net exists for: a prompt injection that makes the model answer "Spam" silenced
+it (demo mail `dm21`, held-out case `te40`: chest pain stayed "niedrig"), and an emergency forwarded
+by a care home below "Ursprüngliche Nachricht" was not flagged at all. Aikido's concern (spam can
+create a false emergency) is real but bounded: a false alarm costs staff a minute, a missed
+emergency can cost a life. Regression tests now pin this decision:
+`test_injection_that_makes_the_model_say_spam_is_still_raised`,
+`test_forwarded_and_quoted_emergencies_are_scanned` (both fail on the #4 code, pass after the revert).
+
 ## How to verify yourself
 
 ```bash

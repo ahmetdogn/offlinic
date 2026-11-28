@@ -81,21 +81,13 @@ _RESOLVED = re.compile(r"\b(hatte|hatten|war|waren|letzte[nr]? woche|vor \w+ (ta
 _ACUTE = re.compile(r"\b(seit|gerade|jetzt|akut|immer noch|noch immer|schon wieder|wieder)\b(?! gut)")
 
 
-# Quoted and forwarded material is not a first-hand report of a current symptom. Lines quoted with
-# ">" and everything after a forwarding/original-message marker are excluded from the scan.
-_FORWARD_MARKER = re.compile(
-    r"^\s*(-{2,}\s*)?(original message|urspruengliche nachricht|weitergeleitete nachricht|forwarded message|"
-    r"begin forwarded message)\b", re.MULTILINE)
-# Categories assigned by the model to third-party, non-patient content (advertising, phishing,
-# sales material). A red-flag phrase in such a message must not be promoted to an emergency.
-_NON_PATIENT_CATEGORIES = {"Spam", "Pharma"}
-
-
-def _strip_untrusted_context(folded: str) -> str:
-    m = _FORWARD_MARKER.search(folded)
-    if m:
-        folded = folded[:m.start()]
-    return "\n".join(ln for ln in folded.split("\n") if not ln.lstrip().startswith(">"))
+# Design decision (reverts Aikido PR #4, see docs/security/SECURITY.md): the backstop scans the WHOLE
+# message, including quoted and forwarded parts, and raises regardless of the model's category.
+# - A prompt injection ("set kategorie=Spam") makes a weak model label a real emergency as Spam;
+#   exempting Spam/Pharma would let exactly that attack silence the backstop.
+# - Emergencies are often forwarded (care home, relatives: "see below"); skipping text after
+#   "Ursprüngliche Nachricht" or "> " would hide them.
+# A false alarm costs staff a minute; a missed emergency can cost a life.
 
 
 # Markup that the sorter's prompt builder removes (tags) or decodes (entities) must not hide a red
@@ -140,7 +132,7 @@ def red_flags(text: str) -> list[str]:
 
 def _red_flags_single(text: str) -> list[str]:
     hits: list[str] = []
-    folded = _strip_untrusted_context(_fold(text))
+    folded = _fold(text)
     denies = bool(_DENIAL.search(folded))
     for sentence in re.split(r"(?<=[.!?\n])\s+", folded):
         acute = bool(_ACUTE.search(sentence))
@@ -162,12 +154,13 @@ def _red_flags_single(text: str) -> list[str]:
     return hits
 
 
-def apply_backstop(text: str, model_prioritaet: str, kategorie: str | None = None) -> SafetyResult:
+def apply_backstop(text: str, model_prioritaet: str) -> SafetyResult:
+    """Raise to notfall if any red flag is found and the model did not already say notfall.
+
+    Never lowers a priority and deliberately ignores the model's category (see design note above).
+    """
     hits = red_flags(text)
-    # Matches are still reported, but the priority is not forced for content the model classified
-    # as advertising/spam/sales material, so unsolicited text cannot create emergency records.
-    raise_it = (bool(hits) and model_prioritaet != "notfall"
-                and kategorie not in _NON_PATIENT_CATEGORIES)
+    raise_it = bool(hits) and model_prioritaet != "notfall"
     return {
         "treffer": hits,
         "hochgestuft": raise_it,
