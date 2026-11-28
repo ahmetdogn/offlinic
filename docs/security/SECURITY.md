@@ -55,9 +55,9 @@ on every push. It is a development-time tool: nothing from Aikido runs inside th
 | | Critical | High | Medium | Low | Screenshot |
 |---|---|---|---|---|---|
 | First scan (2026-11-28, ~16:00) | 0 | 0 | 0 | 2 | `aikido-before.jpg` |
-| After fixes | _pending rescan_ | | | | `aikido-after.jpg` |
+| After fixes (rescan 2026-11-28, commit `e7b3ec0`) | **0** | **0** | **0** | **0** | `aikido-after.jpg` |
 
-3 further findings were auto-ignored by Aikido as not reachable or not exploitable.
+3 further findings were auto-ignored by Aikido as not reachable or not exploitable. The rescan after both fixes reports **0 open issues** ("5 issues solved": the 2 fixed findings plus the 3 auto-ignored ones).
 
 | Finding | Severity | File | Status |
 |---|---|---|---|
