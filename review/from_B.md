@@ -1,5 +1,70 @@
 # Reviews from B (newest on top)
 
+## G1 Sat 21:20 – projected score 7.0/10 (previous: 4.6 at G0, ↑)
+
+Hard gates: **7/11 pass**, 1 partial, 3 open.
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | github.com/ahmetdogn/offlinic, public |
+| 2 | README setup works from a fresh clone | ✅* | 18:25: setup 10 min, preflight ALL PASS. *Re-test needed: Aikido PRs #19/#20 changed setup.sh (no pip self-upgrade, lockfile required) |
+| 3 | Airplane mode end-to-end with UI on the demo Mac | ❌ open | not yet run with Wi-Fi off (UI tested in headless Chrome only) |
+| 4 | Zero outbound connections, proven | ✅ | lsof: 0 non-localhost sockets in 26 samples during classify+transcribe+chat (Wi-Fi on); `--save` run in airplane mode pending |
+| 5 | No secrets in repo or history | ✅ | regex scan over 119 commits (gitleaks not installed); .env never committed |
+| 6 | Measured tuned-vs-base improvement, held-out, reproducible | ✅ | eval/results.md: emergency recall 3/11 → 10/11 (CI 0.10–0.57 → 0.62–0.98), 0/49 false alarms, valid JSON 6/60 → 60/60; rescore reproduces |
+| 7 | ≥ 4 partner technologies documented | ✅ | distil labs (model), ClickHouse/chDB (cockpit, encrypted), Aikido (25 audit findings), Gemini (eval), Gradium (audio eval, eval/results_audio.md) |
+| 8 | All APIs/frameworks documented | ◐ | docs/API.md, docs/TECH_STACK.md; runtime rows for SQLCipher/Keychain, ffmpeg, language detection, Offlinic.app still missing (A) |
+| 9 | 2-minute video | ❌ open | Sunday 12:00 (script ready: docs/VIDEO_SCRIPT.md) |
+| 10 | No real patient data; README says synthetic | ✅ | all data synthetic; MultiMed (real YouTube patients) deliberately not used |
+| 11 | Submission done, links checked logged out | ❌ open | Sunday 13:30 |
+
+Automated checks (commit 204c230, M2 Pro, real models):
+```
+preflight.sh            ALL PASS  (55 tests · 18/18 smoke · models sha256 OK · 0 non-localhost sockets · check_eval PASS)
+                        WARN sorter-tuned.gguf missing ('tuned' runs on base weights)
+app tester (local)      108 pass · 2 fail · 4 warn   (code/app_tester_code, report-20261128-211536)
+  FAIL ui: chat requests carry no sprache (A: app.js one line)
+  FAIL voicemail 07 (held-out tv03, anaphylaxis) not red with BASE weights → needs tuned GGUF (A's eval: 5/5)
+  WARN tuned not installed · dm10 phishing → Kasse · dm05 K+ 6.4 → mittel · no "machine translation" label
+```
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 distil track TECH | 7 | held-out 3/11 → 10/11, 60/60 JSON, adversarial 0/8 → 8/8, audio 3/5 → 5/5, CIs, rules + Gemini baselines | tuned GGUF not in the app: live toggle shows no difference |
+| 2 Usefulness | 7 | full inbox: mail + voicemail + language detection, safety net with reason, chat, translate, cockpit | no time-saved estimate; PVS only via folders |
+| 3 Creativity | 7 | voicemail channel, injection demo, offline proof, foreign callers translated, Offlinic.app | novelty not yet shown in a video |
+| 4 Sponsors | 8 | Aikido: 25 audit findings, 24 fixed + 1 reverted with justification, before/after shots; chDB: encrypted, real quantile queries, run tables | Aikido after-screenshot of the audit round |
+| 5 Doctor | 7 | raise-only safety net, 112 hint, "assists, never decides", te04 miss still "hoch" | te04 failure analysis in EVAL.md (A) |
+| 6 MFA | 6 | reasons on red items, keyboard keys, done in 1 click | chat answers ignore UI language (A), no MT label |
+| 7 Patient | 8 | chest-pain voicemail red in ~3–4 s; English chest-pain call → en, EMERGENCY in 5.4 s | – |
+| 8 Compliance | 8 | SQLCipher + Keychain, encrypted chDB, audit log, no telemetry, MDR wording | retention/deletion policy |
+| 9 Red team | 8 | 25 Aikido fixes, 25 security tests, tester: auth/rebinding/origin/XSS/upload all pass | gitleaks not installed |
+| 10 Offline auditor | 8 | env lock-down, static scan, lsof evidence, app process only 127.0.0.1 | airplane-mode `--save` evidence |
+| 11 ML skeptic | 7 | hand-written held-out, leakage check, same prompt/parser, counts + CIs | small n; demo voicemails 07–10 are held-out cases |
+| 12 Fresh clone | 7 | measured 10 min, sha256-pinned models | re-test after Aikido setup.sh changes; 8 GB untested |
+| 13 Code quality | 7 | 55 tests, typed modules, small commits with why | Aikido patches: duplicate import, repeated literals |
+| 14 UX | 7 | calm UI, NOTFALL icon + text, EN/DE UI | MT label, language badge for foreign voicemails |
+| 15 Performance | 8 | bench: 1.3 s/email (base Q8), Whisper RTF 0.11, start ~6 s, 6.0 GB RSS | tuned Q4 not measured on the demo Mac |
+| 16 Vibes | 6 | strong story (Wi-Fi off → panicked call → red in seconds) | not rehearsed; no video |
+| 17 Finale | 5 | roadmap, who pays | no sourced market numbers, no pricing |
+
+Projected = 0.4 × 7 + 0.3 × 7 + 0.3 × 7 = **7.0** (vibes: 6, side challenges: Aikido + ClickHouse strong).
+
+Key numbers (eval/results.md, n = 60 held-out, 11 emergencies): emergency recall base **3/11** · tuned **10/11** · Gemini 11/11 ·
+rules 7/11 · false alarms 0/49 all · category 68 % → 90 % · valid JSON 6/60 → 60/60 · latency p50 2.3 s local vs 5.5 s cloud.
+
+### TOP 5 FIXES (points per minute)
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| Upload tuned + base Q4_K_M GGUF (URLs + sha256) → `scripts/install_models.sh`, bench, smoke | 1, 15, 16 | 15 + 20 | A → B |
+| `sprache: I.get()` in the chat call + "machine translation" label | 6, 14 | 10 | A |
+| Airplane-mode run with the UI + `offline_check.sh --save` (jury evidence) | 3, 10 | 15 | B + you |
+| Fresh-clone re-test after the Aikido setup.sh changes | 12 | 15 | B |
+| EVAL.md: te04 failure analysis + rerun `rules`/`tuned+safety` (safety net changed) | 1, 11 | 20 | A |
+
+Deadline proposal: GGUF by **Sun 09:00 (G2)**; otherwise the video shows the improvement via the eval table and the
+toggle only for the safety net (fallback ready in docs/VIDEO_SCRIPT.md).
+
+
 ## Update Sat ~19:05
 
 Findings for A:
