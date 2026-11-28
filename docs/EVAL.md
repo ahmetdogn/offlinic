@@ -161,4 +161,4 @@ keep their original label.
 | te07 | prioritaet | niedrig → mittel | "mittel: … repeat prescriptions" |
 | te17 | prioritaet | niedrig → mittel | "mittel: … routine results" |
 | te21 | prioritaet | niedrig → mittel | "mittel: … referrals" (request to start therapy) |
-| tv09 | prioritaet | mittel → hoch | "hoch: … a deadline today or tomorrow" (pick-up tomorrow) |
+| tv09 | prioritaet | mittel → hoch | "hoch: … a deadline today or tomorrow" (pick-up tomorrow) |- **Schema-valid output**: raw output that parses as JSON and matches the schema with no repair (valid labels, ISO date or null). The untuned base often writes parseable JSON with `"frist": "morgen"`, which counts as invalid.
