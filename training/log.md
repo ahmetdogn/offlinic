@@ -16,7 +16,7 @@ Phase: 3 (test set) · Backend: CLI (distil 0.43.0) · Budget: $200 credits · E
 | a0233abf-e0c9-4a1c-8a05-83c4a16c7f6c | – | upload offlinic-v1 (57 hand-written seeds: 32 email, 25 voicemail) | 57 / 0 |
 | 26f155df-fab6-406f-95cc-3525fa3e5cf2 | a0233abf | generate-synthetic-data-test, target 128 | 57 / 142 |
 | 4c6043d4-715a-4ad4-9ef1-1565e3df6712 | 26f155df | test gap top-up, target 32 (config_test_gap.yaml: insurer/KV/pharma/spam/injection only, email 2:1) | 57 / 198 (**frozen test set**) |
-| 85950bde-d110-481a-b58f-e5547578a8fe | 4c6043d4 | generate-synthetic-data-train 1500, config offlinic-v1/config.yaml (original mix) | 57+~1500 / 198 |
+| 85950bde-d110-481a-b58f-e5547578a8fe | 4c6043d4 | generate-synthetic-data-train 1500, config offlinic-v1/config.yaml (original mix) | 1592 / 198 |
 
 ## Ledger
 | Time | Job | Id | Price | Result |
@@ -35,7 +35,9 @@ d9d1f6ca: judge 0.923 · 2dfb1c68: judge 0.918 → mean 0.920, noise ±0.005. No
 |---|---|---|---|---|
 | 11-28 16:20 | teacher eval final run 1 (198 rows) | 795a0953-0912-47cf-935e-8b3107737afb | $2.62 | judge 0.927 |
 | 11-28 16:20 | teacher eval final run 2 (198 rows) | 5fa4cb7e-7dae-4d00-b13b-96da46ac7b43 | $2.62 | judge 0.934 |
-| 11-28 16:20 | train generation 1500 | 85950bde | $28.46 (dry run) | running |
+| 11-28 16:20 | train generation 1500 | 85950bde | $28.46 (dry run) | JOB_SUCCESS, 1592 rows (validator ~90%). Mix: Termin 862, Rezept 200, Befund 112, Kasse 95, Überweisung 89, KV 69, Pharma 67, Spam 62, Praxisorga 36; notfall 480 / hoch 334 / mittel 542 / niedrig 236; mail 946 / voicemail 646. check_eval: no near-duplicates vs eval/ (80 cases). |
+| 11-28 16:45 | train Qwen3-1.7B (iter 1) | 16448a80-e33a-4728-9ff3-f26065921c9f | $1.17 | running (config_student_1.7b.yaml) |
+| 11-28 16:45 | train Qwen3-0.6B (iter 1) | f102cbb2-70fe-4fd5-a71e-413599c9db9c | $0.47 | running (config_student_0.6b.yaml) |
 
 ## Demo facts (fill as we go)
 - Teacher (zai.glm-5.3-low-thinking) vs student: teacher 0.920 ±0.005 (round 1, 142 rows); **final target = 0.931 (0.927 / 0.934, noise ±0.004) on the frozen 198-row test set.** Student: pending.

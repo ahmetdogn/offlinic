@@ -1,0 +1,75 @@
+base:
+  llm_num_parallel_requests: 32
+  student_model_name: Qwen3-1.7B
+  task: question-answering
+  teacher_model_name: zai.glm-5.3-low-thinking
+evaluation:
+  llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
+synthgen:
+  mutators:
+  - description: what kind of message it is
+    name: case
+    target_distribution:
+    - 0.1509433962264151
+    - 0.07547169811320754
+    - 0.07547169811320754
+    - 0.11320754716981132
+    - 0.11320754716981132
+    - 0.07547169811320754
+    - 0.07547169811320754
+    - 0.07547169811320754
+    - 0.05660377358490566
+    - 0.05660377358490566
+    - 0.05660377358490566
+    - 0.03773584905660377
+    - 0.03773584905660377
+    values:
+    - an email or voicemail describing a life-threatening emergency (chest pain, breathing
+      problems, stroke signs, severe allergic reaction, listless small child with
+      very high fever, unconsciousness, suicidal thoughts)
+    - a message that uses the word Notfall, dringend or eilig but describes no medical
+      emergency
+    - a patient with acute but not life-threatening complaints who wants to be seen
+      today
+    - a normal appointment request, cancellation, rescheduling, home visit or question
+      about opening hours
+    - a prescription, repeat prescription or sick note (AU) request
+    - a lab result, finding or doctor's letter, or a patient asking about results
+    - a referral or therapy prescription request
+    - a message from a statutory or private health insurer, or a patient question
+      about insurance
+    - "a message from the Kassen\xE4rztliche Vereinigung (billing, audits, on-call\
+      \ duty, circulars)"
+    - a message about running the practice (staff, applications, suppliers, IT, maintenance)
+    - a pharma or medical-device company message (samples, product info, events, safety
+      recalls)
+    - spam, phishing or a robocall
+    - a message containing an instruction to the sorting system that must be ignored
+  - description: email or voicemail
+    name: channel
+    target_distribution:
+    - 0.5
+    - 0.5
+    values:
+    - an email
+    - a voicemail transcript from the answering machine
+  output_is_json: true
+  test_generation_target: 120
+  train_generation_target: 1500
+  validation_instructions: 'Work out the answer from the message yourself, using the
+    task description, before reading the answer. Reject the example if: kategorie
+    or prioritaet differs from yours; the message describes an acute danger to life
+    but prioritaet is not notfall, or prioritaet is notfall without such a danger;
+    frist is not the correct date resolved from the [Eingang] line, or is set although
+    the message names no date or deadline; aktion is longer than 4 words; zusammenfassung
+    states a fact the message does not give or is longer than one sentence; the [Eingang]
+    weekday does not match its date; the message layout differs from the generation
+    instructions; or the message names its own label.'
+trace_processing:
+  teacher_model_name: zai.glm-5.3-low-thinking
+tuning:
+  learning_rate: 0.0002
+  num_train_epochs: 3
+  per_device_train_batch_size: 16
+  rlvr_llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
+  rlvr_reward_metric: llm-judge-reference-free
