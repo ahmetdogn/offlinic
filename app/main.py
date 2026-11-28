@@ -46,6 +46,8 @@ class App:
 
         key, self.key_store = db_key(config.DATA_DIR)
         self.store = Store(config.DATA_DIR / "offlinic.db", key=key)
+        if not self.store.encrypted:
+            raise RuntimeError("Refusing to start: the patient database is not encrypted at rest (SQLCipher missing).")
         logging.info("SQLite encrypted at rest (SQLCipher): %s, key in %s", self.store.encrypted, self.key_store)
         try:
             self.analytics = Analytics(config.DATA_DIR / "chdb")
