@@ -22,7 +22,12 @@ RED_FLAGS: list[tuple[str, str]] = [
     ("Schlaganfall-Zeichen", r"schlaganfall|haengende?[rs]? (mundwinkel|gesicht|augenlid)|(mundwinkel|gesicht)\w* (haengt|haengen|herab|schief)"
                              r"|(arm|hand|bein)\b.{0,50}\bnicht (mehr )?(heben|bewegen|halten|spueren)"
                              r"|(halbseitig|einseitig)\w* (gelaehmt|taub|schwach)|laehmung|sprachstoerung"
-                             r"|(spricht|redet|sprache|sprechen)\b.{0,45}(verwaschen|undeutlich|lallend)|findet (die|keine) worte"),
+                             r"|(spricht|redet|sprache|sprechen)\b.{0,45}(verwaschen|undeutlich|lallend)|findet (die|keine) worte"
+                             # Acute inability to speak ("kann nicht mehr sprechen"). The form without "mehr"
+                             # is not matched after "ich" (usually a caller who cannot talk right now).
+                             r"|\b(kann|koennen|konnte)\s+(\w+\s+){0,2}nicht\s+mehr\s+(sprechen|reden)\b"
+                             r"|(?<!\bich )\b(kann|koennen|konnte)\s+(ploetzlich\s+|auf einmal\s+)?nicht\s+(sprechen|reden)\b"
+                             r"|\b(bringt|bekommt|kriegt)\s+kein(en)?\s+(wort|ton)\s+(mehr\s+)?(heraus|raus)\b"),
     ("Bewusstlosigkeit", r"bewusstlos|ohnmaechtig|nicht (mehr )?ansprechbar|zusammengebrochen|kollabiert|krampfanfall"),
     ("Starke Blutung", r"(starke|heftige|massive) blutung|blutet (stark|sehr|heftig)|blut erbrochen|bluterbrechen"),
     ("Allergische Reaktion", r"anaphyla(?!\w*-?(notfall)?(set|kit|schulung|training))|allergischer schock|zunge schwillt|hals schwillt zu|quaddeln und (atemnot|luftnot)"),
@@ -78,18 +83,18 @@ _ACUTE = re.compile(r"\b(seit|gerade|jetzt|akut|immer noch|noch immer|schon wied
 # Quoted and forwarded material is not a first-hand report of a current symptom. Lines quoted with
 # ">" and everything after a forwarding/original-message marker are excluded from the scan.
 _FORWARD_MARKER = re.compile(
-    r\"^\s*(-{2,}\s*)?(original message|urspruengliche nachricht|weitergeleitete nachricht|forwarded message|\"
-    r\"begin forwarded message)\b\", re.MULTILINE)
+    r"^\s*(-{2,}\s*)?(original message|urspruengliche nachricht|weitergeleitete nachricht|forwarded message|"
+    r"begin forwarded message)\b", re.MULTILINE)
 # Categories assigned by the model to third-party, non-patient content (advertising, phishing,
 # sales material). A red-flag phrase in such a message must not be promoted to an emergency.
-_NON_PATIENT_CATEGORIES = {\"Spam\", \"Pharma\"}
+_NON_PATIENT_CATEGORIES = {"Spam", "Pharma"}
 
 
 def _strip_untrusted_context(folded: str) -> str:
     m = _FORWARD_MARKER.search(folded)
     if m:
         folded = folded[:m.start()]
-    return \"\\n\".join(ln for ln in folded.split(\"\\n\") if not ln.lstrip().startswith(\">\"))
+    return "\n".join(ln for ln in folded.split("\n") if not ln.lstrip().startswith(">"))
 
 
 def red_flags(text: str) -> list[str]:

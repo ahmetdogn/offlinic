@@ -155,6 +155,10 @@ def test_safety_net_hard_negatives():
     # regression (Whisper transcript of a test voicemail): long gap between verb and symptom
     assert "Schlaganfall-Zeichen" in red_flags("Sie redet seit einer vierte Stunde ganz verwaschen. Man versteht sie kaum")
     assert red_flags("Ich kann die Hand wegen der Sehnenscheidenentzündung schlecht bewegen.") == []
+    # regression: acute inability to speak
+    assert "Schlaganfall-Zeichen" in red_flags("Er kann nicht mehr sprechen")
+    assert "Schlaganfall-Zeichen" in red_flags("Meine Frau kann plötzlich nicht sprechen.")
+    assert red_flags("Ich kann gerade nicht sprechen, rufen Sie bitte später zurück.") == []
 
 
 def test_files_are_owner_only(offlinic):
