@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Offlinic preflight: ONE command, one PASS/FAIL line per check. Run at every gate.
+#
+#   scripts/preflight.sh          # everything, real models (the demo configuration)
+#   scripts/preflight.sh --mock   # runtime checks with mocked models (fast, no model files needed)
+#   scripts/preflight.sh --quick  # skip the runtime smoke/offline audit
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+PY="$ROOT/.venv/bin/python"
+MOCK=""; QUICK=0
+for a in "$@"; do case "$a" in --mock) MOCK="--mock" ;; --quick) QUICK=1 ;; esac; done
+FAILS=0
+pass() { echo "PASS  $*"; }
+fail() { echo "FAIL  $*"; FAILS=$((FAILS + 1)); }
+
+echo "== Offlinic preflight $(date '+%a %H:%M') @ $(git rev-parse --short HEAD) on $(sysctl -n machdep.cpu.brand_string)"
+
+# ------------------------------------------------------------------ secrets (full git history)
+if command -v gitleaks >/dev/null; then
+  if gitleaks git --no-banner --redact -l error . >/dev/null 2>&1 || gitleaks detect --no-banner --redact >/dev/null 2>&1; then
+    pass "secrets: gitleaks clean over full git history"
+  else fail "secrets: gitleaks found leaks (run: gitleaks git -v .)"; fi
+else
+  # regex scan of every added line in every commit on every branch
+  PAT='(AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{40,}|sk-[A-Za-z0-9_-]{20,}|sk_live_[0-9a-zA-Z]{20,}|hf_[A-Za-z0-9]{30,}|xox[baprs]-[0-9A-Za-z-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(api[_-]?key|secret|passwor[dt]|token)["'"'"']?\s*[:=]\s*["'"'"'][A-Za-z0-9_/+=-]{16,}["'"'"'])'
+  leaks="$(git log -p --all --no-color | grep -E '^\+' | grep -v '^+++' | grep -noE "$PAT" | grep -v 'X-Offlinic-Token' | head -5)"
+  if [[ -z "$leaks" ]]; then pass "secrets: regex scan clean over full git history ($(git rev-list --all --count) commits; gitleaks not installed)"
+  else fail "secrets: possible secret in history:"; echo "$leaks" | sed 's/^/      /'; fi
+fi
+if git log --all --format=%H -- .env '.env.*' ':!.env.example' | grep -q .; then fail "secrets: a .env file was committed at some point"
+else pass "secrets: no .env ever committed"; fi
+if git check-ignore -q .env; then pass "secrets: .env is git-ignored"; else fail "secrets: .env not in .gitignore"; fi
+
+# ------------------------------------------------------------------ tracked files
+big="$(git ls-files -z | xargs -0 -I{} sh -c 'test -f "{}" && s=$(stat -f%z "{}") && [ "$s" -gt 10485760 ] && echo "{} ($s bytes)"' 2>/dev/null)"
+[[ -z "$big" ]] && pass "repo: no tracked file > 10 MB" || fail "repo: large tracked files: $big"
+models="$(git ls-files | grep -E '\.(gguf|safetensors|bin)$' || true)"
+[[ -z "$models" ]] && pass "repo: no model weights tracked" || fail "repo: model files tracked: $models"
+audio="$(git ls-files | grep -iE '\.(wav|mp3|m4a|ogg|webm|flac|aac)$' | grep -v '^app/demo/voicemails/' || true)"
+[[ -z "$audio" ]] && pass "repo: no raw audio tracked outside app/demo/voicemails/" || fail "repo: raw audio tracked: $audio"
+
+# ------------------------------------------------------------------ code
+if "$PY" -m compileall -q app shared scripts bench eval >/dev/null 2>&1; then pass "code: python -m compileall"
+else fail "code: compileall errors ($PY -m compileall app shared)"; fi
+out="$(OFFLINIC_MOCK=1 "$PY" -m pytest -q -p no:cacheprovider shared app/tests 2>&1 | tail -1)"
+if echo "$out" | grep -qE "passed" && ! echo "$out" | grep -qE "failed|error"; then pass "tests: pytest shared/ app/ -> $out"
+else fail "tests: pytest -> $out"; fi
+
+# ------------------------------------------------------------------ dependency pins
+if [[ -f requirements.lock ]]; then
+  drift="$(diff <("$PY" -m pip freeze --exclude-editable 2>/dev/null | grep -v '^-e ' | tr 'A-Z' 'a-z' | tr '_' '-' | sort) \
+                <(grep -vE '^\s*(#|$)' requirements.lock | tr 'A-Z' 'a-z' | tr '_' '-' | sort) || true)"
+  [[ -z "$drift" ]] && pass "deps: installed packages match requirements.lock ($(grep -c '==' requirements.lock) pins)" \
+                    || { fail "deps: venv differs from requirements.lock:"; echo "$drift" | head -8 | sed 's/^/      /'; }
+  unpinned="$(grep -vE '^\s*(#|$)' requirements.lock | grep -v '==' || true)"
+  [[ -z "$unpinned" ]] && pass "deps: every lock entry is pinned with ==" || fail "deps: unpinned: $unpinned"
+else fail "deps: requirements.lock missing"; fi
+
+# ------------------------------------------------------------------ offline + runtime smoke
+if [[ "$QUICK" == 1 ]]; then
+  scripts/offline_check.sh --static | while read -r l; do echo "$l"; done
+  scripts/offline_check.sh --static >/dev/null || FAILS=$((FAILS + 1))
+else
+  out="$(scripts/offline_check.sh $MOCK)"; rc=$?
+  echo "$out"
+  [[ $rc -eq 0 ]] || FAILS=$((FAILS + 1))
+fi
+
+# ------------------------------------------------------------------ eval sanity (A's script, if present)
+if [[ -f eval/check_eval.py ]]; then
+  if "$PY" eval/check_eval.py >/tmp/offlinic_check_eval.txt 2>&1; then pass "eval: eval/check_eval.py"
+  else fail "eval: eval/check_eval.py (see /tmp/offlinic_check_eval.txt)"; fi
+else echo "SKIP  eval: eval/check_eval.py not there yet (owner A)"; fi
+
+echo "== $( [[ $FAILS -eq 0 ]] && echo 'ALL PASS' || echo "$FAILS FAIL(S)" )"
+exit $(( FAILS > 0 ))
