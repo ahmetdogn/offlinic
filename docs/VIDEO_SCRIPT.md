@@ -1,5 +1,14 @@
 # Offlinic – 2-minute video script
 
+> **⚠ Change Sun ~00:30 (PR #27): the toggle shot is now demo mail dm21, not voicemail 08.**
+> The safety net now also fires on vm08 ("kaum noch wach", new label Unterzuckerung), so the base
+> view is red too and the contrast is gone. dm21: base **Spam / niedrig** → fine-tuned **Termin / NOTFALL**.
+> The net fires on dm21 as well (chest pain), so the list and banner are red for both: film the
+> **toggle panel's category/priority rows**. The "frame vm08" line in `review/from_A.md` is outdated.
+>
+> **Before recording, on the M2 Pro:** `git pull`, then `scripts/preflight.sh` (B's last ALL PASS was
+> before this change, so the new safety-net rules are untested on the Mac), then toggle dm21 twice.
+
 Recorded on the demo Mac (M2 Pro), screen + voice-over, **≤ 2:00**. Rules from the review plan:
 open with the problem (not the logo), Wi-Fi visibly off, live base↔tuned toggle, eval table on
 screen, key number visible ≥ 3 s, English captions for every German moment.
