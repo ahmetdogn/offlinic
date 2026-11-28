@@ -69,8 +69,12 @@ fi
 
 # ------------------------------------------------------------------ eval sanity (A's script, if present)
 if [[ -f eval/check_eval.py ]]; then
-  if "$PY" eval/check_eval.py >/tmp/offlinic_check_eval.txt 2>&1; then pass "eval: eval/check_eval.py"
-  else fail "eval: eval/check_eval.py (see /tmp/offlinic_check_eval.txt)"; fi
+  # mktemp creates the log with O_EXCL and mode 0600 under an unpredictable name, so a symlink
+  # pre-planted in a shared temp dir cannot redirect the write (Aikido finding).
+  if EVAL_LOG="$(mktemp "${TMPDIR:-/tmp}/offlinic_check_eval.XXXXXXXX")"; then
+    if "$PY" eval/check_eval.py >"$EVAL_LOG" 2>&1; then pass "eval: eval/check_eval.py"; rm -f -- "$EVAL_LOG"
+    else fail "eval: eval/check_eval.py (see $EVAL_LOG)"; fi
+  else fail "eval: could not create a secure temp file"; fi
 else echo "SKIP  eval: eval/check_eval.py not there yet (owner A)"; fi
 
 echo "== $( [[ $FAILS -eq 0 ]] && echo 'ALL PASS' || echo "$FAILS FAIL(S)" )"
