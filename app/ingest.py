@@ -124,7 +124,7 @@ class Ingest:
                 quelle = p["quelle"]
             else:
                 mail, quelle = job.payload["mail"], job.payload["quelle"]
-                mail.setdefault("eingang", _now())
+                mail["eingang"] = mail.get("eingang") or _now()  # None from the API model too
             result = self.engine.classify(mail, "tuned")
             nid = self.store.insert(mail, result, quelle=quelle, audio_datei=audio_name,
                                     audio_dauer_s=audio_dauer, transkript_ms=transkript_ms)

@@ -122,3 +122,25 @@ def test_demo_replay_fills_inbox(offlinic, client):
     h = client.get("/api/heute").json()
     assert h["zaehler"]["offen"] >= before + n - 1
     assert h["nachrichten"][0]["final_prioritaet"] == "notfall"
+
+
+def test_engine_always_receives_eingang(offlinic, client):
+    """Relative deadlines are resolved against the arrival time, so every path must pass it."""
+    seen = []
+    orig = offlinic.engine.classify
+
+    def spy(mail, model="tuned"):
+        seen.append(mail.get("eingang"))
+        return orig(mail, model)
+
+    offlinic.engine.classify = spy
+    try:
+        given = "2026-11-27T08:30:00"
+        client.post("/api/classify", json={"nachricht": {**REZEPT, "eingang": given}})
+        client.post("/api/classify", json={"nachricht": REZEPT, "speichern": True})
+        job = client.post("/api/mail", json=REZEPT).json()
+        wait_job(client, job["job_id"])
+    finally:
+        offlinic.engine.classify = orig
+    assert seen[0] == given
+    assert len(seen) == 3 and all(isinstance(e, str) and len(e) >= 10 for e in seen), seen

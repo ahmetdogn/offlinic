@@ -180,13 +180,13 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
             mail = {k: m[k] for k in ("kanal", "absender", "betreff", "text", "eingang")}
         elif body.nachricht is not None:
             mail = body.nachricht.model_dump()
+            # The arrival time anchors relative deadlines ("bis Freitag"): set it BEFORE classifying.
+            mail["eingang"] = mail.get("eingang") or dt.datetime.now().replace(microsecond=0).isoformat()
         else:
             raise HTTPException(400, "id oder nachricht angeben")
         result = engine.classify(mail, model)
         out = {"id": body.id, **result}
         if body.speichern and body.id is None and model == "tuned":
-            mail.setdefault("eingang", None)
-            mail["eingang"] = mail["eingang"] or dt.datetime.now().replace(microsecond=0).isoformat()
             out["id"] = store.insert(mail, result, quelle="api")
             if analytics is not None:
                 analytics.log_classified(out["id"], mail["kanal"], result, quelle="api")
