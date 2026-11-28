@@ -1,0 +1,83 @@
+"""Central configuration. Importing this module also locks the process into offline mode.
+
+Every other app module imports `app.config` first, so these environment variables are set before
+any ML library (huggingface_hub, transformers, llama.cpp, whisper.cpp) can read them.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# --------------------------------------------------------------------------- offline lock-down
+_OFFLINE_ENV = {
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_DATASETS_OFFLINE": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1",
+    "DO_NOT_TRACK": "1",
+    "ANONYMIZED_TELEMETRY": "False",
+    "TOKENIZERS_PARALLELISM": "false",
+}
+for _k, _v in _OFFLINE_ENV.items():
+    os.environ[_k] = _v
+
+ROOT = Path(__file__).resolve().parent.parent
+APP_DIR = ROOT / "app"
+UI_DIR = APP_DIR / "ui"
+MODELS_DIR = Path(os.environ.get("OFFLINIC_MODELS_DIR", APP_DIR / "models"))
+DEMO_DIR = APP_DIR / "demo"
+# Runtime data (SQLite, chDB, uploads). Outside git (see .gitignore), mode 700.
+DATA_DIR = Path(os.environ.get("OFFLINIC_DATA_DIR", ROOT / "var"))
+INBOX_DIR = Path(os.environ.get("OFFLINIC_INBOX_DIR", ROOT / "inbox"))
+
+HOST = "127.0.0.1"  # never 0.0.0.0: the API is reachable from this Mac only
+
+# Upload limits for POST /api/voicemail
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_AUDIO_SECONDS = 300
+
+
+@dataclass(frozen=True)
+class ModelPaths:
+    sorter_tuned: Path
+    sorter_base: Path
+    chat: Path
+    whisper: Path
+    chat_hybrid_thinking: bool  # Qwen3 hybrid models need an empty <think> block
+
+
+def model_paths() -> ModelPaths:
+    """Resolve model files. OFFLINIC_CHAT=1.7b selects the small chat model for 8 GB Macs."""
+    chat_choice = os.environ.get("OFFLINIC_CHAT", "auto").lower()
+    chat_4b, chat_17 = MODELS_DIR / "chat-4b.gguf", MODELS_DIR / "chat-1.7b.gguf"
+    if chat_choice == "1.7b" or (chat_choice == "auto" and not chat_4b.exists() and chat_17.exists()):
+        chat, hybrid = chat_17, True
+    else:
+        chat, hybrid = chat_4b, False
+    return ModelPaths(
+        sorter_tuned=Path(os.environ.get("OFFLINIC_TUNED", MODELS_DIR / "sorter-tuned.gguf")),
+        sorter_base=Path(os.environ.get("OFFLINIC_BASE", MODELS_DIR / "sorter-base.gguf")),
+        chat=chat,
+        whisper=MODELS_DIR / "ggml-small.bin",
+        chat_hybrid_thinking=hybrid,
+    )
+
+
+@dataclass
+class Settings:
+    mock: bool = field(default_factory=lambda: os.environ.get("OFFLINIC_MOCK") == "1")
+    n_gpu_layers: int = -1          # Metal: offload all layers
+    sorter_ctx: int = 4096
+    chat_ctx: int = 4096
+    threads: int = max(2, (os.cpu_count() or 4) - 2)
+    seed_history: bool = True       # seed 14 days of synthetic cockpit history on first start
+
+
+def ensure_dirs() -> None:
+    for d in (DATA_DIR, DATA_DIR / "uploads", INBOX_DIR / "mail", INBOX_DIR / "voicemail",
+              INBOX_DIR / "verarbeitet", INBOX_DIR / "abgelehnt"):
+        d.mkdir(parents=True, exist_ok=True)
+    os.chmod(DATA_DIR, 0o700)
+    os.chmod(DATA_DIR / "uploads", 0o700)

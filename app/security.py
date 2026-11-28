@@ -1,0 +1,162 @@
+"""Local security controls.
+
+- PIN login at app start (scrypt hash in var/pin.json, mode 600). Deliberately local: no cloud 2FA.
+- Per-session token returned by /api/login; required as header X-Offlinic-Token on every /api call.
+  A website open in the user's browser cannot read it (no CORS) and cannot set custom headers on a
+  "simple" cross-site request, so CSRF fails.
+- Host header must be 127.0.0.1:<port> or localhost:<port>: defeats DNS rebinding.
+- Origin, when present, must be our own origin.
+- Upload validation: size cap, extension allow-list, magic-byte sniffing; client file names ignored.
+- Inbox paths: only regular files directly inside the inbox folders, no symlinks, no traversal.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import threading
+import time
+from pathlib import Path
+from typing import Optional
+
+TOKEN_HEADER = "X-Offlinic-Token"
+PIN_RE = re.compile(r"^\d{4,8}$")
+MAX_FAILS, LOCKOUT_S = 5, 30
+
+
+class Auth:
+    def __init__(self, pin_file: Path):
+        self.pin_file = Path(pin_file)
+        self._tokens: dict[str, float] = {}
+        self._fails = 0
+        self._locked_until = 0.0
+        self._lock = threading.Lock()
+        env_pin = os.environ.get("OFFLINIC_PIN")
+        if env_pin and not self.pin_set():
+            self.set_pin(env_pin)
+
+    # ------------------------------------------------------------------ PIN
+    def pin_set(self) -> bool:
+        return self.pin_file.exists()
+
+    @staticmethod
+    def _hash(pin: str, salt: bytes) -> bytes:
+        return hashlib.scrypt(pin.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
+
+    def set_pin(self, pin: str) -> None:
+        if not PIN_RE.match(pin or ""):
+            raise ValueError("PIN muss 4 bis 8 Ziffern haben")
+        salt = secrets.token_bytes(16)
+        data = {"salt": salt.hex(), "hash": self._hash(pin, salt).hex(), "algo": "scrypt-n14-r8-p1"}
+        self.pin_file.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(self.pin_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f)
+
+    def login(self, pin: str) -> Optional[str]:
+        """Return a new session token, or None. Locks out for 30 s after 5 wrong PINs."""
+        with self._lock:
+            if time.time() < self._locked_until:
+                raise PermissionError(f"Zu viele Fehlversuche. Bitte {LOCKOUT_S} Sekunden warten.")
+        data = json.loads(self.pin_file.read_text())
+        ok = hmac.compare_digest(self._hash(pin or "", bytes.fromhex(data["salt"])),
+                                 bytes.fromhex(data["hash"]))
+        with self._lock:
+            if not ok:
+                self._fails += 1
+                if self._fails >= MAX_FAILS:
+                    self._fails, self._locked_until = 0, time.time() + LOCKOUT_S
+                return None
+            self._fails = 0
+            token = secrets.token_urlsafe(32)
+            self._tokens[token] = time.time()
+            return token
+
+    def logout(self, token: str) -> None:
+        with self._lock:
+            self._tokens.pop(token, None)
+
+    def check(self, token: Optional[str]) -> bool:
+        if not token:
+            return False
+        with self._lock:
+            return any(hmac.compare_digest(token, t) for t in self._tokens)
+
+
+def allowed_hosts(port: int) -> set[str]:
+    return {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+
+def host_ok(host_header: Optional[str], port: int) -> bool:
+    return (host_header or "").lower() in allowed_hosts(port)
+
+
+def origin_ok(origin: Optional[str], port: int) -> bool:
+    if origin is None:
+        return True  # same-origin GETs and non-browser clients send none
+    return origin in {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+
+
+# --------------------------------------------------------------------------- uploads
+
+AUDIO_EXT = {".wav", ".mp3", ".m4a", ".mp4", ".aac", ".ogg", ".oga", ".opus", ".webm", ".flac", ".caf", ".aiff", ".aif"}
+
+
+def sniff_audio(head: bytes) -> Optional[str]:
+    """Identify an audio container by magic bytes. Returns a canonical extension or None."""
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return ".wav"
+    if head[:3] == b"ID3" or (len(head) > 1 and head[0] == 0xFF and (head[1] & 0xE0) == 0xE0):
+        return ".mp3"
+    if head[4:8] == b"ftyp":
+        return ".m4a"
+    if head[:4] == b"OggS":
+        return ".ogg"
+    if head[:4] == b"\x1aE\xdf\xa3":
+        return ".webm"
+    if head[:4] == b"fLaC":
+        return ".flac"
+    if head[:4] == b"caff":
+        return ".caf"
+    if head[:4] == b"FORM" and head[8:12] in (b"AIFF", b"AIFC"):
+        return ".aiff"
+    return None
+
+
+def validate_upload_name(filename: Optional[str]) -> None:
+    ext = Path(filename or "").suffix.lower()
+    if ext and ext not in AUDIO_EXT:
+        raise ValueError(f"Dateityp {ext} nicht erlaubt")
+
+
+# --------------------------------------------------------------------------- inbox paths
+
+
+def safe_inbox_file(path: Path, inbox_dir: Path) -> bool:
+    """True only for a regular, non-symlink file whose real parent IS inbox_dir."""
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False
+        real = path.resolve(strict=True)
+        return real.parent == inbox_dir.resolve(strict=True) and not path.name.startswith(".")
+    except (OSError, RuntimeError):
+        return False
+
+
+SECURITY_HEADERS = {
+    "Content-Security-Policy": ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; "
+                                "font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; "
+                                "form-action 'self'"),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), geolocation=(), microphone=(self)",
+    "Cache-Control": "no-store",
+}

@@ -1,0 +1,269 @@
+"""Local JSON API for the Offlinic UI. Bound to 127.0.0.1 only. Contract: docs/API.md."""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import uuid
+from pathlib import Path
+from typing import Literal, Optional
+
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from app import config
+from app.security import (
+    SECURITY_HEADERS,
+    TOKEN_HEADER,
+    Auth,
+    host_ok,
+    origin_ok,
+    sniff_audio,
+    validate_upload_name,
+)
+
+log = logging.getLogger("offlinic.server")
+
+API_VERSION = "1"
+PUBLIC_API = {"/api/status", "/api/login", "/api/pin"}
+
+
+class MailIn(BaseModel):
+    kanal: Literal["mail", "voicemail"] = "mail"
+    absender: str = Field("unbekannt", max_length=200)
+    betreff: Optional[str] = Field(None, max_length=300)
+    text: str = Field(..., max_length=50_000)
+    eingang: Optional[str] = Field(None, max_length=25)
+
+
+class ClassifyIn(BaseModel):
+    """Either an existing message id (re-classify for the base/tuned toggle) or a new message."""
+    id: Optional[int] = None
+    nachricht: Optional[MailIn] = None
+    speichern: bool = False  # True: store the new message in the inbox (tuned only)
+
+
+class ChatIn(BaseModel):
+    id: int
+    frage: str = Field(..., min_length=1, max_length=500)
+
+
+class PinIn(BaseModel):
+    pin: str = Field(..., min_length=4, max_length=8)
+
+
+def _err(status: int, msg: str) -> JSONResponse:
+    return JSONResponse({"fehler": msg}, status_code=status)
+
+
+def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastAPI:
+    app = FastAPI(title="Offlinic local API", version=API_VERSION, docs_url=None, redoc_url=None,
+                  openapi_url=None)
+    app.state.port = port
+
+    # ------------------------------------------------------------------ guard middleware
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        p = app.state.port
+        if not host_ok(request.headers.get("host"), p):
+            return _err(421, "Host nicht erlaubt")
+        if not origin_ok(request.headers.get("origin"), p):
+            return _err(403, "Origin nicht erlaubt")
+        path = request.url.path
+        if path.startswith("/api/") and path not in PUBLIC_API:
+            if not auth.check(request.headers.get(TOKEN_HEADER)):
+                return _err(401, "Nicht angemeldet")
+        resp = await call_next(request)
+        for k, v in SECURITY_HEADERS.items():
+            resp.headers.setdefault(k, v)
+        return resp
+
+    @app.exception_handler(HTTPException)
+    async def http_exc(_req, exc: HTTPException):
+        return _err(exc.status_code, str(exc.detail))
+
+    # ------------------------------------------------------------------ session
+    @app.get("/api/status")
+    def status():
+        return {"app": "Offlinic", "api_version": API_VERSION, "pin_gesetzt": auth.pin_set(),
+                "modelle": engine.status(), "warteschlange": ingest.pending(), "offline": True,
+                "datum": dt.date.today().isoformat()}
+
+    @app.post("/api/pin")
+    def set_pin(body: PinIn):
+        if auth.pin_set():
+            raise HTTPException(409, "PIN ist bereits gesetzt")
+        try:
+            auth.set_pin(body.pin)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        store.audit("pin_gesetzt")
+        return {"token": auth.login(body.pin)}
+
+    @app.post("/api/login")
+    def login(body: PinIn):
+        if not auth.pin_set():
+            raise HTTPException(409, "Noch keine PIN gesetzt")
+        try:
+            token = auth.login(body.pin)
+        except PermissionError as e:
+            raise HTTPException(429, str(e))
+        store.audit("login", "ok" if token else "falsche PIN")
+        if not token:
+            raise HTTPException(401, "PIN falsch")
+        return {"token": token}
+
+    @app.post("/api/logout")
+    def logout(request: Request):
+        auth.logout(request.headers.get(TOKEN_HEADER, ""))
+        return {"ok": True}
+
+    # ------------------------------------------------------------------ inbox
+    @app.get("/api/heute")
+    def heute(alle: bool = False):
+        return {"datum": dt.date.today().isoformat(), "zaehler": store.counts(),
+                "nachrichten": store.today(include_all=alle), "warteschlange": ingest.pending()}
+
+    @app.get("/api/suche")
+    def suche(q: str = Query("", max_length=200), limit: int = Query(50, ge=1, le=200)):
+        return {"q": q, "treffer": store.search(q, limit)}
+
+    @app.get("/api/nachricht/{msg_id}")
+    def nachricht(msg_id: int):
+        m = store.get(msg_id)
+        if m is None:
+            raise HTTPException(404, "Nachricht nicht gefunden")
+        m["audio_url"] = f"/api/nachricht/{msg_id}/audio" if m.pop("audio_datei", None) else None
+        return m
+
+    @app.get("/api/nachricht/{msg_id}/audio")
+    def audio(msg_id: int):
+        m = store.get(msg_id)
+        if m is None or not m.get("audio_datei"):
+            raise HTTPException(404, "Keine Audiodatei")
+        up = (config.DATA_DIR / "uploads").resolve()
+        f = (up / Path(m["audio_datei"]).name).resolve()
+        if f.parent != up or not f.is_file():
+            raise HTTPException(404, "Keine Audiodatei")
+        return FileResponse(f)
+
+    @app.post("/api/nachricht/{msg_id}/erledigt")
+    def erledigt(msg_id: int):
+        return _set_status(msg_id, "erledigt")
+
+    @app.post("/api/nachricht/{msg_id}/offen")
+    def offen(msg_id: int):
+        return _set_status(msg_id, "offen")
+
+    def _set_status(msg_id: int, st: str):
+        before = store.get(msg_id)
+        if before is None:
+            raise HTTPException(404, "Nachricht nicht gefunden")
+        m = store.set_status(msg_id, st)
+        if st == "erledigt" and before["status"] != "erledigt" and analytics is not None:
+            try:
+                analytics.log_done(msg_id, m["final_prioritaet"], m["eingang"])
+            except Exception:
+                log.exception("chDB done-event failed")
+        store.audit(f"status_{st}", f"id={msg_id}")
+        return {"id": msg_id, "status": m["status"], "erledigt_am": m["erledigt_am"]}
+
+    # ------------------------------------------------------------------ models
+    @app.post("/api/classify")
+    def classify(body: ClassifyIn, model: Literal["tuned", "base"] = "tuned"):
+        if body.id is not None:
+            m = store.get(body.id)
+            if m is None:
+                raise HTTPException(404, "Nachricht nicht gefunden")
+            mail = {k: m[k] for k in ("kanal", "absender", "betreff", "text", "eingang")}
+        elif body.nachricht is not None:
+            mail = body.nachricht.model_dump()
+        else:
+            raise HTTPException(400, "id oder nachricht angeben")
+        result = engine.classify(mail, model)
+        out = {"id": body.id, **result}
+        if body.speichern and body.id is None and model == "tuned":
+            mail.setdefault("eingang", None)
+            mail["eingang"] = mail["eingang"] or dt.datetime.now().replace(microsecond=0).isoformat()
+            out["id"] = store.insert(mail, result, quelle="api")
+            if analytics is not None:
+                analytics.log_classified(out["id"], mail["kanal"], result, quelle="api")
+        elif analytics is not None:
+            analytics.log_classified(body.id or 0, mail["kanal"], result, quelle="vergleich")
+        return out
+
+    @app.post("/api/voicemail", status_code=202)
+    async def voicemail(datei: UploadFile = File(...), absender: str = Form("Anrufbeantworter")):
+        try:
+            validate_upload_name(datei.filename)
+        except ValueError as e:
+            raise HTTPException(415, str(e))
+        head = await datei.read(16)
+        ext = sniff_audio(head)
+        if ext is None:
+            raise HTTPException(415, "Keine unterstützte Audiodatei")
+        dest = config.DATA_DIR / "uploads" / f"{uuid.uuid4().hex}{ext}"
+        size = len(head)
+        import os
+        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "wb") as out:
+                out.write(head)
+                while chunk := await datei.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > config.MAX_UPLOAD_BYTES:
+                        raise HTTPException(413, "Datei zu groß (max. 25 MB)")
+                    out.write(chunk)
+        except HTTPException:
+            dest.unlink(missing_ok=True)
+            raise
+        job = ingest.submit_voicemail(dest, absender=absender[:100] or "Anrufbeantworter")
+        store.audit("voicemail_upload", f"job={job.id} bytes={size}")
+        return job.public()
+
+    @app.post("/api/mail", status_code=202)
+    def mail_in(body: MailIn):
+        job = ingest.submit_mail(body.model_dump(), quelle="api")
+        return job.public()
+
+    @app.get("/api/job/{job_id}")
+    def job(job_id: str):
+        j = ingest.job(job_id[:32])
+        if j is None:
+            raise HTTPException(404, "Job nicht gefunden")
+        return j.public()
+
+    @app.post("/api/chat")
+    def chat(body: ChatIn):
+        m = store.get(body.id)
+        if m is None:
+            raise HTTPException(404, "Nachricht nicht gefunden")
+        import time
+        t0 = time.perf_counter()
+        antwort = engine.chat(m, body.frage)
+        return {"id": body.id, "frage": body.frage, "antwort": antwort,
+                "latenz_ms": round((time.perf_counter() - t0) * 1000, 1),
+                "modell": engine.paths.chat.name}
+
+    @app.get("/api/cockpit")
+    def cockpit():
+        if analytics is None:
+            raise HTTPException(503, "Analytics nicht verfügbar")
+        return analytics.cockpit()
+
+    # ------------------------------------------------------------------ UI (A's app/ui/, local files only)
+    index = config.UI_DIR / "index.html"
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        if index.exists():
+            return FileResponse(index)
+        return HTMLResponse("<!doctype html><meta charset=utf-8><title>Offlinic</title>"
+                            "<body style='font-family:system-ui;padding:3rem'><h1>Offlinic</h1>"
+                            "<p>UI (app/ui/index.html) fehlt noch. API läuft.</p>")
+
+    if config.UI_DIR.exists():
+        app.mount("/", StaticFiles(directory=config.UI_DIR, html=False), name="ui")
+    return app
