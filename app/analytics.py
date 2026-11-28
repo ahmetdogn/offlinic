@@ -200,6 +200,12 @@ class Analytics:
     def load_all_runs(self, root: Path) -> list[str]:
         """Load bench/runs/*.jsonl and eval/results/*.json[l] as bench_<name> / eval_<name> tables."""
         loaded = []
+        latest = root / "eval" / "results.json"  # eval/run_eval.py score output
+        if latest.is_file() and not latest.is_symlink():
+            try:
+                loaded.append(self.load_run("eval", "latest", latest))
+            except Exception as e:
+                log.warning("could not load eval/results.json: %s", e)
         for kind, folder in (("bench", root / "bench" / "runs"), ("eval", root / "eval" / "results")):
             if not folder.is_dir():
                 continue
