@@ -152,6 +152,8 @@ def test_safety_net_hard_negatives():
         "Er redet seit 20 Minuten ganz verwaschen, der linke Mundwinkel hängt und er kann den "
         "Kaffeebecher mit der rechten Hand nicht mehr halten.")
     assert "Schlaganfall-Zeichen" in red_flags("meine mutter ist seit heute morgen halbseitig gelähmt")
+    # regression (Whisper transcript of a test voicemail): long gap between verb and symptom
+    assert "Schlaganfall-Zeichen" in red_flags("Sie redet seit einer vierte Stunde ganz verwaschen. Man versteht sie kaum")
     assert red_flags("Ich kann die Hand wegen der Sehnenscheidenentzündung schlecht bewegen.") == []
 
 
