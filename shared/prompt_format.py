@@ -208,6 +208,22 @@ def _clean_text(text: str) -> str:
     return t.strip()
 
 
+_CONTROL_TOKEN_OPEN = re.compile(r"<\s*\|")
+_CONTROL_TOKEN_CLOSE = re.compile(r"\|\s*>")
+
+
+def neutralize_control_tokens(text: str) -> str:
+    """Break up ChatML-style special-token markers (`<|im_start|>`, `<|im_end|>`, `<|...|>`).
+
+    Untrusted text is inserted into manually serialized ChatML. llama.cpp tokenizes the prompt
+    with special tokens enabled, so literal markers in a message could forge role turns.
+    Every `<|` and `|>` is split by a space in one pass, so no marker can be reassembled.
+    Ordinary text is unaffected.
+    """
+    t = _CONTROL_TOKEN_OPEN.sub("< |", text or "")
+    return _CONTROL_TOKEN_CLOSE.sub("| >", t)
+
+
 def _truncate(text: str) -> str:
     if len(text) <= MAX_TEXT_CHARS:
         return text
@@ -251,7 +267,7 @@ def build_prompt(mail: Mail) -> str:
         lines += ["[Kanal: Sprachnachricht]", _eingang_line(mail.get("eingang")),
                   f"Anrufer: {absender}"]
         body = text or "(leeres Transkript)"
-    return "\n".join(lines) + "\n\n" + body
+    return neutralize_control_tokens("\n".join(lines) + "\n\n" + body)
 
 
 def build_messages(mail: Mail) -> list[dict]:
