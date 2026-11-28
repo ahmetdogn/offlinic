@@ -278,9 +278,10 @@ def _mock_classify(mail: Mail, model: str) -> str:
             kat, prio, aktion = k, p, a
             break
     # The mock "tuned" model knows emergencies; the mock "base" model only reacts to the word.
-    if model == "tuned" and re.search(r"brust|luft|bewusstlos|blut|lähm|notfall(?!sprech)", text) \
-            and "kein notfall" not in text:
-        prio, aktion = "notfall", "Sofort zurückrufen"
+    from app.safety import red_flags
+
+    if model == "tuned" and red_flags(text):
+        kat, prio, aktion = "Termin", "notfall", "Sofort zurückrufen"
     elif model == "base" and "notfall" in text:
         prio = "notfall"
     summary = re.sub(r"\s+", " ", (mail.get("text") or "")).strip()[:120]

@@ -90,7 +90,9 @@ if [[ "$NO_MODELS" == 0 ]]; then
   mkdir -p "$MODELS"
   HF="https://huggingface.co"
   # Sorter "base": the unmodified distil labs student. Sorter "tuned": our fine-tuned GGUF.
-  fetch "$HF/Qwen/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q8_0.gguf" "sorter-base.gguf"
+  # Base and tuned must be the same quantization as in eval/ (Q4_K_M, see training/log.md).
+  # Until A publishes both, the official Qwen Q8_0 is the stand-in base.
+  fetch "${OFFLINIC_BASE_URL:-$HF/Qwen/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q8_0.gguf}" "sorter-base.gguf"
   if [[ -n "${OFFLINIC_TUNED_URL:-}" ]]; then
     fetch "$OFFLINIC_TUNED_URL" "sorter-tuned.gguf"
   elif [[ ! -s "$MODELS/sorter-tuned.gguf" ]]; then
