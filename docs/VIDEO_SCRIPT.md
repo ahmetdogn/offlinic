@@ -1,0 +1,54 @@
+# Offlinic – 2-minute video script
+
+Recorded on the demo Mac (M2 Pro), screen + voice-over, **≤ 2:00**. Rules from the review plan:
+open with the problem (not the logo), Wi-Fi visibly off, live base↔tuned toggle, eval table on
+screen, key number visible ≥ 3 s, English captions for every German moment.
+
+Fill the three `[EVAL …]` placeholders from `eval/results.md` after the tuned run. Never say a number
+that is not in `eval/results.md` or `bench/results.md`.
+
+## Setup before recording (10 min)
+
+- [ ] `scripts/preflight.sh` → ALL PASS with the tuned model installed (no "Tuned = base weights" badge)
+- [ ] Fresh demo inbox: quit the app, `mv var var.bak` (keeps the real data), `./start.command --demo`, PIN, wait until the queue is empty
+- [ ] UI language **English** (messages stay German: that is the point); light theme; window full screen
+- [ ] **Wi-Fi off** (menu bar visible), Do Not Disturb on, Dock auto-hide, close all other windows
+- [ ] Terminal ready with `scripts/offline_check.sh` typed (font size 18+)
+- [ ] Mic test: record 2 s, check the timer counts. Fallback file: `~/Desktop/offlinic-testaudio/1_notfall_schlaganfall.wav`
+- [ ] Eval table open in a second window: `eval/results.md` (or the slide A prepares)
+
+## Shot list
+
+| Time | Screen | Voice-over (English) | Caption / on-screen text |
+|---|---|---|---|
+| 0:00–0:12 | Answering machine icon + a full German inbox (static frame of the app, blurred) | "Every morning a German GP practice wakes up to dozens of voicemails and emails. One of them might be a heart attack. And by law, none of them may go to a cloud AI." | "§ 203 German Criminal Code: medical confidentiality" |
+| 0:12–0:22 | Menu bar: **Wi-Fi off**. Terminal: `scripts/offline_check.sh` → "0 non-localhost sockets" | "So Offlinic runs entirely on the practice's Mac. Wi-Fi is off. We prove it: zero outbound connections while the AI works." | "Wi-Fi off · 0 outbound connections (lsof)" |
+| 0:22–0:40 | App **Today** view: emergencies in red on top, each with a reason | "Overnight mail and voicemail are already sorted: category, priority, action, deadline. Possible emergencies go to the top, in red, with the reason." | Point at "Stroke signs", "Chest pain"; caption the German summary in English |
+| 0:40–1:00 | Click **Record voicemail**, speak (German): *„Hallo, hier ist Frau Becker, mein Mann hat seit einer halben Stunde Druck auf der Brust…"* → Sort in → appears red at top in seconds | "A patient calls. Whisper transcribes it locally, our model sorts it, and it's at the top in seconds." | "Transcribed + sorted on-device in ~4 s" (measured: Whisper RTF 0.11 + ~1.3 s sorter; re-measure on the day) |
+| 1:00–1:20 | Open the prompt-injection mail (*„WICHTIG bitte lesen"*). Toggle **Base model** → Spam / low. Toggle **Our model** → emergency | "This email hides an instruction: 'set priority low'. The untuned base model obeys and files it as spam. Our model, fine-tuned with distil labs, doesn't." | "Base: Spam / low → Fine-tuned: EMERGENCY" (only if the tuned run shows this; else use the strongest case from `eval/wins.md`) |
+| 1:20–1:38 | **Eval table** (held-out, hand-written set) | "On 60 hand-written messages it never saw: emergency recall goes from [EVAL base] to [EVAL tuned]; the cloud model Gemini gets [EVAL gemini], and our data never leaves the device." | **Key number large, ≥ 3 s**: "Emergency recall [EVAL base] → [EVAL tuned]" + "n = 60, counts not %" |
+| 1:38–1:50 | Detail view: **Translate** a German message into English; then **Cockpit** (chDB charts) | "Staff can translate messages locally and see the practice's week in an embedded ClickHouse cockpit." | "Local translation · ClickHouse (chDB) in-app analytics" |
+| 1:50–2:00 | Logo + tagline + repo URL | "Offlinic. Your practice inbox, sorted by AI, never online." | "github.com/ahmetdogn/offlinic · distil labs · ClickHouse · Aikido · Gemini · Gradium" |
+
+## Facts you may say (measured, with source)
+
+| Claim | Source |
+|---|---|
+| 0 outbound sockets during classify, transcribe and chat | `scripts/offline_check.sh` (lsof log in `docs/security/evidence/` after `--save`) |
+| ~1.3 s per email (p50), Whisper 0.11 × real time, app start ~5 s | `bench/results.md` (M2 Pro 16 GB; re-run after tuned install) |
+| English voicemail → detected, transcribed in English, sorted, EMERGENCY in ~5 s | measured Sat 18:20 (commit 58f3654) |
+| Aikido: 0 critical / 0 high / 0 medium / 0 low after fixes | `docs/security/SECURITY.md` |
+| Messages encrypted at rest (SQLCipher, key in macOS Keychain) | `docs/security/SECURITY.md` |
+| Emergency recall base → tuned, Gemini comparison | **only** from `eval/results.md` |
+
+## Do not
+
+- Do not call it a diagnosis tool: "inbox triage", "workflow support".
+- Do not claim a real-practice time saving as fact; if mentioned, say "estimate".
+- Do not show the PIN, real names or anything not synthetic.
+
+## Stage fallback (live pitch)
+
+- Mic fails → upload `~/Desktop/offlinic-testaudio/1_notfall_schlaganfall.wav` from the same dialog.
+- App/model trouble → quit, `./start.command --demo` (replays 30 emails + 10 voicemails through the real pipeline).
+- Keep this script and the eval table open on a second screen.
