@@ -14,9 +14,11 @@ Phase: 3 (test set) · Backend: CLI (distil 0.43.0) · Budget: $200 credits · E
 | Dataset | Parent | How | Rows (train/test) |
 |---|---|---|---|
 | a0233abf-e0c9-4a1c-8a05-83c4a16c7f6c | – | upload offlinic-v1 (57 hand-written seeds: 32 email, 25 voicemail) | 57 / 0 |
-| 26f155df-fab6-406f-95cc-3525fa3e5cf2 | a0233abf | generate-synthetic-data-test, target 128 | 57 / ? |
+| 26f155df-fab6-406f-95cc-3525fa3e5cf2 | a0233abf | generate-synthetic-data-test, target 128 | 57 / 142 |
 
 ## Ledger
 | Time | Job | Id | Price | Result |
 |---|---|---|---|---|
-| 11-28 15:35 | test-set generation (128) | 26f155df | $0.39 (dry run) | running |
+| 11-28 15:35 | test-set generation (128) | 26f155df | $0.39 (dry run) | JOB_SUCCESS, 142 rows (validator ~90% accept) |
+| 11-28 15:50 | teacher eval run 1 | d9d1f6ca-7222-43bb-bba7-00fb506d6eb8 | $1.88 | running |
+| 11-28 15:50 | teacher eval run 2 | 2dfb1c68-8b9d-444b-92ff-0b8210989977 | $1.88 | running |
