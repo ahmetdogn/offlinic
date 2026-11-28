@@ -51,6 +51,8 @@ MAX_AUDIO_SECONDS = 300
 # Aggregate bounds for POST /api/voicemail (storage quota and backlog of unprocessed jobs)
 MAX_UPLOAD_DIR_BYTES = 2 * 1024 * 1024 * 1024
 MAX_PENDING_UPLOADS = 20
+# Hard cap on queued (not yet processed) ingest jobs of any kind, enforced inside Ingest
+MAX_PENDING_JOBS = 200
 
 
 @dataclass(frozen=True)

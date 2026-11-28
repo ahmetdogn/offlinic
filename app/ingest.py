@@ -47,9 +47,16 @@ class Job:
                 "nachricht_id": self.nachricht_id, "transkript": self.transkript, "fehler": self.fehler}
 
 
+class IngestBusy(Exception):
+    """The pending-job queue is full; the submission was not accepted."""
+
+
 class Ingest:
-    def __init__(self, engine: Engine, store: Store, analytics=None, inbox: Path = config.INBOX_DIR):
+    def __init__(self, engine: Engine, store: Store, analytics=None, inbox: Path = config.INBOX_DIR,
+                 max_pending: int = config.MAX_PENDING_JOBS):
         self.engine, self.store, self.analytics, self.inbox = engine, store, analytics, Path(inbox)
+        self.max_pending = max_pending
+        self._enqueue_lock = threading.Lock()
         self.q: "queue.Queue[Job]" = queue.Queue()
         self.jobs: dict[str, Job] = {}
         self._stop = threading.Event()
@@ -68,16 +75,18 @@ class Ingest:
     def stop(self) -> None:
         self._stop.set()
 
-    def submit_mail(self, mail: dict, quelle: str = "api") -> Job:
+    def submit_mail(self, mail: dict, quelle: str = "api", enforce_limit: bool = True) -> Job:
+        """Queue a mail job; raises IngestBusy when the pending-job cap is reached."""
         job = Job(id=uuid.uuid4().hex[:12], kind="mail", payload={"mail": mail, "quelle": quelle})
-        return self._enqueue(job)
+        return self._enqueue(job, enforce_limit)
 
     def submit_voicemail(self, audio_path: Path, absender: str = "unbekannt", quelle: str = "upload",
-                         eingang: Optional[str] = None) -> Job:
+                         eingang: Optional[str] = None, enforce_limit: bool = True) -> Job:
+        """Queue a voicemail job; raises IngestBusy when the pending-job cap is reached."""
         job = Job(id=uuid.uuid4().hex[:12], kind="voicemail",
                   payload={"audio": str(audio_path), "absender": absender, "quelle": quelle,
                            "eingang": eingang})
-        return self._enqueue(job)
+        return self._enqueue(job, enforce_limit)
 
     def job(self, job_id: str) -> Optional[Job]:
         return self.jobs.get(job_id)
@@ -91,12 +100,18 @@ class Ingest:
         return job
 
     # ------------------------------------------------------------------ internals
-    def _enqueue(self, job: Job) -> Job:
-        self.jobs[job.id] = job
-        if len(self.jobs) > 1000:  # keep memory bounded
-            for k in list(self.jobs)[:200]:
-                self.jobs.pop(k, None)
-        self.q.put(job)
+    def has_capacity(self) -> bool:
+        return self.q.qsize() < self.max_pending
+
+    def _enqueue(self, job: Job, enforce_limit: bool = True) -> Job:
+        with self._enqueue_lock:
+            if enforce_limit and not self.has_capacity():
+                raise IngestBusy("Warteschlange voll")
+            self.jobs[job.id] = job
+            if len(self.jobs) > 1000:  # keep memory bounded
+                for k in list(self.jobs)[:200]:
+                    self.jobs.pop(k, None)
+            self.q.put(job)
         return job
 
     def _worker(self) -> None:
@@ -165,10 +180,15 @@ class Ingest:
         mail_dir, vm_dir = self.inbox / "mail", self.inbox / "voicemail"
         while not self._stop.is_set():
             try:
+                # Leave files in the inbox while the queue is full; they are picked up on a later poll.
                 for f in sorted(mail_dir.iterdir()):
+                    if not self.has_capacity():
+                        break
                     if f.suffix.lower() in (".eml", ".json") and safe_inbox_file(f, mail_dir):
                         self._ingest_mail_file(f)
                 for f in sorted(vm_dir.iterdir()):
+                    if not self.has_capacity():
+                        break
                     if f.suffix.lower() in AUDIO_EXT and safe_inbox_file(f, vm_dir):
                         self._ingest_audio_file(f)
             except FileNotFoundError:
@@ -194,7 +214,7 @@ class Ingest:
             self._move(f, "abgelehnt")
             return
         self._move(f, "verarbeitet")
-        self.submit_mail(mail, quelle="ordner")
+        self.submit_mail(mail, quelle="ordner", enforce_limit=False)  # capacity checked by _watch
 
     def _ingest_audio_file(self, f: Path) -> None:
         if not _stable(f):
@@ -210,7 +230,7 @@ class Ingest:
         dest.chmod(0o600)
         absender = _caller_from_name(f.stem)
         self._move(f, "verarbeitet")
-        self.submit_voicemail(dest, absender=absender, quelle="ordner")
+        self.submit_voicemail(dest, absender=absender, quelle="ordner", enforce_limit=False)
 
 
 def _now() -> str:
