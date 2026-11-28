@@ -75,7 +75,7 @@ No API costs per message, it runs locally [eval/results.md]; it needs a Mac with
 There is a small configuration (`scripts/setup.sh --small`, 1.7B chat model); [A: result of the M1 8 GB test, or say "not yet tested"].
 
 **How much time does it save?**
-We have not measured it in a practice. If asked, give it explicitly as an estimate and say how you got it; never as a fact.
+We have not measured it in a practice, so say "estimate" first. Our assumption: 20 voicemails and 40 emails a day. Handling them by hand takes ~2 min per voicemail and ~1 min per email, 80 min in total. With the sorted cards it takes ~1 min and ~0.5 min, 40 min in total. That is **~40 min a day, ~3.3 h a week** [README "Time saved"]. What is measured: the machine sorts those 60 messages in ~2 min [bench/results.md]. The bigger point is not minutes: the emergency on the answering machine is at the top, not number 14 in the queue.
 
 **What about patients who do not speak German?**
 Offlinic detects the caller's language, transcribes it in that language, translates it locally to German for sorting, and keeps the original: an English chest-pain call became an emergency in about 5 s in our test [commit 58f3654].

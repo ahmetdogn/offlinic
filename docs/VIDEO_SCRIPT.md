@@ -40,6 +40,7 @@ that is not in `eval/results.md` or `bench/results.md`.
 | Aikido: 0 critical / 0 high / 0 medium / 0 low after fixes | `docs/security/SECURITY.md` |
 | Messages encrypted at rest (SQLCipher, key in macOS Keychain) | `docs/security/SECURITY.md` |
 | Emergency recall base → tuned, Gemini comparison | **only** from `eval/results.md` |
+| *Estimate, say "estimate":* ~40 min staff time saved per day (20 voicemails + 40 emails, assumptions in README) | README "Time saved per practice" |
 
 ## Do not
 

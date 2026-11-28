@@ -39,6 +39,25 @@ scripts/setup.sh                  # ~10 min once: venv, Metal builds, sha256-ver
 open Offlinic.app                 # or double-click it / drag it to the Dock (built by setup.sh)
 ```
 
+### Time saved per practice: an **estimate**, not measured
+
+We have not run Offlinic in a real practice, so this is an estimate. Every assumption is written
+out below so you can put in your own practice's numbers.
+
+| | Assumption (ours, not measured) | Manual today | With Offlinic |
+|---|---|---|---|
+| Voicemails per day | 20 | listen, write down, decide urgency: ~2 min each | read the transcript and the sorted card: ~1 min each |
+| Emails per day | 40 | open, read, decide where it goes: ~1 min each | check the sorted card, open only if needed: ~0.5 min each |
+| **Staff time per day** | | 20 × 2 + 40 × 1 = **80 min** | 20 × 1 + 40 × 0.5 = **40 min** |
+
+**Estimate: ~40 min saved per day, ~3.3 h per week (5 days).** In general:
+`saved minutes/day = voicemails × (manual − Offlinic min) + emails × (manual − Offlinic min)`.
+
+What *is* measured: the machine work behind this. Sorting takes ~1.1 s per message and Whisper
+~2.4 s per 20 s voicemail on the M2 Pro ([bench/results.md](bench/results.md)), so the 60 messages above
+are sorted in ~2 min, before the first patient arrives. The bigger benefit is not counted in the
+minutes: an emergency on the answering machine is at the top in red, not number 14 in the order it arrived.
+
 **All data in this repository is synthetic. It contains no real patient data.**
 Offlinic is inbox triage and workflow support for practice staff. It does **not** diagnose and
 does not replace a clinician's judgement (see [Safety](#safety-net-and-limits)).
