@@ -15,7 +15,8 @@ Phase: 3 (test set) · Backend: CLI (distil 0.43.0) · Budget: $200 credits · E
 |---|---|---|---|
 | a0233abf-e0c9-4a1c-8a05-83c4a16c7f6c | – | upload offlinic-v1 (57 hand-written seeds: 32 email, 25 voicemail) | 57 / 0 |
 | 26f155df-fab6-406f-95cc-3525fa3e5cf2 | a0233abf | generate-synthetic-data-test, target 128 | 57 / 142 |
-| 4c6043d4-715a-4ad4-9ef1-1565e3df6712 | 26f155df | test gap top-up, target 32 (config_test_gap.yaml: insurer/KV/pharma/spam/injection only, email 2:1) | 57 / ~174 |
+| 4c6043d4-715a-4ad4-9ef1-1565e3df6712 | 26f155df | test gap top-up, target 32 (config_test_gap.yaml: insurer/KV/pharma/spam/injection only, email 2:1) | 57 / 198 (**frozen test set**) |
+| 85950bde-d110-481a-b58f-e5547578a8fe | 4c6043d4 | generate-synthetic-data-train 1500, config offlinic-v1/config.yaml (original mix) | 57+~1500 / 198 |
 
 ## Ledger
 | Time | Job | Id | Price | Result |
@@ -26,3 +27,12 @@ Phase: 3 (test set) · Backend: CLI (distil 0.43.0) · Budget: $200 credits · E
 | 11-28 16:00 | test gap top-up (32) | 4c6043d4 | $0.64 | running. Reason: 142-row test had 0 Pharma, 3 Spam, 3 KV, 4 Kasse, voicemail notfall 36/72 (found by peer session review) |
 
 Decision: evals d9d1f6ca/2dfb1c68 = round 1 (prompt check on 142 rows). Final noise + target come from 2 new evals on 4c6043d4; test set frozen after that.
+
+## Round 1 teacher (142-row test, prompt v1)
+d9d1f6ca: judge 0.923 · 2dfb1c68: judge 0.918 → mean 0.920, noise ±0.005. No prompt round 2 needed; prompt v1 frozen.
+
+| Time | Job | Id | Price | Result |
+|---|---|---|---|---|
+| 11-28 16:20 | teacher eval final run 1 (198 rows) | 795a0953-0912-47cf-935e-8b3107737afb | $2.62 | running |
+| 11-28 16:20 | teacher eval final run 2 (198 rows) | 5fa4cb7e-7dae-4d00-b13b-96da46ac7b43 | $2.62 | running |
+| 11-28 16:20 | train generation 1500 | 85950bde | $28.46 (dry run) | running |
