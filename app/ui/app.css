@@ -205,3 +205,7 @@ pre { margin: 0; padding: var(--space-2); max-height: 200px; overflow: auto; whi
 [dir="rtl"] .ofl-row__time, [dir="rtl"] .kbd-hint, [dir="rtl"] .topbar__right { margin-left: 0; margin-right: auto; }
 [dir="rtl"] .ofl-row.is-selected { box-shadow: inset -3px 0 0 var(--primary); }
 [dir="rtl"] .ofl-row--notfall.is-selected { box-shadow: inset -3px 0 0 var(--prio-notfall); }
+
+/* "Show completed": marks where today's done messages start (they sort below the open ones) */
+.done-divider { margin: 14px 4px 6px; padding: 6px 10px; border-radius: 8px; font-weight: 600;
+  font-size: 0.9rem; color: var(--text-muted, #8a9a96); background: var(--surface-2, rgba(127,127,127,.12)); border: 1px solid var(--border); }

@@ -299,7 +299,18 @@ function renderHeute() {
   $("hint112").hidden = notf.length === 0;
   $("queue-info").textContent = d.warteschlange ? t("today.queue", {n: d.warteschlange}) : "";
   S.listIds = msgs.map((m) => m.id);
-  $("list-heute").replaceChildren(...msgs.map((m) => row(m)));
+  // Done messages sort below all open ones; with "Show completed" a divider marks where they start.
+  const nodes = [];
+  let divided = false;
+  for (const m of msgs) {
+    if (showDone && m.status === "erledigt" && !divided) {
+      const n = msgs.filter((x) => x.status === "erledigt").length;
+      nodes.push(h("div", {class: "done-divider", id: "done-divider", text: `✓ ${t("counter.done")} (${n})`}));
+      divided = true;
+    }
+    nodes.push(row(m));
+  }
+  $("list-heute").replaceChildren(...nodes);
   $("empty-heute").hidden = msgs.length > 0;
   if (S.selectedId === null && msgs.length) openMessage(msgs[0].id);
 }
@@ -345,7 +356,12 @@ function snippetEl(s) {
   });
   return out;
 }
-$("show-done").addEventListener("change", renderHeute);
+$("show-done").addEventListener("change", () => {
+  renderHeute();
+  // the completed messages are at the end of the list: bring them into view
+  const div = $("done-divider");
+  if ($("show-done").checked && div) div.scrollIntoView({behavior: "smooth", block: "start"});
+});
 
 async function setDone(id, done) {
   try {
