@@ -85,6 +85,63 @@ class App:
         return f"http://{config.HOST}:{self.port}/"
 
 
+def enable_local_microphone(port: int) -> bool:
+    """Let the UI record voicemails inside the native window (macOS / WKWebView).
+
+    pywebview's cocoa delegate does not implement WKUIDelegate's media-capture callback, so WebKit
+    rejects getUserMedia ("not allowed by the user agent"). We add that one method: it grants the
+    MICROPHONE only, only to our own page on 127.0.0.1:<port>; camera and any other origin are
+    denied. macOS still asks the user once (system microphone permission).
+    """
+    if sys.platform != "darwin":
+        return False
+    try:
+        import objc
+        import WebKit
+        from webview.platforms.cocoa import BrowserView
+
+        from Foundation import NSBundle
+
+        # WebKit refuses capture outright unless the app bundle declares a microphone usage
+        # string; python.org's Python.app does not, so add it to the running process's Info dict.
+        info = NSBundle.mainBundle().infoDictionary()
+        if info.get("NSMicrophoneUsageDescription") is None:
+            info["NSMicrophoneUsageDescription"] = (
+                "Offlinic nimmt Sprachnachrichten auf und transkribiert sie lokal auf diesem Mac.")
+
+        delegate_cls = BrowserView.BrowserDelegate
+        sel = b"webView:requestMediaCapturePermissionForOrigin:initiatedByFrame:type:decisionHandler:"
+        # decisionHandler is arg 6 (self, _cmd, webView, origin, frame, type, handler): void (^)(NSInteger)
+        objc.registerMetaDataForSelector(
+            delegate_cls.__name__.encode(), sel,
+            {"arguments": {6: {"callable": {"retval": {"type": b"v"},
+                                            "arguments": {0: {"type": b"^v"}, 1: {"type": b"q"}}}}}})
+
+        def grant_local_mic(self, webview, origin, frame, capture_type, decision_handler):
+            local = (str(origin.protocol()) == "http" and str(origin.host()) in ("127.0.0.1", "localhost")
+                     and int(origin.port()) == port)
+            ok = local and capture_type == WebKit.WKMediaCaptureTypeMicrophone
+            logging.info("microphone request from %s://%s:%s type=%s -> %s", origin.protocol(), origin.host(),
+                         origin.port(), capture_type, "grant" if ok else "deny")
+            decision_handler(WebKit.WKPermissionDecisionGrant if ok else WebKit.WKPermissionDecisionDeny)
+
+        objc.classAddMethods(delegate_cls, [objc.selector(grant_local_mic, selector=sel, signature=b"v@:@@@q@?")])
+
+        # macOS privacy (TCC) is checked before the delegate: if the launching app (Terminal, VS Code)
+        # is denied the microphone, WebKit rejects silently. Say so clearly in the log.
+        objc.loadBundle("AVFoundation", {}, bundle_path="/System/Library/Frameworks/AVFoundation.framework",
+                        scan_classes=False)
+        status = objc.lookUpClass("AVCaptureDevice").authorizationStatusForMediaType_("soun")
+        if status in (1, 2):
+            logging.warning("macOS denies the microphone to the app that started Offlinic. Enable it in "
+                            "System Settings > Privacy & Security > Microphone (e.g. Terminal), then restart. "
+                            "Uploading audio files still works.")
+        return True
+    except Exception:  # never block the app start over the recorder; upload still works
+        logging.exception("could not enable microphone for the window")
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="offlinic")
     ap.add_argument("--headless", action="store_true")
@@ -124,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
             replay(app)
 
     threading.Thread(target=_bg, name="offlinic-load", daemon=True).start()
+    enable_local_microphone(app.port)
     webview.create_window("Offlinic", app.url, width=1360, height=880, min_size=(1000, 680),
                           text_select=True)
     webview.start(private_mode=True, debug=os.environ.get("OFFLINIC_DEBUG") == "1")
