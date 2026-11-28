@@ -57,6 +57,20 @@ if [[ -f requirements.lock ]]; then
   [[ -z "$unpinned" ]] && pass "deps: every lock entry is pinned with ==" || fail "deps: unpinned: $unpinned"
 else fail "deps: requirements.lock missing"; fi
 
+# ------------------------------------------------------------------ model files (pinned sha256)
+if [[ -f scripts/models.sha256 ]]; then
+  bad=""; n=0
+  while read -r name sha url; do
+    [[ -z "$name" || "$name" == \#* ]] && continue
+    f="app/models/$name"; [[ -f "$f" ]] || continue   # optional files (e.g. chat-1.7b) may be absent
+    n=$((n + 1)); [[ "$(shasum -a 256 "$f" | awk '{print $1}')" == "$sha" ]] || bad="$bad $name"
+  done < scripts/models.sha256
+  if [[ -z "$bad" ]]; then pass "models: $n installed model files match scripts/models.sha256"
+  else fail "models: sha256 mismatch for:$bad"; fi
+  [[ -f app/models/sorter-tuned.gguf ]] && pass "models: fine-tuned sorter installed" \
+    || echo "WARN  models: sorter-tuned.gguf missing - 'tuned' runs on base weights (demo toggle shows no delta)"
+else fail "models: scripts/models.sha256 missing"; fi
+
 # ------------------------------------------------------------------ offline + runtime smoke
 if [[ "$QUICK" == 1 ]]; then
   scripts/offline_check.sh --static | while read -r l; do echo "$l"; done

@@ -10,6 +10,8 @@
 #   scripts/setup.sh --small    # 8 GB Macs: download the 1.7B chat model instead of the 4B one
 #   scripts/setup.sh --lock     # regenerate requirements.lock from requirements.txt (dev only)
 #   scripts/setup.sh --no-models
+#
+# Model files, URLs and sha256 hashes: scripts/models.sha256 (downloads that do not match are refused).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -77,36 +79,41 @@ print("chdb", chdb.__version__, "| pywebview", webview.__version__ if hasattr(we
 PY
 
 # ---------------------------------------------------------------------------- 3. models
-fetch() {  # fetch <url> <target file>; resumes, skips if complete
-  local url="$1" out="$MODELS/$2"
-  if [[ -s "$out" ]]; then echo "ok   $2"; return; fi
-  echo "get  $2"
+MANIFEST="$ROOT/scripts/models.sha256"
+sha_of() { shasum -a 256 "$1" | awk '{print $1}'; }
+manifest() { awk -v f="$1" '$1 == f {print $2, $3}' "$MANIFEST"; }  # -> "<sha256> <url>"
+
+fetch() {  # fetch <file>: download once (resumable) and verify against scripts/models.sha256
+  local name="$1" out="$MODELS/$1" entry sha url
+  entry="$(manifest "$name")"
+  [[ -n "$entry" ]] || die "$name is not in scripts/models.sha256"
+  sha="${entry%% *}"; url="${entry#* }"
+  if [[ -s "$out" ]]; then
+    [[ "$(sha_of "$out")" == "$sha" ]] && { echo "ok   $name (sha256 verified)"; return; }
+    die "$name exists but its sha256 does not match scripts/models.sha256. Move it away and re-run."
+  fi
+  echo "get  $name"
   curl -fL --retry 3 -C - -o "$out.part" "$url"
+  if [[ "$(sha_of "$out.part")" != "$sha" ]]; then
+    mv "$out.part" "$out.rejected"
+    die "$name: downloaded file does NOT match the pinned sha256 - refused (kept as $name.rejected)"
+  fi
   mv "$out.part" "$out"
+  echo "ok   $name (sha256 verified)"
 }
 
 if [[ "$NO_MODELS" == 0 ]]; then
-  say "Downloading models into app/models/ (one time, several GB)"
+  say "Downloading models into app/models/ (one time, several GB; every file checked against its sha256)"
   mkdir -p "$MODELS"
-  HF="https://huggingface.co"
-  # Sorter "base": the unmodified distil labs student. Sorter "tuned": our fine-tuned GGUF.
-  # Base and tuned must be the same quantization as in eval/ (Q4_K_M, see training/log.md).
-  # Until A publishes both, the official Qwen Q8_0 is the stand-in base.
-  fetch "${OFFLINIC_BASE_URL:-$HF/Qwen/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q8_0.gguf}" "sorter-base.gguf"
-  if [[ -n "${OFFLINIC_TUNED_URL:-}" ]]; then
-    fetch "$OFFLINIC_TUNED_URL" "sorter-tuned.gguf"
-  elif [[ ! -s "$MODELS/sorter-tuned.gguf" ]]; then
-    echo "note sorter-tuned.gguf not present yet - the app falls back to the base model for 'tuned'."
-    echo "     Set OFFLINIC_TUNED_URL=<url of the fine-tuned GGUF> and re-run, or copy the file in."
-  fi
-  # Chat ("ask about this message")
-  if [[ "$SMALL" == 1 ]]; then
-    fetch "$HF/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf" "chat-1.7b.gguf"
+  fetch sorter-base.gguf
+  if [[ -n "$(manifest sorter-tuned.gguf)" ]]; then
+    fetch sorter-tuned.gguf
   else
-    fetch "$HF/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf" "chat-4b.gguf"
+    echo "note sorter-tuned.gguf not in scripts/models.sha256 yet - 'tuned' runs on the base weights."
+    echo "     Add it with: scripts/install_models.sh <tuned url> <tuned sha256> [<base url> <base sha256>]"
   fi
-  # Speech-to-text (German)
-  fetch "$HF/ggerganov/whisper.cpp/resolve/main/ggml-small.bin" "ggml-small.bin"
+  if [[ "$SMALL" == 1 ]]; then fetch chat-1.7b.gguf; else fetch chat-4b.gguf; fi
+  fetch ggml-small.bin
   ls -lh "$MODELS"
 fi
 

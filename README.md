@@ -80,8 +80,10 @@ scripts/setup.sh                 # 16 GB Mac
 scripts/preflight.sh
 ```
 
-The fine-tuned GGUF is downloaded when its URL is set: `OFFLINIC_TUNED_URL=<url> scripts/setup.sh`
-(until then "tuned" runs on the base weights, and the app says so in `/api/status`).
+Every model file is pinned by sha256 in [`scripts/models.sha256`](scripts/models.sha256); setup refuses
+any download that does not match. The fine-tuned sorter is added with
+`scripts/install_models.sh <tuned url> <sha256> [<base url> <sha256>]` (until then "tuned" runs on the
+base weights, and the app says so in `/api/status`).
 
 ## Start
 

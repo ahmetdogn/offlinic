@@ -1,0 +1,10 @@
+# Offlinic model manifest: <file in app/models/>  <sha256>  <download URL>
+# scripts/setup.sh downloads each file once and REFUSES any file whose sha256 differs.
+# scripts/preflight.sh checks the installed models against this list.
+# Hashes match the LFS sha256 Hugging Face publishes for each file (x-linked-etag).
+#
+# sorter-base.gguf: stand-in until A publishes the Q4_K_M base used in eval/ (then: scripts/install_models.sh)
+sorter-base.gguf  061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a  https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q8_0.gguf
+chat-4b.gguf      3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597  https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+chat-1.7b.gguf    b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897  https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf
+ggml-small.bin    1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
