@@ -61,3 +61,5 @@ training/downloads/
 *.swp
 training/smoke-*/
 training/te-*/
+.claude/
+training/sweep/

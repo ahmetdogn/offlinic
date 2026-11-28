@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offlinic – Praxis-Posteingang</title>
+  <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="offlinic.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
+</head>
+<body class="ofl">
+  <!-- Everything below is static markup. Message data is only ever inserted by app.js via
+       textContent / createElement (never innerHTML), see docs/API.md security rules. -->
+
+  <div id="pin" class="pin" hidden>
+    <form id="pin-form" class="pin__card" autocomplete="off">
+      <span class="brand" data-logo></span>
+      <h1 class="ofl-title" id="pin-title">PIN eingeben</h1>
+      <p class="ofl-body muted" id="pin-hint">Bitte geben Sie die Praxis-PIN ein.</p>
+      <input id="pin-input" class="input input--pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}"
+             minlength="4" maxlength="8" aria-label="PIN" required autofocus>
+      <p id="pin-error" class="form-error" role="alert"></p>
+      <button class="ofl-btn ofl-btn--primary" type="submit" id="pin-submit">Anmelden</button>
+      <p class="ofl-caption muted"><span data-icon="lock"></span> Alle Daten bleiben auf diesem Mac.</p>
+    </form>
+  </div>
+
+  <div id="booting" class="booting" hidden>
+    <span data-loader></span>
+    <p class="ofl-body" id="booting-text">Modelle werden geladen …</p>
+  </div>
+
+  <div id="app" class="shell" hidden>
+    <header class="topbar">
+      <span class="brand" data-logo></span>
+      <nav class="tabs" aria-label="Ansichten">
+        <button class="tab" data-view="heute" aria-current="page"><span data-icon="mail"></span>Heute <span class="tab__count" id="count-offen"></span></button>
+        <button class="tab" data-view="suche"><span data-icon="search"></span>Suche</button>
+        <button class="tab" data-view="cockpit"><span data-icon="cockpit"></span>Cockpit</button>
+      </nav>
+      <div class="topbar__right">
+        <span class="ofl-status" title="Keine Internetverbindung nötig. Nichts wird übertragen.">
+          <span data-icon="lock"></span>Offline – Daten verlassen dieses Gerät nicht</span>
+        <span class="badge badge--mock" id="badge-mock" hidden>Demo-Modus (ohne KI-Modell)</span>
+        <span class="badge badge--warn" id="badge-basis" hidden title="Das feinabgestimmte Modell ist noch nicht installiert.">Tuned = Basisgewichte</span>
+        <button class="ofl-btn ofl-btn--danger" id="btn-record" title="Taste R"><span data-icon="voicemail"></span>Sprachnachricht aufnehmen</button>
+        <button class="icon-btn" id="btn-theme" title="Farbschema wechseln" aria-label="Farbschema wechseln">◐</button>
+        <button class="icon-btn" id="btn-logout" title="Abmelden" aria-label="Abmelden">⏻</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="pane pane--list" aria-label="Nachrichten">
+        <!-- HEUTE -->
+        <div class="view" id="view-heute">
+          <div class="view__head">
+            <div>
+              <p class="ofl-overline muted" id="heute-datum">Heute</p>
+              <h1 class="ofl-title">Posteingang</h1>
+            </div>
+            <div class="counters" id="counters" aria-label="Zähler"></div>
+          </div>
+          <div id="banners" class="banners" aria-live="assertive"></div>
+          <p class="hint112" id="hint112" hidden><strong>Lebensgefahr?</strong> Anrufer auffordern, sofort die <strong>112</strong> zu wählen.</p>
+          <div class="filterbar">
+            <label class="ofl-check"><input type="checkbox" id="show-done">Erledigte anzeigen</label>
+            <span class="ofl-caption muted" id="queue-info"></span>
+            <span class="ofl-caption muted kbd-hint">Tasten: <kbd>J</kbd>/<kbd>K</kbd> wählen · <kbd>E</kbd> erledigt · <kbd>/</kbd> Suche · <kbd>R</kbd> aufnehmen</span>
+          </div>
+          <div class="ofl-list" id="list-heute" role="list"></div>
+          <p class="empty" id="empty-heute" hidden>Keine offenen Nachrichten. 🎉</p>
+        </div>
+
+        <!-- SUCHE -->
+        <div class="view" id="view-suche" hidden>
+          <div class="view__head">
+            <h1 class="ofl-title">Suche</h1>
+          </div>
+          <form id="search-form" class="searchbar" role="search">
+            <span data-icon="search"></span>
+            <input id="search-input" class="input" type="search" placeholder="z. B. Ramipril, Rückruf, Überweisung …" aria-label="Suchbegriff" maxlength="200">
+          </form>
+          <p class="ofl-caption muted" id="search-info">Volltextsuche über alle Nachrichten (lokal, SQLite FTS5).</p>
+          <div class="ofl-list" id="list-suche" role="list"></div>
+        </div>
+
+        <!-- COCKPIT -->
+        <div class="view" id="view-cockpit" hidden>
+          <div class="view__head">
+            <div>
+              <p class="ofl-overline muted">Praxis-Cockpit</p>
+              <h1 class="ofl-title">Auswertung</h1>
+            </div>
+            <span class="ofl-caption muted" id="cockpit-quelle"></span>
+          </div>
+          <div class="metrics" id="cockpit-metrics"></div>
+          <div class="card">
+            <h2 class="ofl-heading">Nachrichten pro Tag und Kategorie <span class="muted ofl-caption">(14 Tage)</span></h2>
+            <div id="chart-tage" class="chart"></div>
+            <div id="legend-tage" class="legend"></div>
+          </div>
+          <div class="grid2">
+            <div class="card">
+              <h2 class="ofl-heading">Eingang nach Uhrzeit</h2>
+              <div id="chart-stunden" class="chart"></div>
+            </div>
+            <div class="card">
+              <h2 class="ofl-heading">Zeit bis erledigt</h2>
+              <table class="table" id="table-zeit"></table>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="card">
+              <h2 class="ofl-heading">Modell-Latenz</h2>
+              <table class="table" id="table-latenz"></table>
+            </div>
+            <div class="card">
+              <h2 class="ofl-heading">Eval- und Benchmark-Läufe</h2>
+              <table class="table" id="table-laeufe"></table>
+            </div>
+          </div>
+          <details class="card sql">
+            <summary class="ofl-heading">Abfragen anzeigen (ClickHouse SQL)</summary>
+            <div id="cockpit-sql"></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- DETAIL -->
+      <section class="pane pane--detail" id="detail" aria-label="Nachricht" aria-live="polite">
+        <div class="detail-empty" id="detail-empty">
+          <span data-loader></span>
+          <p class="ofl-body muted">Nachricht auswählen, um Details, Modellvergleich und Fragen zu sehen.</p>
+        </div>
+        <article id="detail-body" hidden>
+          <div class="detail__head">
+            <span class="ofl-row__channel" id="d-channel"></span>
+            <div class="detail__who">
+              <h2 class="ofl-title" id="d-from"></h2>
+              <p class="ofl-caption muted" id="d-when"></p>
+            </div>
+            <label class="ofl-check"><input type="checkbox" id="d-done">erledigt</label>
+          </div>
+
+          <div class="notfall-box" id="d-notfall" hidden>
+            <span data-icon="alert"></span>
+            <div>
+              <strong>NOTFALL – Rückruf sofort</strong>
+              <span id="d-grund"></span>
+              <span class="ofl-caption">Lebensgefahr? Anrufer auf <strong>112</strong> hinweisen.</span>
+            </div>
+          </div>
+
+          <div class="model-switch">
+            <span class="ofl-label muted">Ergebnis von:</span>
+            <div class="ofl-seg" role="radiogroup" aria-label="Modell">
+              <button role="radio" aria-checked="false" data-model="base">Basismodell</button>
+              <button role="radio" aria-checked="true" data-model="tuned">Unser Modell</button>
+            </div>
+            <span class="ofl-caption muted" id="d-model-info"></span>
+          </div>
+
+          <dl class="facts" id="d-facts"></dl>
+          <p class="ofl-body summary" id="d-summary"></p>
+
+          <div class="block" id="d-audio-block" hidden>
+            <button class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="d-play"><span data-icon="play"></span>Abspielen</button>
+            <audio id="d-audio" controls hidden></audio>
+            <span class="ofl-caption muted" id="d-audio-info"></span>
+          </div>
+          <div class="block">
+            <p class="ofl-overline muted" id="d-text-label">Text</p>
+            <p class="ofl-body-strong" id="d-subject"></p>
+            <p class="ofl-body message-text" id="d-text"></p>
+          </div>
+
+          <div class="block compare">
+            <div class="compare__head">
+              <p class="ofl-overline muted">Live-Vergleich: Basismodell ↔ unser Modell</p>
+              <button class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="d-compare">Beide Modelle neu ausführen</button>
+            </div>
+            <table class="table compare__table" id="d-compare-table"></table>
+            <p class="ofl-caption muted" id="d-compare-note"></p>
+            <details id="d-raw" hidden><summary class="ofl-caption">Rohausgabe der Modelle</summary>
+              <div class="grid2"><pre id="d-raw-base"></pre><pre id="d-raw-tuned"></pre></div></details>
+          </div>
+
+          <div class="block chat">
+            <p class="ofl-overline muted"><span data-icon="chat"></span> Frag zu dieser Nachricht</p>
+            <div id="d-chat-log" class="chat__log"></div>
+            <form id="d-chat-form" class="chat__form">
+              <input id="d-chat-input" class="input" maxlength="500" placeholder="z. B. Was genau möchte die Patientin?" aria-label="Frage">
+              <button class="ofl-btn ofl-btn--primary ofl-btn--sm" type="submit">Fragen</button>
+            </form>
+            <div class="chat__suggest" id="d-chat-suggest"></div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Record / add dialog -->
+  <dialog id="dlg-add" class="dialog">
+    <form method="dialog" class="dialog__card" id="dlg-form">
+      <div class="dialog__head">
+        <h2 class="ofl-title">Neue Nachricht</h2>
+        <div class="ofl-seg" role="radiogroup" aria-label="Art">
+          <button type="button" role="radio" aria-checked="true" data-add="voice">Sprachnachricht</button>
+          <button type="button" role="radio" aria-checked="false" data-add="mail">E-Mail</button>
+        </div>
+      </div>
+      <div id="add-voice">
+        <p class="ofl-body muted">Aufnahme wie auf dem Anrufbeantworter. Transkription mit Whisper – lokal auf diesem Mac.</p>
+        <div class="recorder">
+          <button type="button" class="rec-btn" id="rec-toggle" aria-label="Aufnahme starten"><span class="rec-dot"></span></button>
+          <div>
+            <p class="ofl-metric" id="rec-time">0:00</p>
+            <p class="ofl-caption muted" id="rec-state">Bereit</p>
+          </div>
+        </div>
+        <label class="field"><span class="ofl-label">Anrufer (optional)</span>
+          <input class="input" id="rec-from" placeholder="+49 …" maxlength="60"></label>
+        <label class="field"><span class="ofl-label">… oder Audiodatei wählen</span>
+          <input class="input" id="rec-file" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac,.caf,.aiff"></label>
+      </div>
+      <div id="add-mail" hidden>
+        <label class="field"><span class="ofl-label">Von</span><input class="input" id="mail-from" maxlength="120" placeholder="patientin@example.de"></label>
+        <label class="field"><span class="ofl-label">Betreff</span><input class="input" id="mail-subject" maxlength="200"></label>
+        <label class="field"><span class="ofl-label">Text</span><textarea class="input" id="mail-text" rows="6" maxlength="20000"></textarea></label>
+      </div>
+      <p class="form-error" id="add-error" role="alert"></p>
+      <div class="job" id="add-job" hidden><span data-loader></span><span id="add-job-text"></span></div>
+      <div class="dialog__foot">
+        <button type="button" class="ofl-btn ofl-btn--ghost" id="add-cancel">Schließen</button>
+        <button type="button" class="ofl-btn ofl-btn--primary" id="add-send" disabled>Einsortieren</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
