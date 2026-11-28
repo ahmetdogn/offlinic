@@ -50,11 +50,12 @@ class App:
             raise RuntimeError("Refusing to start: the patient database is not encrypted at rest (SQLCipher missing).")
         logging.info("SQLite encrypted at rest (SQLCipher): %s, key in %s", self.store.encrypted, self.key_store)
         try:
-            self.analytics = Analytics(config.DATA_DIR / "chdb")
+            self.analytics = Analytics(config.DATA_DIR / "chdb", key=key)
             if seed and settings.seed_history and self.analytics.is_empty():
                 n = self.analytics.seed_history()
                 logging.info("seeded %d synthetic history events into chDB", n)
             runs = self.analytics.load_all_runs(config.ROOT)
+            self.analytics.checkpoint()
             logging.info("chDB run tables: %s", runs)
         except Exception:
             logging.exception("chDB unavailable - cockpit disabled")

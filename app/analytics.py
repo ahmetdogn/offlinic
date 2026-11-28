@@ -15,10 +15,16 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import io
 import logging
+import os
 import random
 import re
+import shutil
+import tempfile
 import threading
+import time
+import zipfile
 from pathlib import Path
 from typing import Any, Optional
 
@@ -106,21 +112,133 @@ def _ts(t: Optional[dt.datetime] = None) -> str:
 _SAFE_NAME = re.compile(r"^[a-z0-9_]{1,48}$")
 
 
+_KEY_RE = re.compile(r"[0-9a-f]{64}")
+_SEAL_INTERVAL_S = 30.0
+
+
+def _sealed_connect(container: Path, key: str):
+    """Open (creating, mode 600) the SQLCipher container that holds the encrypted chDB snapshot."""
+    try:
+        import sqlcipher3
+    except ImportError as e:  # fail closed: never fall back to plaintext analytics
+        raise RuntimeError("sqlcipher3 is required to encrypt the analytics store at rest") from e
+    container.parent.mkdir(parents=True, exist_ok=True)
+    old = os.umask(0o077)
+    try:
+        con = sqlcipher3.connect(str(container), timeout=10, check_same_thread=False)
+    finally:
+        os.umask(old)
+    con.execute(f"PRAGMA key = \"x'{key}'\"")  # validated hex, not user input
+    try:
+        con.execute("CREATE TABLE IF NOT EXISTS snapshot "
+                    "(id INTEGER PRIMARY KEY CHECK (id = 1), data BLOB NOT NULL)")
+    except Exception as e:
+        con.close()
+        raise RuntimeError(f"{container.name} cannot be opened with this key (Keychain entry changed "
+                           "or file damaged). Move it away to start fresh.") from e
+    return con
+
+
+def _zip_dir(src: Path) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(src.rglob("*")):
+            if p.is_symlink():
+                continue
+            rel = p.relative_to(src).as_posix()
+            if p.is_dir():
+                z.write(p, rel + "/")
+            elif p.is_file():
+                z.write(p, rel)
+    return buf.getvalue()
+
+
 class Analytics:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, key: Optional[str] = None):
+        """key: 64 hex chars -> the persistent store is sealed at rest with SQLCipher (AES-256).
+
+        chDB itself has no at-rest encryption, so with a key the live database files only exist in a
+        private temporary working directory (mode 700, outside the data directory) while the app
+        runs. What persists under the data directory is an encrypted snapshot, written periodically
+        and on close(). A plaintext `path` left by an older version is migrated and removed.
+        """
         from chdb import session as chs
 
-        self.path = Path(path)
-        self.path.mkdir(parents=True, exist_ok=True)
+        if key is not None and not _KEY_RE.fullmatch(key):
+            raise ValueError("analytics key must be 64 hex characters")
         self._lock = threading.Lock()
+        self._key = key
+        self._closed = False
+        self._dirty = False
+        self._last_seal = time.monotonic()
+        self._sealed: Optional[Path] = None
+        if key is None:
+            self.path = Path(path)
+            self.path.mkdir(parents=True, exist_ok=True)
+        else:
+            legacy = Path(path)
+            self._sealed = legacy.parent / (legacy.name + ".sealed.db")
+            self.path = Path(tempfile.mkdtemp(prefix="offlinic-chdb-"))
+            os.chmod(self.path, 0o700)
+            try:
+                self._restore(legacy)
+            except Exception:
+                shutil.rmtree(self.path, ignore_errors=True)
+                raise
         self._sess = chs.Session(str(self.path))
         for stmt in DDL:
             self._exec(stmt)
+        if self._sealed is not None:
+            self.checkpoint()
+
+    # ------------------------------------------------------------------ encrypted persistence
+    def _restore(self, legacy: Path) -> None:
+        con = _sealed_connect(self._sealed, self._key)
+        try:
+            row = con.execute("SELECT data FROM snapshot WHERE id = 1").fetchone()
+        finally:
+            con.close()
+        if row:
+            with zipfile.ZipFile(io.BytesIO(bytes(row[0]))) as z:
+                z.extractall(self.path)  # zipfile strips absolute paths and '..' components
+        elif legacy.is_dir():
+            shutil.copytree(legacy, self.path, dirs_exist_ok=True, symlinks=False)
+            self._seal()  # encrypted copy must exist before the plaintext original is removed
+        if legacy.is_dir():
+            shutil.rmtree(legacy)
+            log.info("removed plaintext chDB directory %s (now stored encrypted)", legacy)
+
+    def _seal(self) -> None:
+        """Write the encrypted snapshot. Caller must hold self._lock (or be single-threaded)."""
+        data = _zip_dir(self.path)
+        con = _sealed_connect(self._sealed, self._key)
+        try:
+            with con:
+                con.execute("INSERT OR REPLACE INTO snapshot (id, data) VALUES (1, ?)", (data,))
+        finally:
+            con.close()
+        self._dirty = False
+        self._last_seal = time.monotonic()
+
+    def checkpoint(self) -> None:
+        """Persist the encrypted snapshot now (no-op for an unencrypted store)."""
+        if self._sealed is None:
+            return
+        with self._lock:
+            if not self._closed:
+                self._seal()
 
     # ------------------------------------------------------------------ low level
     def _exec(self, sql: str) -> None:
         with self._lock:
             self._sess.query(sql)
+            if self._sealed is not None:
+                self._dirty = True
+                if time.monotonic() - self._last_seal >= _SEAL_INTERVAL_S:
+                    try:
+                        self._seal()
+                    except Exception:
+                        log.exception("could not write encrypted chDB snapshot")
 
     def query(self, sql: str) -> list[dict]:
         with self._lock:
@@ -129,10 +247,22 @@ class Analytics:
         return [json.loads(line) for line in text.splitlines() if line.strip()]
 
     def close(self) -> None:
-        try:
-            self._sess.close()
-        except Exception:  # pragma: no cover
-            pass
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            try:
+                self._sess.close()
+            except Exception:  # pragma: no cover
+                pass
+            if self._sealed is not None:
+                try:
+                    self._seal()
+                except Exception:
+                    # Keep the working directory so no data is lost; it is private (mode 700).
+                    log.exception("could not write encrypted chDB snapshot on close")
+                    return
+                shutil.rmtree(self.path, ignore_errors=True)
 
     # ------------------------------------------------------------------ events
     def log_classified(self, nachricht_id: int, kanal: str, result: dict, *, quelle: str = "live",
