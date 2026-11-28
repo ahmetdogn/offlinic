@@ -43,9 +43,16 @@ RED_FLAGS += [
 ]
 _COMPILED = [(label, re.compile(p)) for label, p in RED_FLAGS]
 
-# A sentence that explicitly denies an acute situation ("kein Notfall", "keine Beschwerden mehr")
-# suppresses matches in that same sentence only.
-_NEGATION = re.compile(r"\b(kein|keine|nicht)\b.{0,25}(notfall|akut|beschwerden|schmerzen)|\bnur\b.{0,15}rezept")
+# A negation suppresses a symptom only if it directly precedes that symptom's match
+# ("keine Brustschmerzen", "keine starken Schmerzen in der Brust"), allowing at most one
+# harmless modifier. A generic denial elsewhere in the sentence ("kein Notfall, aber ...") does not.
+_SCOPED_NEGATION = re.compile(
+    r"\b(kein|keine|keinen|keiner|keinerlei|ohne)\s+"
+    r"((akute|akuten|akuter|starke|starken|starker|weitere|weiteren|erneute|erneuten)\s+)?$")
+# Categories whose mention is never suppressed by a negation.
+_NEVER_NEGATED = {"Atemnot", "Bewusstlosigkeit", "Suizidgedanken"}
+# Only these categories may be suppressed as a past, resolved symptom in a message denying urgency.
+_RESOLVABLE = {"Brustschmerzen", "Kind mit hohem Fieber"}
 
 
 class SafetyResult(TypedDict):
@@ -73,14 +80,22 @@ def red_flags(text: str) -> list[str]:
     folded = _fold(text)
     denies = bool(_DENIAL.search(folded))
     for sentence in re.split(r"(?<=[.!?\n])\s+", folded):
-        if (_NEGATION.search(sentence) and not _ACUTE.search(sentence)
-                and not re.search(r"atemnot|luftnot|bewusstlos|suizid", sentence)):
-            continue
-        if denies and _RESOLVED.search(sentence) and not _ACUTE.search(sentence):
-            continue
+        acute = bool(_ACUTE.search(sentence))
+        # A generic denial ("kein Notfall") never suppresses a symptom on its own. Only a
+        # negation that directly scopes the matched symptom ("keine Brustschmerzen") does,
+        # and only for the symptom it governs, not for the rest of the sentence.
+        resolved = denies and bool(_RESOLVED.search(sentence)) and not acute
         for label, rx in _COMPILED:
-            if label not in hits and rx.search(sentence):
+            if label in hits:
+                continue
+            for m in rx.finditer(sentence):
+                if (not acute and label not in _NEVER_NEGATED
+                        and _SCOPED_NEGATION.search(sentence[:m.start()])):
+                    continue
+                if resolved and label in _RESOLVABLE:
+                    continue
                 hits.append(label)
+                break
     return hits
 
 
