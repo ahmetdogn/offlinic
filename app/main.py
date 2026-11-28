@@ -62,6 +62,18 @@ class App:
         self.api = create_app(self.engine, self.store, self.analytics, self.ingest, self.auth, port)
         self._watch = watch
         self.startup = {"init_s": round(time.perf_counter() - t0, 2)}
+        import atexit
+
+        atexit.register(self.shutdown)
+
+    def shutdown(self) -> None:
+        """Stop workers, then free models and chDB before Python tears down (avoids Metal abort)."""
+        self.ingest.stop()
+        for t in self.ingest._threads:
+            t.join(timeout=5)
+        self.engine.close()
+        if self.analytics is not None:
+            self.analytics.close()
 
     def start_server(self) -> None:
         import uvicorn

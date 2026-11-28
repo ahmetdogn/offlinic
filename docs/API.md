@@ -67,7 +67,8 @@ async function api(path, opts = {}) {
   "modell": "tuned",
   "status": "offen",                    // "offen" | "erledigt"
   "erledigt_am": null,
-  "audio": true                         // voicemail audio available
+  "audio": true,                        // voicemail audio available
+  "sprache": "de"                       // spoken language of a voicemail (whisper detection); "de" for emails
 }
 ```
 
@@ -154,7 +155,10 @@ NachrichtKurz plus:
 
 ```json
 {
-  "text": "full email body or voicemail transcript",
+  "text": "full email body or voicemail transcript (German)",
+  "text_original": null,           // voicemail in another language: the caller's own words; "text" is then
+                                   // the local German translation the model classified. Show both
+                                   // ("Original (EN)" / "Deutsch, maschinell übersetzt").
   "quelle": "upload",              // upload | ordner | demo | api
   "audio_url": "/api/nachricht/17/audio",   // null for emails; fetch with the token header, play via blob URL
   "audio_dauer_s": 18.4,

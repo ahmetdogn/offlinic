@@ -110,13 +110,19 @@ class Ingest:
     def _run(self, job: Job) -> None:
         try:
             transkript_ms = audio_dauer = audio_name = None
+            sprache, text_original = "de", None
             if job.kind == "voicemail":
                 p = job.payload
                 audio = Path(p["audio"])
                 audio_dauer = audio_duration_s(audio)
                 t0 = time.perf_counter()
-                text = self.engine.transcribe(audio)
+                tr = self.engine.transcribe_detail(audio)
                 transkript_ms = round((time.perf_counter() - t0) * 1000, 1)
+                sprache, text_original, text = tr["sprache"], None, tr["text"]
+                if sprache != "de":
+                    # The sorter and the safety net are German: classify a German translation,
+                    # keep the caller's own words next to it.
+                    text_original, text = text, self.engine.to_german(text, sprache)
                 job.transkript, job.status = text, "transkribiert"
                 mail = {"kanal": "voicemail", "absender": p["absender"], "betreff": None, "text": text,
                         "eingang": p.get("eingang") or _now()}
@@ -126,8 +132,16 @@ class Ingest:
                 mail, quelle = job.payload["mail"], job.payload["quelle"]
                 mail["eingang"] = mail.get("eingang") or _now()  # None from the API model too
             result = self.engine.classify(mail, "tuned")
+            if text_original:  # safety net also reads the caller's original words (English red flags)
+                from app.safety import apply_backstop
+                net = apply_backstop(text_original, result["final_prioritaet"])
+                if net["hochgestuft"]:
+                    result["final_prioritaet"] = "notfall"
+                    result["sicherheitsnetz"] = {"treffer": sorted(set(result["sicherheitsnetz"]["treffer"]) | set(net["treffer"])),
+                                                 "hochgestuft": True}
             nid = self.store.insert(mail, result, quelle=quelle, audio_datei=audio_name,
-                                    audio_dauer_s=audio_dauer, transkript_ms=transkript_ms)
+                                    audio_dauer_s=audio_dauer, transkript_ms=transkript_ms,
+                                    sprache=sprache, text_original=text_original)
             if self.analytics is not None:
                 try:
                     self.analytics.log_classified(nid, mail["kanal"], result, quelle=quelle,

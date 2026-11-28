@@ -168,3 +168,29 @@ def test_translate_chunks_long_text():
     parts = _chunks(text)
     assert len(parts) > 1 and all(len(p) <= 1300 for p in parts)
     assert "".join(parts).replace("\n", "").replace(" ", "") == text.replace("\n", "").replace(" ", "")
+
+
+def test_foreign_voicemail_is_translated_before_classifying(offlinic, client, tmp_path):
+    """English voicemail: transcribed in English, classified on a German translation, both stored."""
+    import subprocess
+
+    from app.tests.conftest import wait_job
+
+    wav = tmp_path / "en.wav"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=300:duration=2",
+                    "-ar", "16000", "-ac", "1", str(wav)], check=True)
+    eng = offlinic.engine
+    orig_td, orig_de = eng.transcribe_detail, eng.to_german
+    eng.transcribe_detail = lambda p: {"text": "My wife has severe chest pain, please call back.",
+                                       "sprache": "en", "sprache_p": 0.99}
+    eng.to_german = lambda text, source: "Meine Frau hat starke Schmerzen, bitte zurückrufen."  # weak translation
+    try:
+        r = client.post("/api/voicemail", files={"datei": ("en.wav", wav.read_bytes(), "audio/wav")})
+        j = wait_job(client, r.json()["job_id"])
+    finally:
+        eng.transcribe_detail, eng.to_german = orig_td, orig_de
+    d = client.get(f"/api/nachricht/{j['nachricht_id']}").json()
+    assert d["sprache"] == "en" and d["text_original"].startswith("My wife")
+    assert d["text"].startswith("Meine Frau")
+    # the German translation lost "Brust", but the English red flag on the original still raises it
+    assert d["final_prioritaet"] == "notfall" and "Brustschmerzen" in d["sicherheitsnetz"]["treffer"]

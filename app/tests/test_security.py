@@ -188,3 +188,36 @@ def test_server_binds_localhost_only():
     from app import config
 
     assert config.HOST == "127.0.0.1"
+
+
+def test_english_red_flags_and_no_false_alarms():
+    from app.safety import red_flags
+
+    assert "Brustschmerzen" in red_flags("My wife has severe chest pain and she is sweating a lot.")
+    assert "Schlaganfall-Zeichen" in red_flags("I think my husband is having a stroke, his face is drooping")
+    assert "Atemnot" in red_flags("my father can't breathe properly")
+    # regressions: ward names and product names are not emergencies
+    assert red_flags("Entlassbrief der Stroke Unit: Patient stabil, Kontrolle in 4 Wochen.") == []
+    assert red_flags("Unser neues Anaphylaxie-Notfallset ist ab sofort erhältlich.") == []
+    assert "Allergische Reaktion" in red_flags("mein Sohn hat einen anaphylaktischen Schock")
+
+
+def test_store_migrates_old_schema(tmp_path):
+    import sqlite3
+
+    from app.store import Store
+
+    db = tmp_path / "old.db"
+    c = sqlite3.connect(db)
+    c.execute("CREATE TABLE nachrichten (id INTEGER PRIMARY KEY AUTOINCREMENT, kanal TEXT NOT NULL, "
+              "absender TEXT NOT NULL, betreff TEXT, text TEXT NOT NULL, eingang TEXT NOT NULL, quelle TEXT NOT NULL, "
+              "audio_datei TEXT, audio_dauer_s REAL, kategorie TEXT NOT NULL, prioritaet TEXT NOT NULL, "
+              "final_prioritaet TEXT NOT NULL, aktion TEXT, frist TEXT, zusammenfassung TEXT NOT NULL DEFAULT '', "
+              "sicherheitsnetz TEXT NOT NULL DEFAULT '{}', modell TEXT NOT NULL, backend TEXT NOT NULL, "
+              "parse_status TEXT NOT NULL, latenz_ms REAL, transkript_ms REAL, status TEXT NOT NULL DEFAULT 'offen', "
+              "erledigt_am TEXT, erstellt_am TEXT NOT NULL)")
+    c.commit()
+    c.close()
+    s = Store(db)  # plain (unencrypted) path: migration must add the new columns
+    cols = {r[1] for r in s._conn().execute("PRAGMA table_info(nachrichten)")}
+    assert {"sprache", "text_original"} <= cols

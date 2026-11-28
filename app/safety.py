@@ -25,10 +25,21 @@ RED_FLAGS: list[tuple[str, str]] = [
                              r"|(spricht|redet|sprache|sprechen)\b.{0,45}(verwaschen|undeutlich|lallend)|findet (die|keine) worte"),
     ("Bewusstlosigkeit", r"bewusstlos|ohnmaechtig|nicht (mehr )?ansprechbar|zusammengebrochen|kollabiert|krampfanfall"),
     ("Starke Blutung", r"(starke|heftige|massive) blutung|blutet (stark|sehr|heftig)|blut erbrochen|bluterbrechen"),
-    ("Allergische Reaktion", r"anaphyla|allergischer schock|zunge schwillt|hals schwillt zu|quaddeln und (atemnot|luftnot)"),
+    ("Allergische Reaktion", r"anaphyla(?!\w*-?(notfall)?(set|kit|schulung|training))|allergischer schock|zunge schwillt|hals schwillt zu|quaddeln und (atemnot|luftnot)"),
     ("Suizidgedanken", r"suizid|umbringen|nicht mehr leben|mir etwas antun|mir was antun|selbstmord"),
     ("Kind mit hohem Fieber", r"(kind|baby|saeugling|tochter|sohn).{0,80}(4[01][,.]?\d? ?grad|fieber.{0,30}(apathisch|teilnahmslos|schlapp|nicht (mehr )?wach))"),
     ("Blaue/graue Haut", r"(grau|blau|fahl) (im gesicht|angelaufen|anlaufen)|blaue lippen|lippen (sind|werden) blau"),
+]
+# English red flags for callers who do not speak German (voicemails are transcribed in the caller's
+# language and translated; these catch the original words even if the translation is weak).
+RED_FLAGS += [
+    ("Brustschmerzen", r"chest (pain|pressure|tightness)|pain in (my|his|her) chest|heart attack"),
+    ("Atemnot", r"(can'?t|cannot|can not) breathe|short(ness)? of breath|struggling to breathe|choking"),
+    ("Schlaganfall-Zeichen", r"\bstroke\b(?! unit)|face (is )?droop|slurred speech|(can'?t|cannot) (lift|move) (his|her|my) arm"),
+    ("Bewusstlosigkeit", r"unconscious|passed out|not responding|unresponsive|collapsed|seizure"),
+    ("Starke Blutung", r"(heavy|severe) bleeding|bleeding (heavily|a lot)|vomiting blood"),
+    ("Allergische Reaktion", r"anaphyla(?!\w*-?(notfall)?(set|kit|schulung|training))|throat (is )?(closing|swelling)|tongue (is )?swelling"),
+    ("Suizidgedanken", r"suicid|kill (my|him|her)self|end (my|his|her) life"),
 ]
 _COMPILED = [(label, re.compile(p)) for label, p in RED_FLAGS]
 

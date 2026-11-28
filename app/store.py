@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 SUMMARY_FIELDS = ("id", "kanal", "absender", "betreff", "eingang", "kategorie", "prioritaet",
                   "final_prioritaet", "aktion", "frist", "zusammenfassung", "sicherheitsnetz",
-                  "modell", "status", "erledigt_am", "audio_datei")
+                  "modell", "status", "erledigt_am", "audio_datei", "sprache")
 
 
 def now_iso() -> str:
@@ -108,6 +108,10 @@ class Store:
         self._write_lock = threading.Lock()
         with self._conn() as c:
             c.executescript(SCHEMA)
+            cols = {r[1] for r in c.execute("PRAGMA table_info(nachrichten)")}
+            for col, ddl in (("sprache", "TEXT NOT NULL DEFAULT 'de'"), ("text_original", "TEXT")):
+                if col not in cols:  # migrate databases created before language detection
+                    c.execute(f"ALTER TABLE nachrichten ADD COLUMN {col} {ddl}")
         for suffix in ("", "-wal", "-shm"):
             p = Path(str(self.path) + suffix)
             if p.exists():
@@ -139,7 +143,8 @@ class Store:
 
     # ------------------------------------------------------------------ write
     def insert(self, mail: dict, result: dict, *, quelle: str, audio_datei: Optional[str] = None,
-               audio_dauer_s: Optional[float] = None, transkript_ms: Optional[float] = None) -> int:
+               audio_dauer_s: Optional[float] = None, transkript_ms: Optional[float] = None,
+               sprache: str = "de", text_original: Optional[str] = None) -> int:
         row = {
             "kanal": mail["kanal"], "absender": mail.get("absender") or "unbekannt",
             "betreff": mail.get("betreff"), "text": mail.get("text") or "",
@@ -153,6 +158,7 @@ class Store:
             "modell": result.get("modell", "tuned"), "backend": result.get("backend", "?"),
             "parse_status": result.get("parse_status", "?"), "latenz_ms": result.get("latenz_ms"),
             "transkript_ms": transkript_ms, "erstellt_am": now_iso(),
+            "sprache": sprache, "text_original": text_original,
         }
         cols = ", ".join(row)
         qs = ", ".join("?" for _ in row)
@@ -202,7 +208,7 @@ class Store:
         if r is None:
             return None
         d = self._summary(r, ("text", "quelle", "audio_dauer_s", "backend", "parse_status",
-                              "latenz_ms", "transkript_ms", "erstellt_am"))
+                              "latenz_ms", "transkript_ms", "erstellt_am", "text_original"))
         d["audio_datei"] = r["audio_datei"]
         return d
 
