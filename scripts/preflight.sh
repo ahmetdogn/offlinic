@@ -34,7 +34,16 @@ else pass "secrets: no .env ever committed"; fi
 if git check-ignore -q .env; then pass "secrets: .env is git-ignored"; else fail "secrets: .env not in .gitignore"; fi
 
 # ------------------------------------------------------------------ tracked files
-big="$(git ls-files -z | xargs -0 -I{} sh -c 'test -f "{}" && s=$(stat -f%z "{}") && [ "$s" -gt 10485760 ] && echo "{} ($s bytes)"' 2>/dev/null)"
+# Pathnames are read as NUL-delimited data into a shell variable and only ever expanded as quoted
+# arguments; they are never interpolated into code that a shell parses (no `sh -c` / `xargs -I{}`).
+big=""
+while IFS= read -r -d '' f; do
+  [[ -f "$f" ]] || continue
+  s="$(stat -f%z -- "$f" 2>/dev/null)" || continue
+  if [[ "$s" =~ ^[0-9]+$ ]] && (( s > 10485760 )); then
+    big+="${big:+$'\n'}$f ($s bytes)"
+  fi
+done < <(git ls-files -z)
 [[ -z "$big" ]] && pass "repo: no tracked file > 10 MB" || fail "repo: large tracked files: $big"
 models="$(git ls-files | grep -E '\.(gguf|safetensors|bin)$' || true)"
 [[ -z "$models" ]] && pass "repo: no model weights tracked" || fail "repo: model files tracked: $models"
