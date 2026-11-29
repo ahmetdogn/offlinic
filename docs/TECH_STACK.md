@@ -44,6 +44,7 @@ app code.
 | Component | Where | Notes |
 |---|---|---|
 | Prompt format and output parser | `shared/prompt_format.py`, tests in `shared/test_prompt_format.py` | Training, eval and app all use the same `SYSTEM_PROMPT`, `build_prompt()` and `parse_output()`, so the model sees the same input it was trained on |
+| Attachment block (app only) | `app/ingest.py` `sorter_view` / `attachment_note`, tests in `app/tests/test_attachments.py` | For emails with attachments the app appends, after the body, `[Anhang: … – Inhalt:]` + PDF text + `[Ende Anhang]` (other files: one `… – Inhalt nicht gelesen]` line), cut to fit `MAX_TEXT_CHARS`. **This is the one input form the model was not trained on**; it is checked separately by `eval/check_attachments.py`, not by the held-out eval ([EVAL.md](EVAL.md#limitations)). The safety net gets `safety_text()` (subject + body only) |
 
 ## Data handling and retention
 
@@ -77,6 +78,7 @@ retention: we suggest deleting `erledigt` messages and their audio after a perio
 | `distil` CLI 0.43 | All distil labs platform jobs |
 | Hugging Face Hub | Hosting the GGUF for `scripts/setup.sh`. Only setup downloads from it, never the app at runtime |
 | ffmpeg | Also used at runtime (see runtime table); in dev: optional background noise for the audio test set |
+| `app/pdftext.py` `build_pdf` | Writes minimal real PDFs with a text layer (no extra library) for the attachment tests, `eval/check_attachments.py` and the video's demo mail (`scripts/make_demo_pdf_mail.py`); the app itself never writes PDFs |
 | Claude Code | Coding assistant during the hackathon |
 
 ## ClickHouse (chDB): why and how
