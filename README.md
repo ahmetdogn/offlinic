@@ -8,6 +8,9 @@ priority, and puts possible emergencies in red at the top: **entirely on the pra
 with Wi-Fi off.** It uses a small model fine-tuned with [distil labs](https://www.distillabs.ai/),
 local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practice cockpit.
 
+![Offlinic inbox: three possible emergencies pinned in red at the top, live base-vs-fine-tuned comparison on the right](docs/images/app-inbox-light.png)
+<sub>Demo data, UI run with a mock classifier; see [Screenshots](#screenshots).</sub>
+
 > **Why offline?** Patient messages are covered by medical confidentiality (§ 203 StGB, German
 > Criminal Code) and are health data under GDPR Art. 9. Sending them to a cloud AI is not an
 > option for most practices. Offlinic opens no outbound network connection at runtime, and we
@@ -42,6 +45,22 @@ scripts/setup.sh                  # ~10 min once: venv, Metal builds, sha256-ver
 ./start.command --demo            # native window, fills the inbox with 40 demo messages
 open Offlinic.app                 # or double-click it / drag it to the Dock (built by setup.sh)
 ```
+
+### Screenshots
+
+The screenshots were taken with `--mock --demo`: the UI and data are the real app, but a keyword
+mock stands in for the models (hence the "Demo mode (no AI model)" badge). The measured model
+numbers are the ones in the table above.
+
+| Inbox (dark mode) | Practice cockpit (chDB, offline) |
+|---|---|
+| ![Inbox in dark mode](docs/images/app-inbox-dark.png) | ![Practice cockpit with messages per day, time of day and time to done](docs/images/app-cockpit.png) |
+
+**Under the hood:** every message goes through `Engine.classify()`: the fine-tuned local model
+via llama.cpp, then the red-flag safety net, which can only ever raise a message to emergency
+([app/engine.py](app/engine.py), [app/safety.py](app/safety.py)).
+
+![Engine.classify() in app/engine.py](docs/images/code-classify.png)
 
 ### Time saved per practice: an **estimate**, not measured
 
