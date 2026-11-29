@@ -108,7 +108,7 @@ a stopwatch.
 | Messages encrypted at rest (SQLCipher, key in macOS Keychain) | `docs/security/SECURITY.md` |
 | Gradium: voicemail audio test set (TTS → 8 kHz phone line → Whisper → model), end-to-end emergency recall base 3/5 → fine-tuned 5/5 | `eval/results_audio.md` |
 | Tavily: safety net audited against 67 pages from official health sites; the gaps found were added to `app/safety.py` with tests | `eval/red_flag_audit.md`, `app/tests/test_safety_audit_gaps.py` |
-| Two-factor login: offered right after the first PIN (skippable), authenticator code checked on the Mac (works with Wi-Fi off), the same QR code can go on several phones (practice phone, staff); Vonage Verify SMS confirms the recovery number and is the recovery path; Vonage receives only the phone number | `app/twofa.py`, `app/vonage_verify.py`, `docs/security/SECURITY.md` "Two-factor login (Vonage)". Real SMS test passed Sun ~01:30 (code to a German mobile, verified) |
+| Two-factor login: offered right after the first PIN (skippable), authenticator code checked on the Mac (works with Wi-Fi off), the same QR code can go on several phones (practice phone, staff); Vonage Verify SMS confirms the recovery number and is the recovery path; Vonage receives the phone number (plus brand, language, code length) to send a code, and only its request ID and the entered code to check it; never patient data | `app/twofa.py`, `app/vonage_verify.py`, `docs/security/SECURITY.md` "Two-factor login (Vonage)". Real SMS test passed Sun ~01:30 (code to a German mobile, verified) |
 | Someone at the unlocked front-desk Mac cannot redirect SMS recovery to their own phone: changing the recovery number needs the PIN + the current app code while 2FA is on | `app/twofa.py` `phone_start`, `test_changing_recovery_number_needs_pin_and_code_while_2fa_is_on`, `docs/security/SECURITY.md` |
 | PDF attachments: text read on the Mac (pypdf, in a separate process with a time and memory limit), translated into English if needed, translated with the email; the sorter model reads it, the safety net only the mail's own words. Scans/images: not read (no OCR) | `app/pdftext.py`, `app/ingest.py`, `app/tests/test_attachments.py`, README "Safety net and limits" |
 | Attachment check (separate from the held-out set): 14 hand-built emails, PASS 14/14; an emergency written only inside a PDF turned red, a discharge letter with past chest pain stayed calm. **Q&A only, say "in our test"** | `docs/EVAL.md` "Attachment check", `review/from_B.md` G5 |
@@ -129,7 +129,8 @@ a stopwatch.
   model or its inputs, and the eval scripts run the models without the app's login (docs/EVAL.md
   "Limitations"). The 2FA checks are security tests (docs/security/SECURITY.md).
 - *"Does 2FA break the offline promise?"* No. Login never needs the internet; only number confirmation
-  and SMS recovery do, and Vonage receives only the phone number.
+  and SMS recovery do. Vonage receives the phone number to send a code, and to check it only the code
+  itself; never message content or patient data (exact list: docs/API.md "Data leaving the Mac").
 
 ## Likely Q&A on attachments
 
