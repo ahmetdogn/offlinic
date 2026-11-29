@@ -47,8 +47,10 @@ is staffed by several people; turning 2FA off and on again issues a new secret a
 | Daily login | **no** | `POST /api/login` with the correct PIN returns a 120 s ticket (not a session token); `POST /api/login/2fa` with the app code returns the token |
 | Recovery | yes, on demand | ticket (= correct PIN) + `POST /api/login/2fa/sms` → Vonage SMS to the verified number. Without the PIN nobody can trigger SMS to the owner's phone |
 
-Data sent to Vonage (`api.nexmo.com`): the phone number, the brand "Offlinic", locale and code length.
-No message content, no patient data. Credentials: Keychain item "Offlinic Vonage" (or env
+Data sent to Vonage (`api.nexmo.com`): to send a code (`/api/2fa/telefon`, `/api/login/2fa/sms`) the
+phone number, the brand "Offlinic", locale and code length; to check a code (`/api/2fa/telefon/bestaetigen`,
+`/api/login/2fa/sms/pruefen`) only Vonage's request ID and the entered code. Only these four endpoints,
+only on request ([docs/API.md](../API.md), "Data leaving the Mac"). No message content, no patient data. Credentials: Keychain item "Offlinic Vonage" (or env
 `VONAGE_API_KEY`/`VONAGE_API_SECRET`). The runtime socket audit (`offline_check.sh`) runs with 2FA off,
 and the static scan allows exactly this one module, lazily imported by `app/twofa.py`.
 
