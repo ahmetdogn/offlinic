@@ -313,7 +313,8 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
     def login_2fa_sms_check(body: TicketCodeIn):
         if sms is None:
             raise HTTPException(503, "SMS-Anmeldung ist nicht eingerichtet")
-        return {"token": _2fa(sms.check, body.ticket, body.code, audit="login_2fa_sms")}
+        token = _2fa(sms.check, body.ticket, body.code, audit="login_2fa_sms")
+        return {"token": token, **_rec_left()}
 
     @app.get("/api/2fa")
     def twofa_info():
