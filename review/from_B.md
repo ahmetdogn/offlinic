@@ -44,7 +44,13 @@ at14 (emergency written only inside the PDF) is caught by the model with the PDF
 
 **Other B changes since G2:** README Gemini row now reports the judge scores (`d35fed9`); PDF tests skip with a clear reason without pypdf (`f15207f`).
 
-**Open decision:** Vonage SMS vs the "Never online" tagline (README lines 3/13/79, checklist tagline). Waiting for A.
+~~**Open decision:** Vonage SMS vs the "Never online" tagline (README lines 3/13/79, checklist tagline). Waiting for A.~~
+> **Decided by A (Sun): keep "Never online."** No change to README, video end card, brand texts or the
+> submission form. The opt-in exception is already stated right under the tagline in the README ("One
+> opt-in exception: … SMS recovery … only the owner's phone number", `272c231`) and in
+> `docs/security/SECURITY.md` (data processing agreement note). In the pitch/Q&A say: *"Offline by
+> default; the only optional online step is SMS recovery, and it sends only the phone number"*
+> (`docs/QA_DRILL.md`). Continue with rehearsal steps 2–8.
 
 ## G2 Sun 00:10 (pulled forward from 09:00) – projected score 8.0/10 (previous: 7.0 at G1, ↑; A's G3: 7.8)
 
