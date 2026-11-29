@@ -90,6 +90,18 @@ does not replace a clinician's judgement (see [Safety](#safety-net-and-limits)).
 
 Base, tuned and the eval all use the same prompt and parser (`shared/prompt_format.py`).
 
+### Languages: 5 for the UI, 11 for messages
+
+- **UI (staff): 5 languages** (de, en, tr, uk, ar, with right-to-left layout for Arabic). These texts are
+  translated by hand in `app/ui/i18n.js`, so each language is reviewed, not machine-generated.
+- **Messages (patients): 11 languages** (the 5 above plus ru, pl, fr, es, it, fa). The local chat model
+  translates any message into these, and the chat answers in the UI language. The result is labelled
+  "Maschinelle Übersetzung, nur zur Orientierung". Voicemails in other languages are translated into
+  German before triage.
+- **No language packs:** a single chat model covers all 11 languages. `scripts/setup.sh` downloads it
+  once, and after that translation runs in-process and offline. Adding a target language is one entry
+  in `SPRACHEN` (`app/engine.py`) and `TARGETS` (`app/ui/i18n.js`), with no extra download.
+
 ---
 
 ## Setup (fresh Mac → app running)
