@@ -127,10 +127,7 @@ mark { background: var(--prio-mittel-soft); color: var(--text); border-radius: 3
 .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .compare__table td { width: 40%; }
 .compare__table td:first-child, .compare__table th:first-child { width: 20%; color: var(--text-muted); }
-.diff-base { background: var(--prio-notfall-soft); }
-.diff-tuned { background: var(--primary-soft); }
-.diff-base::after { content: " ✗"; color: var(--prio-notfall-fg); font-weight: 700; }
-.diff-tuned::after { content: " ✓"; color: var(--primary-text); font-weight: 700; }
+.diff { background: var(--prio-mittel-soft); }
 pre { margin: 0; padding: var(--space-2); max-height: 200px; overflow: auto; white-space: pre-wrap; font: 400 12px/16px var(--font-mono, ui-monospace, monospace);
   background: var(--surface-2); border-radius: var(--radius-sm); }
 
