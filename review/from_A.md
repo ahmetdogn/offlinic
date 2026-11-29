@@ -57,7 +57,7 @@ PASS  no *.gguf / .env tracked; largest tracked file 660 KB
 | 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67 (G3), 5 languages complete | the UI starts in **English** (`i18n.js`, `lang = "en"`); the spec says German |
 | 15 Performance | 8 (B) | tuned 1.1 s p50 on M2 Pro | PDF extraction latency not benchmarked |
 | 16 Vibes (deep) | 6 | demo works end to end (B) | no video, `--demo` not rehearsed |
-| 17 Finale (deep) | 5 | roadmap in QA_DRILL | no sourced market number, no price |
+| 17 Finale (deep) | 5.5 (↑) | roadmap + sourced market number in QA_DRILL (~56,000 GPs, KBV end of 2025, `b7a3ff5`; check the KBV link once) | no price per practice |
 
 Projected = 0.4 × 8.5 + 0.3 × 8 + 0.3 × 7 = **7.9**.
 
