@@ -1,6 +1,8 @@
 """Local security controls.
 
-- PIN login at app start (scrypt hash in var/pin.json, mode 600). Deliberately local: no cloud 2FA.
+- PIN login at app start (scrypt hash in var/pin.json, mode 600).
+- Optional second factor (app/twofa.py): authenticator code checked offline; Vonage Verify SMS only
+  for phone verification at setup and for recovery. Wrong codes share the PIN lockout below.
 - Per-session token returned by /api/login; required as header X-Offlinic-Token on every /api call.
   A website open in the user's browser cannot read it (no CORS) and cannot set custom headers on a
   "simple" cross-site request, so CSRF fails.
@@ -108,6 +110,36 @@ class Auth:
 
     def login(self, pin: str) -> Optional[str]:
         """Return a new session token, or None. Locks out for 30 s after 5 wrong PINs."""
+        return self._verify(pin, issue=True)
+
+    def verify_pin(self, pin: str) -> bool:
+        """Check the PIN under the same lockout rules as login(), without issuing a token
+        (first step of a 2FA login, and re-confirmation before changing 2FA settings)."""
+        return self._verify(pin, issue=False) is not None
+
+    def issue_token(self) -> str:
+        """Issue a session token after a completed second factor (app/twofa.py)."""
+        with self._lock:
+            self._fails = 0
+            self._rounds = 0
+            return self._issue_token()
+
+    def raise_if_locked(self) -> None:
+        with self._lock:
+            remaining = self._locked_until - time.time()
+            if remaining > 0:
+                raise PermissionError(f"Zu viele Fehlversuche. Bitte {int(remaining) + 1} Sekunden warten.")
+
+    def note_failure(self) -> None:
+        """Count a wrong second-factor code against the same escalating lockout as a wrong PIN."""
+        with self._lock:
+            self._fails += 1
+            if self._fails >= MAX_FAILS:
+                delay = min(LOCKOUT_S * (2 ** min(self._rounds, 16)), MAX_LOCKOUT_S)
+                self._rounds += 1
+                self._fails, self._locked_until = 0, time.time() + delay
+
+    def _verify(self, pin: str, issue: bool) -> Optional[str]:
         with self._lock:
             remaining = self._locked_until - time.time()
             if remaining > 0:
@@ -151,6 +183,8 @@ class Auth:
                 return None
             if gen != self._gen:
                 return None  # the PIN was replaced while this login was verifying: do not issue
+            if not issue:
+                return ""  # PIN correct; the lockout budget is reset only by a completed login
             self._fails = 0
             self._rounds = 0
             token = secrets.token_urlsafe(32)

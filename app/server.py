@@ -31,7 +31,8 @@ from app.security import (
 log = logging.getLogger("offlinic.server")
 
 API_VERSION = "1"
-PUBLIC_API = {"/api/status", "/api/login", "/api/pin"}
+PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/login/2fa", "/api/login/2fa/sms",
+              "/api/login/2fa/sms/pruefen"}
 
 
 class MailIn(BaseModel):
@@ -62,6 +63,26 @@ class TranslateIn(BaseModel):
 
 class PinIn(BaseModel):
     pin: str = Field(..., min_length=4, max_length=8)
+
+
+class TicketIn(BaseModel):
+    ticket: str = Field(..., min_length=8, max_length=64)
+
+
+class TicketCodeIn(TicketIn):
+    code: str = Field(..., min_length=4, max_length=12)
+
+
+class PhoneIn(BaseModel):
+    telefon: str = Field(..., min_length=5, max_length=30)
+
+
+class CodeIn(BaseModel):
+    code: str = Field(..., min_length=4, max_length=12)
+
+
+class PinCodeIn(PinIn):
+    code: str = Field(..., min_length=4, max_length=12)
 
 
 class PinSetIn(PinIn):
@@ -121,7 +142,7 @@ class _UploadBodyLimit:
             await body(scope, receive, send)
 
 
-def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastAPI:
+def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=None) -> FastAPI:
     app = FastAPI(title="Offlinic local API", version=API_VERSION, docs_url=None, redoc_url=None,
                   openapi_url=None)
     app.state.port = port
@@ -210,6 +231,12 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
         if not auth.pin_set():
             raise HTTPException(409, "Noch keine PIN gesetzt")
         try:
+            if twofa is not None and twofa.aktiv:
+                if not auth.verify_pin(body.pin):
+                    store.audit("login", "falsche PIN")
+                    raise HTTPException(401, "PIN falsch")
+                store.audit("login", "PIN ok, zweiter Faktor ausstehend")
+                return twofa.issue_ticket()  # no token yet: second factor required
             token = auth.login(body.pin)
         except PermissionError as e:
             raise HTTPException(429, str(e))
@@ -217,6 +244,63 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int) -> FastA
         if not token:
             raise HTTPException(401, "PIN falsch")
         return {"token": token}
+
+    # ------------------------------------------------------------------ two-factor (app/twofa.py)
+    def _2fa(fn, *args, audit: Optional[str] = None):
+        if twofa is None:
+            raise HTTPException(404, "2FA nicht verfügbar")
+        from app.twofa import TwoFactorError
+
+        try:
+            out = fn(*args)
+        except TwoFactorError as e:
+            if audit:
+                store.audit(audit, f"fehler {e.status}")
+            raise HTTPException(e.status, str(e))
+        except PermissionError as e:
+            raise HTTPException(429, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        if audit:
+            store.audit(audit, "ok")
+        return out
+
+    @app.post("/api/login/2fa")
+    def login_2fa(body: TicketCodeIn):
+        return {"token": _2fa(twofa and twofa.login_totp, body.ticket, body.code, audit="login_2fa_app")}
+
+    @app.post("/api/login/2fa/sms")
+    def login_2fa_sms(body: TicketIn):
+        return _2fa(twofa and twofa.recovery_start, body.ticket, audit="login_2fa_sms_gesendet")
+
+    @app.post("/api/login/2fa/sms/pruefen")
+    def login_2fa_sms_check(body: TicketCodeIn):
+        return {"token": _2fa(twofa and twofa.recovery_check, body.ticket, body.code,
+                              audit="login_2fa_sms")}
+
+    @app.get("/api/2fa")
+    def twofa_info():
+        return _2fa(twofa and twofa.info)
+
+    @app.post("/api/2fa/telefon")
+    def twofa_phone(body: PhoneIn):
+        return _2fa(twofa and twofa.phone_start, body.telefon, audit="2fa_telefon_sms")
+
+    @app.post("/api/2fa/telefon/bestaetigen")
+    def twofa_phone_confirm(body: CodeIn):
+        return _2fa(twofa and twofa.phone_confirm, body.code, audit="2fa_telefon_bestaetigt")
+
+    @app.post("/api/2fa/einrichten")
+    def twofa_begin(body: PinIn):
+        return _2fa(twofa and twofa.totp_begin, body.pin, audit="2fa_einrichtung")
+
+    @app.post("/api/2fa/aktivieren")
+    def twofa_activate(body: CodeIn):
+        return _2fa(twofa and twofa.totp_activate, body.code, audit="2fa_aktiviert")
+
+    @app.post("/api/2fa/deaktivieren")
+    def twofa_disable(body: PinCodeIn):
+        return _2fa(twofa and twofa.disable, body.pin, body.code, audit="2fa_deaktiviert")
 
     @app.post("/api/logout")
     def logout(request: Request):

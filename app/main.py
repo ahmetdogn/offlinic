@@ -62,7 +62,11 @@ class App:
             self.analytics = None
         self.ingest = Ingest(self.engine, self.store, self.analytics)
         self.auth = Auth(config.DATA_DIR / "pin.json")
-        self.api = create_app(self.engine, self.store, self.analytics, self.ingest, self.auth, port)
+        from app.twofa import TwoFactor
+
+        self.twofa = TwoFactor(config.DATA_DIR, self.auth)
+        self.api = create_app(self.engine, self.store, self.analytics, self.ingest, self.auth, port,
+                              twofa=self.twofa)
         self._watch = watch
         self.startup = {"init_s": round(time.perf_counter() - t0, 2)}
         import atexit

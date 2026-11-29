@@ -142,6 +142,13 @@ open Offlinic.app                # or double-click Offlinic.app / drag it to the
 
 Turn Wi-Fi off first if you like: nothing changes. On first start you choose a 4–8 digit PIN.
 
+**Two-factor login (optional, 🛡 in the top bar).** PIN + 6-digit code from any authenticator app.
+The code is checked on the Mac (RFC 6238), so login still works with Wi-Fi off. With Vonage set up
+(`scripts/vonage_setup.sh`, key + secret into the Keychain), the owner's mobile number is first
+confirmed by a Vonage Verify SMS code, and "Kein Handy-Code? Code per SMS" on the login screen is
+the recovery path if the phone is lost (needs a connection at that moment; Vonage only receives the
+number). Without Vonage, 2FA works with the app code alone.
+
 | Option | What it does |
 |---|---|
 | `./start.command --demo` | replays 30 demo emails and 10 demo voicemails (6 macOS TTS, 4 Gradium) into the inbox (stage fallback if the mic fails). The 4 Gradium files (07–10) are demo-only scripts (`app/demo/voicemail_scripts.jsonl`, made by `eval/make_demo_voicemails.py`): not held-out test cases and not training data, checked for near duplicates (max 5-gram Jaccard 0.19) |
@@ -202,6 +209,7 @@ and they appear within seconds.
 | **Gemini** | cloud comparison model and summary judge in the eval | no (eval only, never imported by `app/`) |
 | **Gradium** | text-to-speech for a realistic voicemail audio test set | no (eval only) |
 | **Tavily** | searches trusted health sites for official emergency warning signs to audit the red-flag safety net (`eval/audit_red_flags.py`) | no (dev only) |
+| **Vonage** (Verify v2) | two-factor login: SMS code (voice call as fallback) to confirm the owner's mobile number during setup, and SMS recovery when the authenticator phone is lost (`app/twofa.py`, `app/vonage_verify.py`) | **yes, opt-in**: the daily second factor is an authenticator code checked offline; Vonage is contacted only when someone asks for an SMS code, and receives only the phone number |
 
 ## Repository layout
 
