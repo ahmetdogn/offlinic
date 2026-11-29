@@ -60,6 +60,7 @@
         <button class="ofl-btn ofl-btn--danger" id="btn-record" title="R"><span data-icon="voicemail"></span><span data-i18n="btn.record"></span></button>
         <label class="lang-wrap"><span class="sr-only" data-i18n="lang.label"></span>
           <span aria-hidden="true">🌐</span><select class="lang-select" data-lang-select data-i18n-aria="lang.label"></select></label>
+        <button class="icon-btn" id="btn-mail" data-i18n-title="mk.title" data-i18n-aria="mk.title">✉</button>
         <button class="icon-btn" id="btn-2fa" data-i18n-title="tfa.title" data-i18n-aria="tfa.title">🛡</button>
         <button class="icon-btn" id="btn-theme" data-i18n-title="btn.theme" data-i18n-aria="btn.theme">◐</button>
         <button class="icon-btn" id="btn-logout" data-i18n-title="btn.logout" data-i18n-aria="btn.logout">⏻</button>
@@ -315,6 +316,29 @@
 
       <p class="form-error" id="tfa-error" role="alert"></p>
       <div class="dialog__foot"><button type="button" class="ofl-btn ofl-btn--ghost" id="tfa-close" data-i18n="add.close"></button></div>
+    </form>
+  </dialog>
+
+  <!-- Apple Mail accounts that feed Offlinic (app/mailaccounts.py). Apple Mail fetches the mail;
+       its rule saves only mail from the accounts ticked here. Offlinic itself stays offline. -->
+  <dialog id="dlg-mail" class="dialog">
+    <form method="dialog" class="dialog__card tfa" id="mk-form">
+      <div class="dialog__head"><h2 class="ofl-title" data-i18n="mk.title"></h2>
+        <span class="badge" id="mk-badge"></span></div>
+      <p class="ofl-body muted" data-i18n="mk.intro"></p>
+      <p class="tfa__onboard" id="mk-noscript" hidden><strong data-i18n="mk.noscript.title"></strong> <span data-i18n="mk.noscript.text"></span> <code>./scripts/install_apple_mail_rule.sh</code></p>
+      <section class="tfa__step">
+        <ul class="mk__list" id="mk-list"></ul>
+        <p class="ofl-caption muted" id="mk-empty" hidden></p>
+        <div class="tfa__row">
+          <button type="button" class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="mk-reload" data-i18n="mk.reload"></button>
+          <button type="button" class="ofl-btn ofl-btn--primary ofl-btn--sm" id="mk-save" data-i18n="mk.save"></button>
+          <span class="ofl-caption muted" id="mk-saved" role="status"></span>
+        </div>
+      </section>
+      <p class="ofl-caption muted" data-i18n="mk.rule"></p>
+      <p class="form-error" id="mk-error" role="alert"></p>
+      <div class="dialog__foot"><button type="button" class="ofl-btn ofl-btn--ghost" id="mk-close" data-i18n="add.close"></button></div>
     </form>
   </dialog>
 

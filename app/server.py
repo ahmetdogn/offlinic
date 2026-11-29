@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from starlette.concurrency import run_in_threadpool
 
-from app import config, deviceauth
+from app import config, deviceauth, mailaccounts
 from app.engine import audio_duration_s, audio_too_long
 from app.ingest import IngestBusy
 from app.security import (
@@ -80,6 +80,10 @@ class CodeIn(BaseModel):
 
 class PinCodeIn(PinIn):
     code: str = Field(..., min_length=4, max_length=12)
+
+
+class MailAccountsIn(BaseModel):
+    ids: list[str] = Field(default_factory=list, max_length=mailaccounts.MAX_ACCOUNTS)
 
 
 class PinSetIn(PinIn):
@@ -507,6 +511,28 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
         _tr_cache[key] = out
         store.audit("translate", f"id={body.id} sprache={body.sprache}")
         return out
+
+    # ------------------------------------------------------------------ Apple Mail accounts (app/mailaccounts.py)
+    @app.get("/api/mailkonten")
+    def mail_accounts():
+        """Apple Mail's accounts (asked locally via Apple Events) and which ones feed Offlinic."""
+        selected = mailaccounts.load_selected()
+        try:
+            konten, fehler = mailaccounts.list_accounts(), None
+        except mailaccounts.MailUnavailable as e:
+            konten, fehler = [], str(e)
+        return {"konten": [{**k, "verbunden": k["id"] in selected} for k in konten],
+                "verbunden": selected, "fehler": fehler,
+                "regel_skript": mailaccounts.rule_script_installed()}
+
+    @app.post("/api/mailkonten")
+    def mail_accounts_save(body: MailAccountsIn):
+        try:
+            ids = mailaccounts.save_selected(body.ids)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        store.audit("mailkonten", f"{len(ids)} verbunden")
+        return {"verbunden": ids}
 
     @app.get("/api/cockpit")
     def cockpit():

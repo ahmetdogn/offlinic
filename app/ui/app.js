@@ -331,6 +331,49 @@ async function openTfa(onboarding) {
 }
 $("btn-2fa").addEventListener("click", () => openTfa(false));
 $("tfa-close").addEventListener("click", () => $("dlg-2fa").close());
+
+// ------------------------------------------------------------------ Apple Mail accounts
+// Mail fetches; its rule saves only mail from the accounts ticked here (GET/POST /api/mailkonten).
+async function mkLoad() {
+  $("mk-error").textContent = ""; $("mk-saved").textContent = "";
+  const d = await api("/api/mailkonten");
+  $("mk-noscript").hidden = d.regel_skript;
+  $("mk-badge").textContent = t("mk.count", {n: d.verbunden.length});
+  const list = $("mk-list");
+  list.replaceChildren();
+  for (const k of d.konten) {
+    const box = document.createElement("input");
+    box.type = "checkbox"; box.value = k.id; box.checked = k.verbunden;
+    const name = document.createElement("strong"); name.textContent = k.name;
+    const addr = document.createElement("span"); addr.className = "ofl-caption muted mk__addr";
+    addr.textContent = k.adressen.join(", ");
+    const text = document.createElement("span"); text.append(name, addr);
+    const label = document.createElement("label"); label.append(box, text);
+    const li = document.createElement("li"); li.append(label);
+    list.append(li);
+  }
+  // Mail closed or no permission: keep the saved selection, say why the list is empty.
+  $("mk-empty").hidden = d.konten.length > 0;
+  $("mk-empty").textContent = d.fehler ? t("mk.unavailable", {why: d.fehler}) : t("mk.none");
+  $("mk-save").disabled = d.konten.length === 0;
+}
+async function mkDo(fn) {
+  $("mk-error").textContent = "";
+  try { await fn(); } catch (e) { $("mk-error").textContent = e.message; }
+}
+$("btn-mail").addEventListener("click", () => {
+  const dlg = $("dlg-mail");
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  mkDo(mkLoad);
+});
+$("mk-reload").addEventListener("click", () => mkDo(mkLoad));
+$("mk-save").addEventListener("click", () => mkDo(async () => {
+  const ids = [...$("mk-list").querySelectorAll("input:checked")].map((b) => b.value);
+  const r = await api("/api/mailkonten", {json: {ids}});
+  $("mk-badge").textContent = t("mk.count", {n: r.verbunden.length});
+  $("mk-saved").textContent = t("mk.saved");
+}));
+$("mk-close").addEventListener("click", () => $("dlg-mail").close());
 // The QR code and the manual text ARE the TOTP secret (docs/API.md): remove them from the page whenever
 // the dialog closes (button, Escape, activation), not just hide them.
 function tfaClearSecret() {

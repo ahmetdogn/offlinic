@@ -228,3 +228,9 @@ pre { margin: 0; padding: var(--space-2); max-height: 200px; overflow: auto; whi
 .tfa code { font-size: .85em; word-break: break-all; user-select: all; }
 .tfa__onboard { margin: 0 0 var(--space-2); padding: var(--space-3); border-radius: 8px; background: var(--prio-niedrig-soft); }
 .tfa__warn { color: var(--prio-hoch-fg); font-weight: 600; }
+
+/* Apple Mail account selector */
+.mk__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.mk__list label { display: flex; gap: var(--space-2); align-items: flex-start; cursor: pointer; }
+.mk__list input { margin-top: .2em; }
+.mk__addr { display: block; }

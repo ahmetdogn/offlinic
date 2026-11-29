@@ -229,26 +229,35 @@ and removes QR and recovery codes from the page as soon as the dialog closes. Re
 Drop files into `inbox/mail/` (`.eml`, `.json`) or `inbox/voicemail/` (`.wav`, `.m4a`, `.mp3`, …)
 and they appear within seconds.
 
-### Connect a mailbox (Apple Mail rule)
+### Connect a mailbox (Apple Mail rule + account selector)
 
-Offlinic never fetches mail itself. Apple Mail (IMAP: Gmail, IONOS, T-Online, …) does, and a mail
-rule saves every new message as an `.eml` into `inbox/mail/`. Offlinic only reads that folder.
+Offlinic never fetches mail itself. Apple Mail (IMAP: Gmail, IONOS, T-Online, …) does, and one
+mail rule hands every new message to a small script. The script saves a message as an `.eml` into
+`inbox/mail/` **only if its account is ticked in Offlinic**. Offlinic only reads that folder.
 
 1. `./scripts/install_apple_mail_rule.sh` installs the action script into
-   `~/Library/Application Scripts/com.apple.mail/Offlinic.scpt` (honours `OFFLINIC_INBOX_DIR`).
-2. Apple Mail → Settings → Rules → **Add Rule**: *If* `Account` is the practice mailbox,
-   *perform* `Run AppleScript` → `Offlinic`.
-3. Mail asks whether to apply the rule to existing messages: **Apply** imports the current inbox
-   once, **Don't Apply** starts with new mail only. Later, select messages and use
-   Message → Apply Rules (⌥⌘L) to import them by hand.
-4. The first time the rule runs, macOS asks whether Mail may access the folder Offlinic lives in
-   (e.g. Desktop or Documents): **Allow**, otherwise nothing is saved.
+   `~/Library/Application Scripts/com.apple.mail/Offlinic.scpt` (honours `OFFLINIC_INBOX_DIR`
+   and `OFFLINIC_DATA_DIR`).
+2. Apple Mail → Settings → Rules → **Add Rule**: *If* `Every Message`, *perform*
+   `Run AppleScript` → `Offlinic`. When Mail asks to apply the rules to existing messages, choose
+   **Don't Apply**. Set the rule up in this dialog: Mail ignores rules and script paths set via
+   AppleScript.
+3. In Offlinic, the **✉ Mail accounts** button in the header lists Apple Mail's accounts. Tick the
+   practice mailboxes and press **Save**. Nothing is imported until at least one account is ticked;
+   private accounts on the same Mac stay out.
+4. The first time the rule saves a mail, macOS asks whether Mail may access the folder Offlinic
+   lives in (e.g. Desktop or Documents): **Allow**, otherwise nothing is saved. The first time the
+   accounts dialog opens, macOS asks whether Offlinic may control Mail (Automation): **Allow**, or
+   the list stays empty.
 
-The script has to be picked in Mail's rule dialog; Mail ignores a script path set via AppleScript.
+To import older mail of a ticked account once: select the messages in Mail and use
+Message → Apply Rules (⌥⌘L).
 
-The script writes to a `.part` file and renames it to `.eml` when complete, so the watcher never
-reads a half-written mail. Files are created owner-only (`0600`). Applying the rule twice to the
-same message imports it twice.
+How it fits together: the selection is `var/mail_accounts.txt` (Mail account ids, owner-only). The
+accounts dialog asks Mail on this Mac for its accounts via Apple Events and does not start Mail
+if it is closed. The script writes to a `.part` file and renames it to `.eml` when complete, so
+the watcher never reads a half-written mail; files are created owner-only (`0600`). Applying the
+rule twice to the same message imports it twice.
 
 ## Demo in 6 steps
 

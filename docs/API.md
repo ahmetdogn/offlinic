@@ -200,6 +200,22 @@ The eval scripts (`eval/run_eval.py`, `eval/run_eval_audio.py`) do not use this 
 models directly, so login and 2FA never apply to them and do not affect the eval numbers
 ([docs/EVAL.md](EVAL.md#limitations)).
 
+### Apple Mail accounts (token required)
+
+Which Apple Mail accounts feed `inbox/mail/` (see README, "Connect a mailbox"). Offlinic asks Mail
+on this Mac via Apple Events; it never starts Mail and never connects to a mail server.
+
+`GET /api/mailkonten` →
+```json
+{"konten": [{"id": "151EF31E-…", "name": "Praxis", "adressen": ["praxis@example.de"], "verbunden": true}],
+ "verbunden": ["151EF31E-…"], "fehler": null, "regel_skript": true}
+```
+`fehler` is set (and `konten` empty) when Mail is closed or Automation access is denied; the saved
+selection in `verbunden` is still returned. `regel_skript`: the Mail rule script is installed.
+
+`POST /api/mailkonten` `{"ids": ["151EF31E-…"]}` → `{"verbunden": [...]}`. Replaces the selection
+(max 50 Mail account ids, UUID format, else 400). An empty list disconnects all accounts.
+
 ### GET /api/heute[?alle=true]
 
 All open messages (any day) plus messages done today. Sorted: open first, then `notfall` → `niedrig`,
