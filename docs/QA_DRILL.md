@@ -73,7 +73,7 @@ Not built yet: OCR would be another local model and another untrusted-file parse
 It is parsed in a throwaway child process with a 20 s timeout and a memory limit, so a crash or endless loop costs that process, not the inbox; the mail is still sorted. Its text cannot fake the prompt structure (brackets neutralised) and cannot lower the safety net's verdict, which reads only the email itself [docs/security/SECURITY.md rows 16–17].
 
 **Can the summary be wrong?**
-Yes. Example: on demo voicemail 08 the model sets the priority right but summarizes "Insulinlos", while the caller says she may have injected insulin twice [docs/EVAL.md Limitations]. We have not scored summaries for accuracy (the summary judge was never run). That is why the transcript is always shown and staff decide; the summary is a reading aid.
+Yes. Example: on demo voicemail 08 the model sets the priority right but summarizes "Insulinlos", while the caller says she may have injected insulin twice [docs/EVAL.md Limitations]. Summaries are scored only by an LLM judge (Gemini, 1–5 against our hand-written reference): base 2.67 → tuned 3.60, Gemini 4.90 (judging itself, so an upper bound) [eval/results.md]. Better, but still the model's weakest output, and not checked by hand for factual accuracy. That is why the transcript is always shown and staff decide; the summary is a reading aid.
 
 **Is this a medical device?**
 We position it as inbox triage and workflow support: it sorts messages for staff and never diagnoses or advises patients; a human makes every decision. We have not done a formal regulatory (MDR) assessment; that would come before any real deployment.
