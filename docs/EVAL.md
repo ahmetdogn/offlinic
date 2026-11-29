@@ -257,7 +257,7 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
   real Whisper) checks this.
 - **One reference label per case.** Some cases are borderline (`hoch` vs `mittel`, which date
   counts as `frist`). Accuracy on those is partly a judgement call.
-- **Summaries can be wrong even when the priority is right.** `zusammenfassung` is not scored
+- **Summaries can be wrong even when the priority is right.** `zusammenfassung` is scored
   only by an LLM judge (mean 3.60/5 for tuned vs 4.90 for Gemini), not checked by hand for
   factual accuracy per case. Example (demo voicemail 08, not a
   held-out case): the tuned model sets `notfall` correctly but summarizes "seine Frau ist

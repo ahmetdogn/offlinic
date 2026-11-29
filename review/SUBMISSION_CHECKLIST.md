@@ -12,7 +12,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 ## 12:00–12:45 – video (Loom, on the demo Mac)
 - [ ] UI switched to **English** in the language menu; light theme, full screen, Do Not Disturb on, Dock hidden
 - [ ] Flow as in `docs/VIDEO_SCRIPT.md`: problem (§ 203) → **Wi-Fi visibly off** → emergency voicemail red at the top → base ↔ tuned toggle (dm21) → search + chat → eval table → **translate the PDF demo mail (mail + PDF text)** → cockpit + Aikido + "runs fully offline"
-- [ ] Key number **3/11 → 10/11** on screen for at least 3 s
+- [ ] Key number **3/11 → 10/11** on screen for at least 3 s: film `docs/video_eval_slide.html` full screen (or use `docs/video_eval_slide.png`)
 - [ ] English captions for every German UI moment: load `docs/video_captions_en.srt` (22 cues, incl. the PDF lab report at 1:38–1:50); re-time if the cut differs from the shot list
 - [ ] **No 2FA QR code, no secret, no SMS code** on screen
 - [ ] No claim that the safety net covers attachments, that scans/photos are read (no OCR), or that the held-out eval numbers include attachments (the attachment check is separate)

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Offlinic – eval slide</title>
+<style>
+  /* 1920x1080 slide for the video (shot 1:20–1:38). System fonts only, no network. */
+  :root {
+    --bg: #F5F8F7; --surface: #FFFFFF; --surface-2: #EDF2F0; --border: #D3DDD9;
+    --text: #0F201D; --muted: #475A55; --primary: #0F7A67; --primary-soft: #DCF2EB;
+    --ink: #0C2E2A; --spark: #E8792B; --red: #C42B1C; --red-soft: #FDECEA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "SF Pro Display", "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif; }
+  .slide { width: 1920px; height: 1080px; padding: 64px 96px 56px; display: flex; flex-direction: column; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .eyebrow { font-size: 26px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); }
+  .logo { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 700; color: var(--ink); }
+  .logo svg { width: 44px; height: 44px; }
+
+  .hero { margin-top: 34px; display: flex; align-items: flex-end; gap: 56px; }
+  .hero-label { font-size: 34px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .hero-num { font-size: 168px; line-height: 1; font-weight: 800; letter-spacing: -.03em; display: flex; align-items: baseline; gap: 28px; }
+  .hero-num .from { color: var(--muted); font-weight: 700; }
+  .hero-num .arrow { color: var(--muted); font-size: 110px; font-weight: 400; }
+  .hero-num .to { color: var(--primary); }
+  .hero-side { padding-bottom: 22px; font-size: 32px; line-height: 1.45; color: var(--text); }
+  .hero-side b { font-weight: 700; }
+  .n { margin-top: 18px; font-size: 26px; color: var(--muted); }
+
+  table { margin-top: 40px; width: 100%; border-collapse: separate; border-spacing: 0;
+    background: var(--surface); border: 2px solid var(--border); border-radius: 22px; overflow: hidden; font-size: 30px; }
+  th, td { padding: 17px 30px; text-align: left; border-bottom: 2px solid var(--surface-2); }
+  tr:last-child td { border-bottom: none; }
+  thead th { background: var(--surface-2); font-size: 25px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+  thead th.ours { background: var(--primary); color: #fff; }
+  td.ours { background: var(--primary-soft); font-weight: 700; color: var(--ink); }
+  td:first-child { color: var(--muted); font-weight: 600; width: 34%; }
+  td.yes { color: var(--text); font-weight: 800; text-decoration: underline; text-underline-offset: 6px; }
+  .sub { display: block; font-size: 21px; font-weight: 500; opacity: .85; margin-top: 2px; }
+
+  .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 21px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="slide">
+  <div class="top">
+    <div class="eyebrow">Measured on held-out data</div>
+    <div class="logo">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><g>
+        <path fill="#0C2E2A" d="M29 26.5L29 7.1A2.5 2.5 0 0 0 25.96 4.66A28 28 0 0 0 4.66 25.96A2.5 2.5 0 0 0 7.1 29L26.5 29A2.5 2.5 0 0 0 29 26.5Z"/>
+        <path fill="#0C2E2A" d="M26.5 35L7.1 35A2.5 2.5 0 0 0 4.66 38.04A28 28 0 0 0 25.96 59.34A2.5 2.5 0 0 0 29 56.9L29 37.5A2.5 2.5 0 0 0 26.5 35Z"/>
+        <path fill="#0C2E2A" d="M35 37.5L35 56.9A2.5 2.5 0 0 0 38.04 59.34A28 28 0 0 0 59.34 38.04A2.5 2.5 0 0 0 56.9 35L37.5 35A2.5 2.5 0 0 0 35 37.5Z"/>
+        <path fill="#E8792B" d="M37.5 29L56.9 29A2.5 2.5 0 0 0 59.34 25.96A28 28 0 0 0 38.04 4.66A2.5 2.5 0 0 0 35 7.1L35 26.5A2.5 2.5 0 0 0 37.5 29Z"/>
+      </g></svg>
+      Offlinic
+    </div>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="hero-label">Emergencies caught</div>
+      <div class="hero-num"><span class="from">3/11</span><span class="arrow">→</span><span class="to">10/11</span></div>
+    </div>
+    <div class="hero-side">
+      <b>0 false alarms</b> in 49 routine messages<br>
+      Same 1.7B model, same prompt, same Mac.<br>
+      Only difference: fine-tuning with distil labs.
+    </div>
+  </div>
+  <div class="n">n = 60 hand-written messages (40 emails, 20 voicemails) the model never saw in training</div>
+
+  <table>
+    <thead>
+      <tr><th></th><th>Base model<span class="sub">Qwen3-1.7B, local</span></th>
+          <th class="ours">Offlinic<span class="sub">fine-tuned 1.7B, local</span></th>
+          <th>Gemini<span class="sub">cloud</span></th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Emergencies caught</td><td>3/11</td><td class="ours">10/11</td><td>11/11</td></tr>
+      <tr><td>Category correct</td><td>68%</td><td class="ours">93%</td><td>92%</td></tr>
+      <tr><td>Priority correct</td><td>47%</td><td class="ours">82%</td><td>85%</td></tr>
+      <tr><td>Valid output (JSON)</td><td>6/60</td><td class="ours">60/60</td><td>60/60</td></tr>
+      <tr><td>Cost per 1,000 messages</td><td>€0 API cost</td><td class="ours">€0 API cost</td><td>$2.73</td></tr>
+      <tr><td>Data leaves the practice</td><td>no</td><td class="ours">no</td><td class="yes">yes</td></tr>
+    </tbody>
+  </table>
+
+  <div class="foot">
+    <span>Source: eval/results.md · 95% CI for emergency recall: base 0.10–0.57 · Offlinic 0.62–0.98</span>
+    <span>github.com/ahmetdogn/offlinic</span>
+  </div>
+</div>
+</body>
+</html>
