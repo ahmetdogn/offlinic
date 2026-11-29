@@ -72,7 +72,11 @@ Projected = 0.4 × 8.5 + 0.3 × 8 + 0.3 × 7 = **7.9**.
 | Record the video (Wi-Fi off, vm08/dm21 toggle, eval table ≥ 3 s, no SMS on screen) | 9, 3, 16 | 60 | A + B |
 | One sentence in README/pitch: "offline by default; the only optional online step is SMS recovery for 2FA, phone number only" + DPA note in SECURITY.md | 8, 10 | 5 | B |
 
-**For B:** (1) `README.md:235` still says Gemini is the "summary judge in the eval". It never ran, so please write "cloud comparison model in the eval". (2) `app/tests/test_attachments.py` fails with KeyErrors instead of a clear skip when `pypdf` is missing. A `pytest.importorskip("pypdf")` or an assert in preflight would make that obvious. (3) Aikido rescan after `d28a68a` (2FA) and `2af8802` (PDF parsing = new attack surface).
+**For B:** (1) `README.md:250` (was :235) still says Gemini is the "summary judge in the eval". The judge never ran (`bc177ca`). Replace the whole row with this, ready to paste:
+```
+| **Gemini** | drafts of seed and hard-case training examples (corrected by hand) and the cloud comparison model in the eval (`eval/run_eval.py`); an optional summary judge (`--judge`) is implemented but was not run for the published results | no (dev / eval only, never imported by `app/`) |
+```
+(2) `app/tests/test_attachments.py` fails with KeyErrors instead of a clear skip when `pypdf` is missing. A `pytest.importorskip("pypdf")` or an assert in preflight would make that obvious. (3) Aikido rescan after `d28a68a` (2FA) and `2af8802` (PDF parsing = new attack surface).
 
 ## G3 Sat 23:00 (pulled forward from Sun 10:30) – projected score 7.8/10 (previous: 7.6 at G2, ↑)
 
