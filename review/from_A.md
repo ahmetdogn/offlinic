@@ -87,8 +87,9 @@ Projected = 0.4 × 9 + 0.3 × 8 + 0.3 × 7.5 = **8.25 ≈ 8.3** (vibes 7 until t
 > **Update (A, after B's G5 step 1): PDF attachments now measured.** B ran `eval/check_attachments.py`
 > on the M2 Pro (`4e2c57d`, fine-tuned iteration 2): **PASS 14/14, 0 failures** (`review/from_B.md` G5).
 > at14 (emergency written only inside a PDF) Befund/mittel → **Befund/notfall** with the PDF; at13
-> (discharge letter, past chest pain) stays Befund/mittel, no false alarm. No commit after `4e2c57d`
-> touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`, so the result holds for `main`.
+> (discharge letter, past chest pain) stays Befund/mittel, no false alarm. The result still holds for `main`:
+> the 2FA change `2af0811` and the Apple Mail scripts touched `app/` and `scripts/` after it, but no file the attachment check depends on (`app/ingest.py`, `engine.py`, `pdftext.py`, `store.py`, `safety.py`, `eval/check_attachments.py`, `shared/`, `requirements.lock`) (*corrected Sun ~11:00; an earlier
+> version said no `app/` commit at all*).
 > This closes "no result is committed" below and narrows the gaps in rows 1, 5 and 11 (one case each:
 > no general claim). Written up in `docs/EVAL.md` "Attachment check", README key numbers + limits,
 > `docs/QA_DRILL.md`, the video script (fact row + Q&A), `review/SUBMISSION_CHECKLIST.md` and the finale

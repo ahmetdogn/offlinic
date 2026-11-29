@@ -28,6 +28,10 @@
              pattern="[0-9]{4,10}" maxlength="10" data-i18n-aria="tfa.code" hidden>
       <p id="pin-error" class="form-error" role="alert"></p>
       <button class="ofl-btn ofl-btn--primary" type="submit" id="pin-submit" data-i18n="pin.submit.enter"></button>
+      <div class="tfa-login-links">
+        <button type="button" class="ofl-btn ofl-btn--ghost ofl-btn--sm" id="pin-forgot" data-i18n="pin.forgot" hidden></button>
+        <button type="button" class="ofl-btn ofl-btn--ghost ofl-btn--sm" id="pin-reset-back" data-i18n="tfa.login.back" hidden></button>
+      </div>
       <div class="tfa-login-links" id="code-links" hidden>
         <button type="button" class="ofl-btn ofl-btn--ghost ofl-btn--sm" id="code-rec" data-i18n="tfa.login.rec"></button>
         <button type="button" class="ofl-btn ofl-btn--ghost ofl-btn--sm" id="code-back" data-i18n="tfa.login.back"></button>

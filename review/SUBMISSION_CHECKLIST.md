@@ -5,7 +5,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 ## By 12:00 – rehearsal passed (G5 = GO)
 - [x] B has ticked the 8-step G5 checklist on the demo Mac (`review/from_A.md` → G5), ✅ in `review/from_B.md`
 - [x] New lsof evidence in `docs/security/evidence/`, pushed
-- [x] `pypdf` installed on the demo Mac; `eval/check_attachments.py` → **PASS 14/14**, at14 red, at13 calm (B, M2 Pro, `4e2c57d`, table in `review/from_B.md` G5; no app/eval code changed since). Say "in our test", never "catches emergencies in attachments"
+- [x] `pypdf` installed on the demo Mac; `eval/check_attachments.py` → **PASS 14/14**, at14 red, at13 calm (B, M2 Pro, `4e2c57d`, table in `review/from_B.md` G5; still valid: commits since then touched 2FA and scripts, not the sorter, PDF reader or eval). Say "in our test", never "catches emergencies in attachments"
 - [x] PDF demo mail dry run: `scripts/make_demo_pdf_mail.py` → open "Labor Nord" → **Translate → English**: mail **and** PDF text in English. Do it in the app session you record in (the translation is then cached)
 - [ ] From here: **no app commits**
 
@@ -23,7 +23,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] Video link near the top of `README.md` (one line, committed by B)
 - [ ] README top answers in 60 s: what is it, why offline, key number, how to run it
 - [ ] PDF attachments described consistently (already done, spot-check only): README "Safety net and limits", `docs/API.md`, `docs/EVAL.md` "Attachment check" + Limitations, `docs/TECH_STACK.md`, `docs/security/SECURITY.md` rows 16–17, `docs/QA_DRILL.md`, `docs/BRAND.md`, `docs/VIDEO_SCRIPT.md`, `docs/video_captions_en.srt`
-- [ ] Aikido rescan of the files changed since `f15207f` (`app/engine.py`, `ingest.py`, `server.py`, `store.py`, `pdftext.py`, `scripts/make_demo_pdf_mail.py`; list in `docs/security/SECURITY.md`), result added there; if no time: leave the "not yet rescanned" note as it is
+- [x] Aikido rescan of the files changed since `f15207f`: **done** at `845dd0d` (0 secrets, 0 new findings, 3 known false positives; no code change after that), "Follow-up rescan" in `docs/security/SECURITY.md` (#39)
 - [ ] README says "all data is synthetic", lists the partner technologies and links TECH_STACK, EVAL, API and SECURITY
 - [ ] No `.env`, `*.gguf` or secrets in the repo
 - [ ] Optional: tag the submitted commit: `git tag submission && git push origin submission`
@@ -32,10 +32,11 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] Full run with Wi-Fi off, including one PDF mail (read + translated offline); both know the `--demo` replay fallback
 
 ## 13:15–13:30 – submit
+- [ ] Copy the form texts from `review/SUBMISSION_TEXTS.md` (fill in the Loom link)
 - [ ] Project name **Offlinic**, tagline "Your practice inbox. Sorted by AI. Never online.", track **distil labs – Going Offline**
 - [ ] Repo link `https://github.com/ahmetdogn/offlinic` + Loom link
 - [ ] Partner technologies (≥ 4): distil labs, ClickHouse/chDB, Aikido, Gemini, Gradium (plus Tavily)
-- [ ] Side challenges, if the form asks: Aikido "Most Secure Build", ClickHouse "Best Build on ClickHouse"
+- [ ] Side challenges, if the form asks (five apply): Aikido "Most Secure Build", ClickHouse "Best Build on ClickHouse", Gradium "Best use of voice with Gradium" (voicemail audio test set + demo voicemails), Google DeepMind "Best use of Gemini" (cloud comparison in the eval), Tavily "Best use of Tavily" (safety-net audit against official health sites)
 - [ ] Both team members with name and GitHub account
 - [ ] **Open both links in an incognito window, logged out**: repo publicly readable, Loom set to "anyone with the link"
 - [ ] Submit, **screenshot the confirmation**, share it in the team chat

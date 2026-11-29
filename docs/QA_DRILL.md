@@ -158,6 +158,9 @@ A new set needs the PIN and the current app code, and it voids the old set. So s
 **How are the recovery codes stored?**
 Only as scrypt hashes in `var/twofa.json` (mode 600); a used code is deleted. Each code is about 49 bits, wrong ones count against the PIN lockout [test_recovery_code_login_is_one_time].
 
+**What if both the phone and the recovery codes are lost?**
+Then the second factor can no longer be passed: someone with admin access to the Mac resets 2FA (`var/twofa.json`), and the practice sets it up again. We say that openly instead of adding a weaker back door; with the phone or one code it is a normal login [docs/security/SECURITY.md "Known limitations"].
+
 **What about brute force on the code?**
 Wrong codes count against the same escalating lockout as wrong PINs (30 s, doubling, up to 1 h); a login ticket after the PIN lives 2 minutes and allows 5 tries; a code cannot be used twice [app/twofa.py, test_wrong_codes_share_the_pin_lockout].
 
@@ -165,7 +168,7 @@ Wrong codes count against the same escalating lockout as wrong PINs (30 s, doubl
 No: the same QR code can be scanned by several phones (practice phone, staff), and the setup dialog says so. That is a shared secret by design; turning 2FA off and on again issues a new one and invalidates all phones [docs/security/SECURITY.md].
 
 **When is it set up? Is it on by default?**
-It is offered right after the first PIN ("Praxis-Postfach absichern"), while the Mac is still online after setup; it can be skipped ("Später") and set up later via 🛡. So it is off until someone turns it on, a deliberate trade-off so the offline demo and testers are not blocked [README "Two-factor login"].
+It is offered right after the first PIN ("Praxis-Postfach absichern"), when the person who installed the app is at the Mac; no internet is needed for it. It can be skipped ("Später") and set up later via 🛡. So it is off until someone turns it on, a deliberate trade-off so the offline demo and testers are not blocked [README "Two-factor login"].
 
 **Is 2FA part of your eval numbers?**
 No. The eval measures only the sorter (emergency recall, category, priority); 2FA does not touch the model or its inputs, and the eval scripts call the models directly, without the app's login. The 2FA checks are security tests, kept separate [docs/EVAL.md "Limitations", docs/security/SECURITY.md].

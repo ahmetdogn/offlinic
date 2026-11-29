@@ -15,10 +15,11 @@ from pydantic import BaseModel, Field
 
 from starlette.concurrency import run_in_threadpool
 
-from app import config
+from app import config, deviceauth
 from app.engine import audio_duration_s, audio_too_long
 from app.ingest import IngestBusy
 from app.security import (
+    PIN_RE,
     SECURITY_HEADERS,
     TOKEN_HEADER,
     Auth,
@@ -31,7 +32,7 @@ from app.security import (
 log = logging.getLogger("offlinic.server")
 
 API_VERSION = "1"
-PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/login/2fa",
+PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/pin/reset", "/api/login/2fa",
               "/api/login/2fa/wiederherstellung"}
 
 
@@ -207,6 +208,7 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
     def status():
         return {"app": "Offlinic", "api_version": API_VERSION, "pin_gesetzt": auth.pin_set(),
                 "modelle": engine.status(), "warteschlange": ingest.pending(), "offline": True,
+                "pin_reset": auth.pin_set() and deviceauth.available(),
                 "datum": dt.date.today().isoformat()}
 
     @app.post("/api/pin")
@@ -221,6 +223,27 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
             raise HTTPException(400, str(e))
         store.audit("pin_gesetzt")
         return {"token": token}
+
+    @app.post("/api/pin/reset")
+    def reset_pin(body: PinIn):
+        """Forgot PIN: set a new PIN after macOS confirmed the Mac's owner (Touch ID / Mac password).
+        Offline (app/deviceauth.py). Ends every session, issues no token; 2FA stays required."""
+        if not auth.pin_set():
+            raise HTTPException(409, "Noch keine PIN gesetzt")
+        if not PIN_RE.match(body.pin):
+            raise HTTPException(400, "PIN muss 4 bis 8 Ziffern haben")
+        if not deviceauth.available():
+            raise HTTPException(503, "PIN-Zurücksetzen per Touch ID ist auf diesem Mac nicht verfügbar")
+        try:
+            ok = deviceauth.confirm("die Offlinic-PIN zurückzusetzen")
+        except deviceauth.Busy:
+            raise HTTPException(409, "Die Bestätigung läuft bereits")
+        if not ok:
+            store.audit("pin_reset", "nicht bestätigt")
+            raise HTTPException(401, "Nicht bestätigt: PIN unverändert")
+        auth.reset_pin(body.pin)
+        store.audit("pin_reset", "per Touch ID / Mac-Passwort bestätigt")
+        return {"ok": True, "zweiter_faktor": bool(twofa is not None and twofa.aktiv)}
 
     @app.post("/api/login")
     def login(body: PinIn):
