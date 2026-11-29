@@ -7,7 +7,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [x] New lsof evidence in `docs/security/evidence/`, pushed
 - [x] `pypdf` installed on the demo Mac; `eval/check_attachments.py` → **PASS 14/14**, at14 red, at13 calm (B, M2 Pro, `4e2c57d`, table in `review/from_B.md` G5; still valid: commits since then touched 2FA and scripts, not the sorter, PDF reader or eval). Say "in our test", never "catches emergencies in attachments"
 - [x] PDF demo mail dry run: `scripts/make_demo_pdf_mail.py` → open "Labor Nord" → **Translate → English**: mail **and** PDF text in English. Do it in the app session you record in (the translation is then cached)
-- [ ] **2FA re-check on the demo Mac before recording (~5 min, B):** after G5 the 2FA code changed twice (`2af0811` Vonage → offline recovery codes; an SMS login was added and reverted, `9ea90bb` / `4aed986`). `git pull` → `scripts/preflight.sh` ALL PASS → Wi-Fi off → PIN login (2FA skipped) → voicemail red → dm21 toggle → `scripts/offline_check.sh --save`, evidence pushed (`review/from_A.md` FINAL correction)
+- [ ] **2FA re-check on the demo Mac before recording (~10 min, B):** after G5 the 2FA code changed twice (`2af0811` Vonage → offline recovery codes; an SMS login was added and reverted, `9ea90bb` / `4aed986`). `git pull` (must include `4aed986`) → `scripts/preflight.sh` ALL PASS → Wi-Fi off → fresh start → set up 2FA (recovery codes on paper, **never filmed**) → log out → PIN + app code → inbox → voicemail red → dm21 toggle → `scripts/offline_check.sh --save`, evidence pushed. Same steps as the note at the top of `review/from_B.md`: tick both
 - [ ] From here: **no app commits**
 
 ## 12:00–12:45 – video (Loom, on the demo Mac)
