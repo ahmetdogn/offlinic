@@ -58,10 +58,16 @@ te04 is a patient on Marcumar (a blood thinner) bleeding heavily for 20 minutes.
 No. Every rule change came from the demo messages, security findings or public emergency guidance (Tavily audit), and the eval rows were rerun afterwards: rules alone still 7/11 held-out with 0 false alarms [docs/EVAL.md "Safety-net version", eval/red_flag_audit.md]. The latest patterns (asthma, low blood sugar) changed no held-out result.
 
 **Why does the safety net ignore PDF attachments?**
-Doctors' letters list past history ("Aufnahme wegen Brustschmerzen"), so scanning them raised false emergencies. The net now reads only the subject and the mail body; the model still reads the PDF text. An emergency written only inside a PDF is caught by the model alone [README "PDF attachments", commit 782331d]. Our held-out numbers cover message text only.
+Doctors' letters list past history ("Aufnahme wegen Brustschmerzen"), so scanning them raised false emergencies. The net now reads only the subject and the mail body; the model still reads the PDF text. An emergency written only inside a PDF is caught by the model alone [README "Safety net and limits", commit 782331d, `test_safety_net_ignores_pdf_history_but_not_the_mail`]. Our held-out numbers cover message text only.
 
 **Does it read attachments?**
 PDFs, yes: the text layer is read on the Mac (pypdf, in a separate process with a time and memory limit), shown to staff, translated into English if it is in another language, and translated together with the email on "Translate". The sorter reads it; the safety net does not (answer above). Scanned PDFs and photos are not read, no OCR [README "Safety net and limits", app/pdftext.py]. Attachments are not in our held-out numbers; `eval/check_attachments.py` is a separate check [docs/EVAL.md Limitations].
+
+**Why English for attachments, not German?**
+The staff of a German practice often speak other languages; English is the one most of them share, so every non-English PDF gets an English version on arrival. "Translate" then goes from that English version into the language staff pick (11 languages). The sorter is trained on German, so a non-German PDF also gets a German version of the part the sorter reads [app/ingest.py `prepare_attachments`, docs/API.md `/api/translate`]. Machine translation is labelled "nur zur Orientierung"; the original stays the reference.
+
+**Why no OCR for scanned PDFs?**
+Not built yet: OCR would be another local model and another untrusted-file parser. Scans and photos are listed by name with a "no readable text (scan?)" hint, and staff open the original [README "Safety net and limits"]. Say "roadmap", not "coming soon".
 
 **What if someone sends a malicious PDF?**
 It is parsed in a throwaway child process with a 20 s timeout and a memory limit, so a crash or endless loop costs that process, not the inbox; the mail is still sorted. Its text cannot fake the prompt structure (brackets neutralised) and cannot lower the safety net's verdict, which reads only the email itself [docs/security/SECURITY.md rows 16–17].
@@ -131,7 +137,7 @@ There is a small configuration (`scripts/setup.sh --small`, 1.7B chat model); te
 We have not measured it in a practice, so say "estimate" first. Our assumption: 20 voicemails and 40 emails a day. Handling them by hand takes ~2 min per voicemail and ~1 min per email, 80 min in total. With the sorted cards it takes ~1 min and ~0.5 min, 40 min in total. That is **~40 min a day, ~3.3 h a week** [README "Time saved"]. What is measured: the machine sorts those 60 messages in ~2 min [bench/results.md]. The bigger point is not minutes: the emergency on the answering machine is at the top, not number 14 in the queue.
 
 **What about patients who do not speak German?**
-Offlinic detects the caller's language, transcribes it in that language, translates it locally to German for sorting, and keeps the original: an English chest-pain call became an emergency in about 5 s in our test [commit 58f3654].
+Offlinic detects the caller's language, transcribes it in that language, translates it locally to German for sorting, and keeps the original: an English chest-pain call became an emergency in about 5 s in our test [commit 58f3654]. The same goes for emails and their PDF attachments: staff press "Translate" and get the email and the PDF text in their language, offline [docs/API.md `/api/translate`].
 
 ## Finale / investor (only if asked)
 
