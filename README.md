@@ -142,12 +142,31 @@ open Offlinic.app                # or double-click Offlinic.app / drag it to the
 
 Turn Wi-Fi off first if you like: nothing changes. On first start you choose a 4–8 digit PIN.
 
-**Two-factor login (optional; offered right after the first PIN, later via 🛡 in the top bar).** PIN + 6-digit code from any authenticator app (the same QR code can go on several phones, e.g. practice phone and staff).
-The code is checked on the Mac (RFC 6238), so login still works with Wi-Fi off. With Vonage set up
-(`scripts/vonage_setup.sh`, key + secret into the Keychain), the owner's mobile number is first
-confirmed by a Vonage Verify SMS code, and "Kein Handy-Code? Code per SMS" on the login screen is
-the recovery path if the phone is lost (needs a connection at that moment; Vonage only receives the
-number). Without Vonage, 2FA works with the app code alone.
+### Two-factor login (optional, Vonage)
+
+Login = PIN + a 6-digit code from any authenticator app. The code is checked on the Mac (RFC 6238),
+so the daily login still works with Wi-Fi off. Vonage Verify is used only for the two steps that need
+a phone channel; it receives the phone number and nothing else.
+
+**First start (onboarding).** Right after "Save PIN" the app offers to secure the inbox
+("Praxis-Postfach absichern"). Best done now, while the Mac is still online after setup:
+
+1. **Recovery number:** enter the owner's mobile number → Vonage sends an SMS code (a call after
+   2 min if no SMS arrives) → enter it. Needs `scripts/vonage_setup.sh` once (Vonage API key + secret
+   into the macOS Keychain).
+2. **Authenticator app:** confirm with the PIN → scan the QR code (generated locally) → enter the
+   first code → 2FA is on. Tip: scan the same QR code with several phones (practice phone, staff), so
+   login never depends on one person.
+
+"Später" skips it; 🛡 in the top bar opens the same dialog any time (set up, change, turn off).
+Without Vonage set up, 2FA works with the app code alone (no SMS recovery).
+
+**Login:** PIN → "Code aus der App" → inbox. **Phone lost:** "Kein Handy-Code? Code per SMS" on the
+login screen sends a Vonage code to the verified number (needs a connection at that moment, and the
+PIN first, so nobody can trigger SMS to the owner's phone). Wrong codes count against the same lockout
+as wrong PINs. Texts in all five UI languages (de, en, tr, uk, ar). Tested end to end with the real
+Vonage API on Sun 29 Nov (SMS to a German mobile, code verified); details in
+[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-vonage).
 
 | Option | What it does |
 |---|---|
@@ -162,7 +181,7 @@ and they appear within seconds.
 ## Demo in 5 steps
 
 1. **Wi-Fi off.** Show the menu bar, then `scripts/offline_check.sh`: 0 outbound connections.
-2. **Start** with `./start.command --demo`, enter the PIN. The "Heute" view fills with 30 emails
+2. **Start** with `./start.command --demo`, enter the PIN (with 2FA on: plus the code from the phone). The "Heute" view fills with 30 emails
    and 10 voicemails, emergencies in red on top, each with a short reason ("Schlaganfall-Zeichen").
 3. **Live voicemail.** Record a panicked call in the app ("mein Mann hat Druck auf der Brust …").
    Whisper transcribes it locally and it lands red at the top in a few seconds.
@@ -214,7 +233,7 @@ and they appear within seconds.
 | **Gemini** | cloud comparison model and summary judge in the eval | no (eval only, never imported by `app/`) |
 | **Gradium** | text-to-speech for a realistic voicemail audio test set | no (eval only) |
 | **Tavily** | searches trusted health sites for official emergency warning signs to audit the red-flag safety net (`eval/audit_red_flags.py`) | no (dev only) |
-| **Vonage** (Verify v2) | two-factor login: SMS code (voice call as fallback) to confirm the owner's mobile number during setup, and SMS recovery when the authenticator phone is lost (`app/twofa.py`, `app/vonage_verify.py`) | **yes, opt-in**: the daily second factor is an authenticator code checked offline; Vonage is contacted only when someone asks for an SMS code, and receives only the phone number |
+| **Vonage** (Verify v2) | two-factor login: SMS code (voice call as fallback) to confirm the owner's mobile number during setup (offered right after the first PIN), and SMS recovery when the authenticator phone is lost (`app/twofa.py`, `app/vonage_verify.py`) | **yes, opt-in**: the daily second factor is an authenticator code checked offline; Vonage is contacted only when someone asks for an SMS code, and receives only the phone number |
 
 ## Repository layout
 
