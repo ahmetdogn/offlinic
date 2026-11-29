@@ -20,7 +20,7 @@ Run the backend without models for UI work:
 2. **Send the token on every other call** as header `X-Offlinic-Token: <token>`. Keep it in a JS
    variable only (not localStorage). A `401` means: show the PIN screen again.
 3. **Never use `innerHTML` with message data.** Sender, subject, text, summary, transcript, search
-   snippets and chat answers are untrusted. Use `textContent` / `createElement`. Search snippets mark
+   snippets, chat answers and **attachment names and PDF texts** are untrusted. Use `textContent` / `createElement`. Search snippets mark
    hits with `«` and `»` as plain characters: split on them and wrap in `<mark>` via `createElement`.
 4. **Only local assets.** No CDN, no web fonts, no external images. The CSP blocks them anyway:
    `default-src 'self'; script-src 'self'` (no inline `<script>`; put JS in files),
@@ -79,14 +79,10 @@ async function api(path, opts = {}) {
                                         // "text" only, never attachment text.
      "bytes": 245760,
      // PDFs only (images, Word, zip: the three keys above only):
-     "text": "Laborbefund für …",       // text layer, read locally in a time-limited child process
-                                        // (pypdf; max 30 pages / 20,000 chars). "" = scan or unreadable
-     "seiten": 2, "gekuerzt": false,
-     "sprache": "de",                   // guessed language ("?" = unknown)
-     "text_en": "Lab report for …",     // English version, made at ingest by the local chat model;
-     "text_en_gekuerzt": false,         // absent if the PDF is English already or no chat model loaded
-     "text_de": "…"}                    // German version of the part the sorter reads (non-German PDFs)
-  ]
+     "hat_text": true,                  // a text layer was read (false: scan or unreadable)
+     "seiten": 2, "gekuerzt": false,    // gekuerzt: more than 30 pages / 20,000 chars, rest not read
+     "sprache": "de"}                   // guessed language of the PDF ("?" = unknown)
+  ]                                     // the texts themselves: only in GET /api/nachricht/{id}
 }
 ```
 
@@ -226,11 +222,25 @@ NachrichtKurz plus:
   "audio_dauer_s": 18.4,
   "backend": "llama.cpp", "parse_status": "valid",   // valid | repaired | fallback
   "latenz_ms": 412.0, "transkript_ms": 2310.5,
-  "erstellt_am": "2026-11-29T08:14:06"
+  "erstellt_am": "2026-11-29T08:14:06",
+  "anhaenge": [                    // as in NachrichtKurz, but PDFs carry their texts instead of "hat_text":
+    {"name": "Laborbefund.pdf", "typ": "application/pdf", "bytes": 245760, "seiten": 2, "gekuerzt": false,
+     "sprache": "de",
+     "text": "Laborbefund für …",       // text layer, read locally in a time-limited child process
+                                        // (pypdf; max 30 pages / 20,000 chars). "" = scan or unreadable
+     "text_en": "Lab report for …",     // English version, made at ingest by the local chat model;
+     "text_en_gekuerzt": false,         // absent if the PDF is English already or no chat model loaded
+     "text_de": "…"}                    // German version of the part the sorter reads (non-German PDFs
+  ]                                     // only; absent without the chat model)
 }
 ```
 
 `404` if the id does not exist.
+
+**Attachment texts are untrusted** like the body (rule 3): render `text`, `text_en` and translated
+texts with `textContent` only. Show `text` by default, offer `text_en` as "English" when present,
+and say "kein lesbarer Text (Scan?)" when `text` is `""`. A PDF without `text` key is not a PDF
+(listed by name only).
 
 ### POST /api/nachricht/{id}/erledigt · /offen
 
@@ -269,6 +279,9 @@ Response:
 For the toggle show the **model's own** `prioritaet` / `kategorie` side by side for base and tuned
 (that is the comparison); show `final_prioritaet` only as the safety-net line.
 
+With `{"id": …}` the model gets the same input as in the inbox: body plus the attachment block (PDF
+text), and the safety net scans subject + body only. New text via `nachricht` has no attachments.
+
 ### POST /api/voicemail (multipart/form-data)
 
 Fields: `datei` (audio file), `absender` (optional caller, default "Anrufbeantworter").
@@ -291,7 +304,8 @@ Errors: `415` not audio / wrong type · `413` too large.
 
 ### POST /api/mail
 
-Body = the `nachricht` object above. Response `202`, same job shape (`art: "mail"`).
+Body = the `nachricht` object above. Response `202`, same job shape (`art: "mail"`). No attachments
+through the API: emails with PDFs come in as `.eml` files via `inbox/mail/` (or the `--demo` replay).
 
 ### GET /api/job/{job_id}
 
@@ -318,7 +332,10 @@ cached per message and language until the app restarts. `de` returns the origina
 
 ```json
 {"id": 17, "sprache": "en", "betreff": "My father", "text": "Hello, I am currently with my father …",
- "gekuerzt": false, "latenz_ms": 2480.3, "modell": "chat-4b.gguf", "cache": false}
+ "gekuerzt": false,
+ "anhaenge": [{"index": 0, "name": "Laborbefund.pdf", "text": "Lab report for …", "gekuerzt": false,
+               "backend": "ingest"}],
+ "latenz_ms": 2480.3, "modell": "chat-4b.gguf", "cache": false}
 ```
 
 `gekuerzt: true` = body longer than 6,000 characters; only the first 6,000 were translated.
@@ -328,7 +345,9 @@ text: `{"index": 0, "name": "Laborbefund.pdf", "text": "…", "gekuerzt": false,
 (`index` = position in the message's `anhaenge`). Translated from the stored English version when
 there is one; `backend: "original"` = the PDF is already in that language, `"ingest"` = the stored
 English version itself. Also done for `de`, since a PDF can be in another language than the mail.
-List views (`/api/heute`, `/api/suche`) carry no attachment text, only `"hat_text": true|false`.
+`modell` names the chat model if it translated the mail or any attachment. Attachments add time:
+each PDF is translated in chunks (at most 6,000 characters), so the first call on a mail with long
+PDFs can take noticeably longer than the mail alone; repeated calls come from the cache.
 Errors: `400` unsupported language · `404` unknown id · `422` malformed `sprache`.
 
 **Label it as machine translation** ("Maschinelle Übersetzung, nur zur Orientierung"). Measured on

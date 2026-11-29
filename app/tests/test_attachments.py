@@ -323,7 +323,8 @@ def test_translate_endpoint_includes_attachments_and_lists_carry_no_text(offlini
     d = client.get(f"/api/nachricht/{nid}").json()
     assert "Kalium" in d["anhaenge"][0]["text"] and d["anhaenge"][0]["sprache"] == "de"
     row = next(x for x in client.get("/api/heute").json()["nachrichten"] if x["id"] == nid)
-    assert not {"text", "text_en", "text_de"} & set(row["anhaenge"][0]) and row["anhaenge"][0]["hat_text"] is True
+    assert not {"text", "text_en", "text_en_gekuerzt", "text_de"} & set(row["anhaenge"][0])
+    assert row["anhaenge"][0]["hat_text"] is True
     r = client.post("/api/translate", json={"id": nid, "sprache": "en"}).json()
     assert r["anhaenge"] and r["anhaenge"][0]["index"] == 0 and r["anhaenge"][0]["name"] == "Befund.pdf"
     assert r["anhaenge"][0]["text"]

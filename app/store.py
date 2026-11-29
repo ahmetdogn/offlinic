@@ -71,6 +71,10 @@ SUMMARY_FIELDS = ("id", "kanal", "absender", "betreff", "eingang", "kategorie", 
                   "modell", "status", "erledigt_am", "audio_datei", "sprache", "anhaenge")
 
 
+# Attachment fields that only the detail view (GET /api/nachricht/{id}) carries.
+_ATTACHMENT_TEXT_KEYS = ("text", "text_en", "text_en_gekuerzt", "text_de")
+
+
 def now_iso() -> str:
     return dt.datetime.now().replace(microsecond=0).isoformat()
 
@@ -198,8 +202,8 @@ class Store:
         d["sicherheitsnetz"] = json.loads(d["sicherheitsnetz"] or "{}")
         d["anhaenge"] = json.loads(d["anhaenge"] or "[]")
         if "text" not in extra:  # list views: no attachment text (up to 20k chars each), only a flag
-            d["anhaenge"] = [{k: v for k, v in a.items() if k not in ("text", "text_en", "text_de")}
-                             | {"hat_text": bool(a.get("text"))} for a in d["anhaenge"]]
+            d["anhaenge"] = [{k: v for k, v in a.items() if k not in _ATTACHMENT_TEXT_KEYS}
+                             | ({"hat_text": bool(a["text"])} if "text" in a else {}) for a in d["anhaenge"]]
         d["audio"] = bool(d.pop("audio_datei"))
         d["grund"] = reason(d)
         return d
