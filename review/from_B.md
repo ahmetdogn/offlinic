@@ -13,7 +13,7 @@ Demo Mac (M2 Pro 16 GB), commit `4e2c57d`, real models, tuned = iteration 2.
 | 4 | dm21 toggle base ↔ tuned | ☐ | |
 | 5 | PDF mail sorted + translated offline | ☐ | |
 | 6 | search + chat + cockpit | ☐ | |
-| 7 | `offline_check.sh --save` → evidence committed | ☐ | |
+| 7 | `offline_check.sh --save` → evidence committed | ✅ | Wi-Fi **Off**: `docs/security/evidence/lsof-20261129-085734.txt`, 0 non-localhost sockets in all logged samples, smoke 18/18 with real models (`smoke-20261129-085734.txt`) |
 | 8 | `--demo` replay fallback started once | ☐ | |
 
 **`eval/check_attachments.py` (fine-tuned model, `4e2c57d`): PASS, 14 cases, 1 changed by the attachments, 0 failures**

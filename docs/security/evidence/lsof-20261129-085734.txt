@@ -1,0 +1,63 @@
+# Offlinic runtime socket audit 20261129-085734 on Apple M2 Pro, macOS 26.6.2
+# Wi-Fi: Off
+## sample 3 08:57:36
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 4 08:57:37
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 5 08:57:37
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 6 08:57:38
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 7 08:57:38
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 8 08:57:39
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 9 08:57:40
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 10 08:57:40
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 11 08:57:41
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 12 08:57:42
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 13 08:57:42
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 14 08:57:43
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 15 08:57:43
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 16 08:57:44
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 17 08:57:44
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+Python  5457 denistonantony   17u  IPv4 0x9ab20d349e722559      0t0  TCP 127.0.0.1:59322->127.0.0.1:59411 (ESTABLISHED)
+## sample 18 08:57:45
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+Python  5457 denistonantony   17u  IPv4 0x9ab20d349e722559      0t0  TCP 127.0.0.1:59322->127.0.0.1:59411 (ESTABLISHED)
+## sample 19 08:57:46
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+Python  5457 denistonantony   17u  IPv4  0x2f1dae0972324b6      0t0  TCP 127.0.0.1:59322->127.0.0.1:59436 (ESTABLISHED)
+## sample 20 08:57:46
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+Python  5457 denistonantony   17u  IPv4  0x20da7a6ba36295f      0t0  TCP 127.0.0.1:59322->127.0.0.1:59451 (ESTABLISHED)
+## sample 21 08:57:47
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+Python  5457 denistonantony   17u  IPv4  0x20da7a6ba36295f      0t0  TCP 127.0.0.1:59322->127.0.0.1:59451 (ESTABLISHED)
+## sample 22 08:57:47
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+Python  5457 denistonantony   17u  IPv4  0x20da7a6ba36295f      0t0  TCP 127.0.0.1:59322->127.0.0.1:59451 (ESTABLISHED)
+## sample 23 08:57:48
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 24 08:57:49
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 25 08:57:49
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 26 08:57:50
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 27 08:57:51
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 28 08:57:51
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+## sample 29 08:57:52
+Python  5457 denistonantony   14u  IPv4 0xa5bf97f28d9abdac      0t0  TCP 127.0.0.1:59322 (LISTEN)
+Python  5457 denistonantony   26u  IPv4 0x18ad3880b32e0881      0t0  TCP 127.0.0.1:59322->127.0.0.1:59492 (ESTABLISHED)
