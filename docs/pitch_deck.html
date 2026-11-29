@@ -235,12 +235,12 @@
 </section>
 
 <!-- 6 WHY SMALL + FINE-TUNED -->
-<section class="slide" data-notes="<b>3:10–3:35.</b> &quot;Why a small fine-tuned model and not a big one? The task is narrow and the output must be exact JSON. With distil labs we turned 57 hand-written examples into about 1,600 validated training rows and trained in one weekend, for about 50 dollars. The result answers in about a second on a normal Mac and costs nothing per message.&quot;">
+<section class="slide" data-notes="<b>3:10–3:35.</b> &quot;Why a small fine-tuned model and not a big one? The task is narrow and the output must be exact JSON. With distil labs we turned 57 hand-written examples into about 3,600 validated training rows and trained a whole sweep of models in one weekend, for about 80 dollars. The shipped model answers in about six seconds on an 8 GB Mac and costs nothing per message.&quot;">
   <div class="eyebrow">Why a small, fine-tuned model</div>
   <h1>Narrow task. Exact output. <em>Runs on the Mac they own.</em></h1>
   <div class="grid g3">
-    <div class="card"><div class="big">57 → 1,592</div><div class="lbl">hand-written seeds → validated training rows with distil labs, ~$50 of credits</div><div class="src">training/log.md</div></div>
-    <div class="card"><div class="big">~1.1 s</div><div class="lbl">per message, fine-tuned model on a 16 GB Mac (M2 Pro); also tested on an 8 GB M1</div><div class="src">bench/results.md</div></div>
+    <div class="card"><div class="big">57 → 3,598</div><div class="lbl">hand-written seeds → validated training rows with distil labs (3 iterations), ~$80 of credits</div><div class="src">training/log.md</div></div>
+    <div class="card"><div class="big">~6 s</div><div class="lbl">per message, shipped 4B on an 8 GB&nbsp;M1 (eval p50 5.7 s) · 1.7B fallback: ~1.1 s</div><div class="src">README, bench/results.md</div></div>
     <div class="card"><div class="big">€0</div><div class="lbl">API cost per 1,000 messages – Gemini: $2.73, and the data leaves the practice</div><div class="src">eval/results.md</div></div>
   </div>
   <div class="foot"><span>Rules alone catch 7/11 emergencies and can't sort anything – we keep them only as a safety net</span><span class="mark">Offlinic</span></div>
@@ -266,7 +266,7 @@
   <h1>Private AI for every inbox <em>bound by confidentiality.</em></h1>
   <div class="grid g3">
     <div class="card"><h3>Who pays</h3><p>The practice. No cloud contract, no per-message cost, runs on an Apple Silicon Mac. Pricing: not decided yet.</p></div>
-    <div class="card"><h3>Why now</h3><p>Small fine-tuned models now run in about a second on an ordinary Mac – private AI no longer needs a server or the cloud.</p></div>
+    <div class="card"><h3>Why now</h3><p>Small fine-tuned models now run in seconds on an ordinary Mac – private AI no longer needs a server or the cloud.</p></div>
     <div class="card"><h3>Next</h3><p>Practice-software (PVS) integration · pilots in real practices · lawyers, tax advisors, therapists.</p></div>
   </div>
   <div class="foot"><span>Time saved: estimate only, ~40 min/day (assumptions in README) – not measured in a practice</span><span class="mark">Offlinic</span></div>
@@ -277,7 +277,7 @@
   <div class="title">
     <div class="eyebrow">Offlinic</div>
     <h1 style="font-size:104px">The emergency is at the top.<br><em>And it never left the practice.</em></h1>
-    <div class="partners" style="font-size:32px">19/19 emergencies caught · 0 false alarms · 0 outbound connections<br>
+    <div class="partners" style="font-size:32px">19/19 emergencies caught · 0 false alarms in 49 routine messages · 0 outbound connections<br>
       <b>github.com/ahmetdogn/offlinic</b></div>
   </div>
 </section>
