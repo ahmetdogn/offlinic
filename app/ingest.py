@@ -152,13 +152,7 @@ class Ingest:
             else:
                 mail, quelle = job.payload["mail"], job.payload["quelle"]
                 mail["eingang"] = mail.get("eingang") or _now()  # None from the API model too
-            sorter_input = mail
-            if mail.get("anhaenge"):
-                # The sorter and the safety net see the attachment names after the body; the stored
-                # text stays the sender's own words, the list is stored next to it.
-                note = attachment_note(mail["anhaenge"])
-                sorter_input = {**mail, "text": f"{mail.get('text') or ''}".rstrip() + "\n\n" + note}
-            result = self.engine.classify(sorter_input, "tuned")
+            result = self.engine.classify(sorter_view(mail), "tuned")
             if text_original:  # safety net also reads the caller's original words (English red flags)
                 from app.safety import apply_backstop
                 net = apply_backstop(text_original, result["final_prioritaet"])
@@ -400,6 +394,15 @@ def _safe_name(name: Optional[str]) -> str:
     name = re.sub(r"[\[\]<>]", "_", name)  # cannot close the [Anhang: …] line or look like HTML
     name = re.sub(r"\s+", " ", name).strip()
     return name[:MAX_ATTACHMENT_NAME] or "(ohne Namen)"
+
+
+def sorter_view(mail: dict) -> dict:
+    """The mail as the sorter and the safety net see it: attachment lines after the body.
+    The stored text stays the sender's own words; the list is stored next to it."""
+    if not mail.get("anhaenge"):
+        return mail
+    body = (mail.get("text") or "").rstrip()
+    return {**mail, "text": (body + "\n\n" if body else "") + attachment_note(mail["anhaenge"])}
 
 
 def attachment_note(anhaenge: list[dict]) -> str:
