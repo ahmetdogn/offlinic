@@ -25,7 +25,7 @@ Offlinic's mark is a circle sorted into four quadrants by a plus: the inbox spli
 - System fonts only (SF Pro / SF Pro Rounded): no font files, no CDN, works offline.
 - Attachments are neutral, never a state: the 📎 chip in a row is `clip` + count in the row's own
   colour (outline, 80 % opacity), and the PDF text in the detail view is a collapsed block on
-  `--surface-2` with a `--text-muted` summary line ("Text · 2 Seiten · DE · übersetzt → EN · gekürzt").
+  `--surface-2` with a `--text-muted` summary line ("Text (2 Seiten) · DE · übersetzt → EN · gekürzt").
   A PDF never tints a row; only the priority does.
 - Machine translation is always labelled, for the mail and for PDF texts alike: "Maschinelle
   Übersetzung, nur zur Orientierung" under the text, "übersetzt → XX" on each PDF block. The
