@@ -13,6 +13,14 @@
 > **Before recording, B:** `git pull` → `scripts/preflight.sh` ALL PASS → Wi-Fi off → PIN login →
 > voicemail red → dm21 toggle (5 min), then `offline_check.sh --save`. Vonage is no longer a partner
 > technology: drop it from the video end card, the form and the pitch (done in captions/voice-over).
+> **Follow-up (A, Sun ~11:10): Vonage also out of the form.** `review/SUBMISSION_CHECKLIST.md` no longer
+> lists the Vonage side challenge ("five apply"), and `review/SUBMISSION_TEXTS.md` now has one paste-ready
+> block for each of the five (Aikido, ClickHouse, Gradium, Gemini, Tavily; numbers checked against
+> `eval/results.md` / `results_audio.md`). Swept README, API, SECURITY, TECH_STACK, QA_DRILL, video
+> script, captions, voice-over and the deck: Vonage/SMS only appears as "removed" or "no SMS".
+> Also corrected: the attachment-check notes (here, `from_B.md`, checklist, video script) said no `app/`
+> commit after `4e2c57d`; the 2FA change touched `app/`, but none of the files the check depends on,
+> so its PASS 14/14 stands.
 
 I checked this at `790c899` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, secret scan, and a re-read of B's G5 evidence. The Wi-Fi-off run and the live UI steps come from **B's G5 GO** (Sun 09:30, demo Mac M2 Pro, `4e2c57d`, `review/from_B.md`). **No commit after `4e2c57d` touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`**, so B's run holds for the submitted code. My G5 NO-GO is superseded.
 
