@@ -194,10 +194,23 @@ each one against the code. All 6 are false positives, and none needed a code cha
 | SSRF (60) | `app/vonage_verify.py:56` | URL is the fixed constant `https://api.nexmo.com`; no user input reaches it (optional SMS 2FA only) |
 | SSRF (60) | `scripts/smoke.py:72` | Test client: fixed `127.0.0.1` origin, any path that is not `/api/…` is rejected |
 
+**PDF attachments and this rescan.** The PDF reader (`app/pdftext.py`, threat 16) and the sorter's
+attachment block were already in `f15207f`, so they were scanned: no finding in `app/pdftext.py`
+(the `subprocess.run` call has a fixed argument list, no shell, and gets the PDF only on stdin).
+Changed **after** this rescan and **not yet rescanned**: the safety net reading only subject + body
+(`782331d`: `app/engine.py`, `app/ingest.py`, `app/server.py`), the list view without attachment
+texts (`app/store.py`), and `scripts/make_demo_pdf_mail.py`. None adds a parser, network call, shell
+or file path from input; rescan them with the command below before calling the scan final.
+
 ## How to verify yourself
 
 ```bash
 scripts/preflight.sh            # all checks, PASS/FAIL per line
 scripts/offline_check.sh        # offline proof; lsof log saved in docs/security/evidence/
 .venv/bin/python -m pytest app/tests/test_security.py -v
+.venv/bin/python -m pytest app/tests/test_attachments.py -v   # threats 16–17: broken PDFs, markers, safety net
+.venv/bin/python eval/check_attachments.py                    # real sorter on 14 attachment cases
 ```
+
+Aikido rescan of the files changed since `f15207f` (Aikido MCP, `aikido_scan_paths`): `app/engine.py`,
+`app/ingest.py`, `app/server.py`, `app/store.py`, `app/pdftext.py`, `scripts/make_demo_pdf_mail.py`.
