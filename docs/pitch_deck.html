@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offlinic – finale pitch</title>
+<style>
+  /* Offlinic finale deck: 9 slides, 1920x1080, scaled to the window. Self-contained: no network,
+     system fonts only, so it works with Wi-Fi off on stage.
+     Keys: → / Space / click = next · ← = back · N = speaker notes · F = full screen · Home/End */
+  :root {
+    --bg: #F5F8F7; --surface: #FFFFFF; --surface-2: #EDF2F0; --border: #D3DDD9;
+    --text: #0F201D; --muted: #475A55; --primary: #0F7A67; --primary-soft: #DCF2EB;
+    --ink: #0C2E2A; --spark: #E8792B; --red: #C42B1C; --red-soft: #FDECEA;
+    --dark: #0C2E2A; --on-dark: #E9F4F0; --on-dark-muted: #A9C4BC; --spark-dark: #F5A15A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  body { font-family: -apple-system, "SF Pro Display", "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif; color: var(--text); }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; }
+  .slide { position: absolute; inset: 0; background: var(--bg); padding: 80px 110px 64px; display: none; flex-direction: column; }
+  .slide.on { display: flex; }
+  .slide.dark { background: var(--dark); color: var(--on-dark); }
+
+  .eyebrow { font-size: 26px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--primary); }
+  .dark .eyebrow { color: var(--spark-dark); }
+  h1 { font-size: 84px; line-height: 1.05; font-weight: 800; letter-spacing: -.025em; margin-top: 22px; color: var(--ink); }
+  .dark h1 { color: var(--on-dark); }
+  h1 em { font-style: normal; color: var(--primary); }
+  .dark h1 em { color: var(--spark-dark); }
+  .lead { font-size: 38px; line-height: 1.4; color: var(--muted); margin-top: 26px; max-width: 1500px; }
+  .dark .lead { color: var(--on-dark-muted); }
+
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 21px; color: var(--muted); }
+  .dark .foot { color: var(--on-dark-muted); }
+  .mark { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 24px; color: var(--ink); }
+  .dark .mark { color: var(--on-dark); }
+  .mark svg { width: 34px; height: 34px; }
+
+  .grid { display: grid; gap: 30px; margin-top: 52px; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .card { background: var(--surface); border: 2px solid var(--border); border-radius: 24px; padding: 38px 40px; }
+  .dark .card { background: #123A35; border-color: #1E4B45; }
+  .card .big { font-size: 76px; font-weight: 800; letter-spacing: -.02em; line-height: 1; color: var(--primary); }
+  .dark .card .big { color: var(--spark-dark); }
+  .card .lbl { font-size: 29px; line-height: 1.35; margin-top: 16px; color: var(--text); }
+  .dark .card .lbl { color: var(--on-dark); }
+  .card .src { font-size: 19px; margin-top: 14px; color: var(--muted); }
+  .dark .card .src { color: var(--on-dark-muted); }
+  .card h3 { font-size: 34px; font-weight: 750; color: var(--ink); margin-bottom: 12px; }
+  .card p { font-size: 27px; line-height: 1.42; color: var(--muted); }
+
+  /* flow diagram */
+  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 60px; }
+  .step { flex: 1; background: var(--surface); border: 2px solid var(--border); border-radius: 22px; padding: 30px 30px; }
+  .step .k { font-size: 21px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--primary); }
+  .step .t { font-size: 31px; font-weight: 700; margin-top: 10px; color: var(--ink); }
+  .step .d { font-size: 23px; line-height: 1.4; margin-top: 10px; color: var(--muted); }
+  .step.hot { border-color: var(--primary); background: var(--primary-soft); }
+  .arrow { width: 58px; display: flex; align-items: center; justify-content: center; font-size: 46px; color: var(--muted); }
+  .box-line { margin-top: 30px; border: 3px dashed var(--primary); border-radius: 26px; padding: 18px 28px; font-size: 26px; color: var(--primary); font-weight: 650; text-align: center; }
+
+  /* inbox mock */
+  .inbox { margin-top: 40px; background: var(--surface); border: 2px solid var(--border); border-radius: 22px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 24px; padding: 20px 30px; border-bottom: 2px solid var(--surface-2); font-size: 27px; }
+  .row:last-child { border-bottom: 0; }
+  .chip { font-size: 20px; font-weight: 800; padding: 7px 14px; border-radius: 10px; min-width: 150px; text-align: center; }
+  .chip.n { background: var(--red); color: #fff; }
+  .chip.h { background: #FDF0E2; color: #9B4A0A; }
+  .chip.m { background: #FAF3D6; color: #735A00; }
+  .row.red { background: var(--red-soft); }
+  .row .who { width: 290px; font-weight: 650; color: var(--ink); }
+  .row .what { flex: 1; color: var(--muted); }
+  .row .why { font-size: 22px; color: var(--red); font-weight: 700; }
+
+  /* results */
+  .hero { display: flex; align-items: flex-end; gap: 60px; margin-top: 34px; }
+  .hero-num { font-size: 190px; line-height: 1; font-weight: 800; letter-spacing: -.03em; display: flex; align-items: baseline; gap: 26px; }
+  .hero-num .from { color: var(--muted); font-weight: 700; }
+  .hero-num .arr { font-size: 120px; font-weight: 400; color: var(--muted); }
+  .hero-num .to { color: var(--primary); }
+  .hero-side { font-size: 34px; line-height: 1.45; padding-bottom: 26px; }
+  table { margin-top: 40px; width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface);
+    border: 2px solid var(--border); border-radius: 22px; overflow: hidden; font-size: 29px; }
+  th, td { padding: 15px 30px; text-align: left; border-bottom: 2px solid var(--surface-2); }
+  tr:last-child td { border-bottom: 0; }
+  thead th { background: var(--surface-2); font-size: 24px; color: var(--muted); }
+  thead th.ours { background: var(--primary); color: #fff; }
+  td.ours { background: var(--primary-soft); font-weight: 750; color: var(--ink); }
+  td:first-child { color: var(--muted); font-weight: 600; width: 34%; }
+  td.yes { font-weight: 800; text-decoration: underline; text-underline-offset: 6px; }
+
+  /* demo slide */
+  .demo { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .demo h1 { font-size: 120px; }
+  .demo ol { margin-top: 44px; font-size: 38px; line-height: 1.7; color: var(--on-dark); padding-left: 48px; }
+  .demo ol li::marker { color: var(--spark-dark); font-weight: 800; }
+  .wifi { display: inline-flex; align-items: center; gap: 14px; margin-top: 40px; font-size: 30px; font-weight: 700;
+    color: var(--dark); background: var(--spark-dark); padding: 12px 26px; border-radius: 999px; width: max-content; }
+
+  .list { margin-top: 44px; font-size: 34px; line-height: 1.6; color: var(--text); padding-left: 44px; }
+  .list li { margin-bottom: 10px; }
+  .list li::marker { color: var(--primary); }
+  .muted { color: var(--muted); }
+
+  .title { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .title .logo svg { width: 120px; height: 120px; }
+  .title h1 { font-size: 150px; margin-top: 30px; }
+  .title .tag { font-size: 52px; margin-top: 20px; color: var(--on-dark-muted); font-weight: 500; }
+  .partners { font-size: 26px; color: var(--on-dark-muted); margin-top: 60px; line-height: 1.6; }
+  .partners b { color: var(--on-dark); }
+
+  /* speaker notes overlay + counter */
+  #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 42%; overflow: auto; background: rgba(12,46,42,.96);
+    color: #E9F4F0; font: 20px/1.5 -apple-system, Inter, Arial, sans-serif; padding: 18px 28px; display: none; z-index: 10; }
+  #notes.on { display: block; }
+  #notes b { color: #F5A15A; }
+  #count { position: fixed; right: 14px; bottom: 10px; font: 14px -apple-system, Inter, Arial, sans-serif; color: #6f8a83; z-index: 11; }
+  @media print {
+    html, body { overflow: visible; background: #fff; }
+    #stage { position: static; transform: none !important; }
+    .slide { display: flex !important; position: relative; page-break-after: always; width: 1920px; height: 1080px; }
+    #notes, #count { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 TITLE -->
+<section class="slide dark" data-notes="<b>0:00–0:15.</b> &quot;Hi, we're Ahmet and Deniston. This is Offlinic: an AI that sorts a medical practice's inbox – emails and voicemails – and never goes online.&quot; Wi-Fi is ALREADY OFF on this Mac.">
+  <div class="title">
+    <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><g>
+      <path fill="#E9F4F0" d="M29 26.5L29 7.1A2.5 2.5 0 0 0 25.96 4.66A28 28 0 0 0 4.66 25.96A2.5 2.5 0 0 0 7.1 29L26.5 29A2.5 2.5 0 0 0 29 26.5Z"/>
+      <path fill="#E9F4F0" d="M26.5 35L7.1 35A2.5 2.5 0 0 0 4.66 38.04A28 28 0 0 0 25.96 59.34A2.5 2.5 0 0 0 29 56.9L29 37.5A2.5 2.5 0 0 0 26.5 35Z"/>
+      <path fill="#E9F4F0" d="M35 37.5L35 56.9A2.5 2.5 0 0 0 38.04 59.34A28 28 0 0 0 59.34 38.04A2.5 2.5 0 0 0 56.9 35L37.5 35A2.5 2.5 0 0 0 35 37.5Z"/>
+      <path fill="#F5A15A" d="M37.5 29L56.9 29A2.5 2.5 0 0 0 59.34 25.96A28 28 0 0 0 38.04 4.66A2.5 2.5 0 0 0 35 7.1L35 26.5A2.5 2.5 0 0 0 37.5 29Z"/>
+    </g></svg></div>
+    <h1>Offlinic</h1>
+    <div class="tag">Your practice inbox. Sorted by AI. Never online.</div>
+    <div class="partners">Built with <b>distil labs</b> · <b>ClickHouse (chDB)</b> · <b>Aikido</b> · <b>Gemini</b> · <b>Gradium</b> · <b>Tavily</b> · <b>Vonage</b><br>
+      Ahmet Dogan (TU Berlin) · Deniston Antony (Uni Bonn) · Big Berlin Hack 2026</div>
+  </div>
+</section>
+
+<!-- 2 PROBLEM -->
+<section class="slide" data-notes="<b>0:15–0:45.</b> &quot;Every morning a GP practice opens dozens of emails and voicemails. One of them might be a heart attack – and today it's message number 14 in the queue. AI could sort this in seconds, but German law forbids sending patient messages to a cloud AI: § 203 of the Criminal Code, and GDPR for health data.&quot; Market numbers: say GPs, never practices. KBV numbers come from search results – open the KBV link once before the pitch.">
+  <div class="eyebrow">The problem</div>
+  <h1>The emergency is message <em>#14</em><br>in the morning queue.</h1>
+  <div class="grid g3">
+    <div class="card"><div class="big">~56,000</div><div class="lbl">GPs in German statutory care – each practice team triages calls and emails by hand</div><div class="src">KBV, end of 2025</div></div>
+    <div class="card"><div class="big">~40 %</div><div class="lbl">of GPs are 60 or older; about 5,000 GP seats are vacant – less doctor time, more load on staff</div><div class="src">KBV, same release</div></div>
+    <div class="card"><div class="big">§ 203</div><div class="lbl">German Criminal Code + GDPR Art. 9: patient messages may not go to a cloud AI</div><div class="src">medical confidentiality</div></div>
+  </div>
+  <div class="foot"><span>Sources: KBV press release 2026 / Arztzahlstatistik 2025 (links in docs/QA_DRILL.md)</span><span class="mark">Offlinic</span></div>
+</section>
+
+<!-- 3 SOLUTION -->
+<section class="slide" data-notes="<b>0:45–1:05.</b> &quot;Offlinic is one Mac app. Emails and answering-machine voicemails come in, Whisper transcribes on the Mac, our fine-tuned 1.7-billion-parameter model sorts every message – category, priority, action, deadline – and emergencies jump to the top in red, with the reason. Everything inside the dashed line runs on the practice's Mac.&quot;">
+  <div class="eyebrow">The solution</div>
+  <h1>One Mac app. Every message sorted. <em>Nothing leaves.</em></h1>
+  <div class="flow">
+    <div class="step"><div class="k">In</div><div class="t">Emails + voicemails</div><div class="d">from the mail client and the answering machine, PDFs included</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="k">Listen</div><div class="t">Whisper, local</div><div class="d">German, English, Turkish … transcribed on the Mac</div></div>
+    <div class="arrow">→</div>
+    <div class="step hot"><div class="k">Sort</div><div class="t">Fine-tuned 1.7B</div><div class="d">category · priority · action · deadline · summary, in ~1 s</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="k">Act</div><div class="t">Emergencies on top</div><div class="d">red, with the reason – plus a rule safety net that can only raise</div></div>
+  </div>
+  <div class="box-line">Runs entirely on the practice's Mac · Wi-Fi off · 0 outbound connections · a human decides every message</div>
+  <div class="foot"><span>Inbox triage and workflow support – not diagnosis</span><span class="mark">Offlinic</span></div>
+</section>
+
+<!-- 4 LIVE DEMO -->
+<section class="slide dark" data-notes="<b>1:05–2:35 (90 s, LIVE).</b> Switch to the app. 1) Point at the menu bar: Wi-Fi off. 2) Record the German chest-pain voicemail → it turns red at the top in ~6 s. 3) Open demo mail dm21 → 'Run both models again' → frame the LIVE COMPARISON TABLE: base Spam/low vs ours EMERGENCY. 4) If time: translate the PDF lab report into English. FALLBACK: mic fails → upload ~/Desktop/offlinic-testaudio/1_notfall_schlaganfall.wav · app trouble → ./start.command --demo. Never open the 2FA QR code.">
+  <div class="demo">
+    <div class="eyebrow">Live demo</div>
+    <h1>Wi-Fi off. Let's call the practice.</h1>
+    <div class="wifi">● Wi-Fi off on this Mac</div>
+    <ol>
+      <li>A panicked voicemail → transcribed and red at the top in seconds</li>
+      <li>A prompt-injection email: base model vs. our model, side by side</li>
+      <li>A PDF lab report, read and translated – on the Mac</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 5 RESULTS -->
+<section class="slide" data-notes="<b>2:35–3:10.</b> &quot;What you saw live, we measured. 60 messages we wrote by hand, never seen in training. The base model catches 3 of 11 emergencies; after fine-tuning, 10 of 11 – with zero false alarms. Gemini in the cloud gets 11 of 11, but every message leaves the practice. The one miss – bleeding on blood thinners – is still rated high; we did not patch it after seeing the test.&quot; Pause on the big number.">
+  <div class="eyebrow">Measured on held-out data</div>
+  <div class="hero">
+    <div>
+      <div class="lead" style="margin-top:0">Emergencies caught</div>
+      <div class="hero-num"><span class="from">3/11</span><span class="arr">→</span><span class="to">10/11</span></div>
+    </div>
+    <div class="hero-side"><b>0 false alarms</b> in 49 routine messages<br>Same 1.7B model, same prompt, same Mac.<br>Only difference: fine-tuning.</div>
+  </div>
+  <table>
+    <thead><tr><th>n = 60 hand-written, never in training</th><th>Base 1.7B, local</th><th class="ours">Offlinic, local</th><th>Gemini, cloud</th></tr></thead>
+    <tbody>
+      <tr><td>Emergencies caught</td><td>3/11</td><td class="ours">10/11</td><td>11/11</td></tr>
+      <tr><td>Category · priority correct</td><td>68% · 47%</td><td class="ours">93% · 82%</td><td>92% · 85%</td></tr>
+      <tr><td>Valid output (JSON)</td><td>6/60</td><td class="ours">60/60</td><td>60/60</td></tr>
+      <tr><td>Data leaves the practice</td><td>no</td><td class="ours">no</td><td class="yes">yes</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>eval/results.md · 95% CI emergency recall: base 0.10–0.57 · Offlinic 0.62–0.98 · hidden emergencies + injections 0/8 → 8/8 · real phone audio 3/5 → 5/5</span><span class="mark">Offlinic</span></div>
+</section>
+
+<!-- 6 WHY SMALL + FINE-TUNED -->
+<section class="slide" data-notes="<b>3:10–3:35.</b> &quot;Why a small fine-tuned model and not a big one? The task is narrow and the output must be exact JSON. With distil labs we turned 57 hand-written examples into about 1,600 validated training rows and trained in one weekend, for about 50 dollars. The result answers in about a second on a normal Mac and costs nothing per message.&quot;">
+  <div class="eyebrow">Why a small, fine-tuned model</div>
+  <h1>Narrow task. Exact output. <em>Runs on the Mac they own.</em></h1>
+  <div class="grid g3">
+    <div class="card"><div class="big">57 → 1,592</div><div class="lbl">hand-written seeds → validated training rows with distil labs, ~$50 of credits</div><div class="src">training/log.md</div></div>
+    <div class="card"><div class="big">~1.1 s</div><div class="lbl">per message, fine-tuned model on a 16 GB Mac (M2 Pro); also tested on an 8 GB M1</div><div class="src">bench/results.md</div></div>
+    <div class="card"><div class="big">€0</div><div class="lbl">API cost per 1,000 messages – Gemini: $2.73, and the data leaves the practice</div><div class="src">eval/results.md</div></div>
+  </div>
+  <div class="foot"><span>Rules alone catch 7/11 emergencies and can't sort anything – we keep them only as a safety net</span><span class="mark">Offlinic</span></div>
+</section>
+
+<!-- 7 TRUST -->
+<section class="slide" data-notes="<b>3:35–4:00.</b> &quot;Trust is the product. We prove offline with a socket check – zero outbound connections. Messages are encrypted at rest, Aikido scans every push, and the only optional online step is SMS recovery for two-factor login, which sends just a phone number. And we're honest about limits: it assists, a human decides.&quot;">
+  <div class="eyebrow">Trust</div>
+  <h1>Offline by proof, <em>not by promise.</em></h1>
+  <div class="grid g2">
+    <div class="card"><h3>Offline, measured</h3><p>lsof socket check during classify, transcribe and chat: 0 outbound connections. No CDN, no web fonts, no telemetry.</p></div>
+    <div class="card"><h3>Secure by default</h3><p>SQLCipher encryption at rest, key in the macOS Keychain · API on 127.0.0.1 only · PIN + optional 2FA · Aikido: all findings fixed or checked.</p></div>
+    <div class="card"><h3>Safety net</h3><p>Red-flag rules (audited against official health pages via Tavily) can raise a message to emergency, never lower it – and show why.</p></div>
+    <div class="card"><h3>Honest limits</h3><p>1 held-out emergency missed (rated "high", still on top). Summaries are a reading aid. Only optional online step: SMS recovery – phone number only.</p></div>
+  </div>
+  <div class="foot"><span>docs/security/SECURITY.md · docs/EVAL.md (limitations)</span><span class="mark">Offlinic</span></div>
+</section>
+
+<!-- 8 BUSINESS + ROADMAP -->
+<section class="slide" data-notes="<b>4:00–4:35.</b> &quot;Who pays? The practice – no cloud contract, no per-message cost, it runs on the Mac they already have. Pricing is not decided yet, and we won't make up a number. Why now: small fine-tuned models finally run fast on ordinary hardware. Next: practice-software integration, real pilots, and every profession bound by confidentiality – lawyers, tax advisors, therapists.&quot; Time saved: only say 'estimate, about 40 minutes a day'.">
+  <div class="eyebrow">Where this goes</div>
+  <h1>Private AI for every inbox <em>bound by confidentiality.</em></h1>
+  <div class="grid g3">
+    <div class="card"><h3>Who pays</h3><p>The practice. No cloud contract, no per-message cost, runs on an Apple Silicon Mac. Pricing: not decided yet.</p></div>
+    <div class="card"><h3>Why now</h3><p>Small fine-tuned models now run in about a second on an ordinary Mac – private AI no longer needs a server or the cloud.</p></div>
+    <div class="card"><h3>Next</h3><p>Practice-software (PVS) integration · pilots in real practices · lawyers, tax advisors, therapists.</p></div>
+  </div>
+  <div class="foot"><span>Time saved: estimate only, ~40 min/day (assumptions in README) – not measured in a practice</span><span class="mark">Offlinic</span></div>
+</section>
+
+<!-- 9 CLOSE -->
+<section class="slide dark" data-notes="<b>4:35–5:00.</b> &quot;The emergency is no longer message 14. It's at the top – and it never left the practice. Offlinic. Thank you.&quot; Stay on this slide for Q&A (answers: docs/QA_DRILL.md).">
+  <div class="title">
+    <div class="eyebrow">Offlinic</div>
+    <h1 style="font-size:104px">The emergency is at the top.<br><em>And it never left the practice.</em></h1>
+    <div class="partners" style="font-size:32px">3/11 → 10/11 emergencies caught · 0 false alarms · 0 outbound connections<br>
+      <b>github.com/ahmetdogn/offlinic</b></div>
+  </div>
+</section>
+
+</div>
+<div id="notes"></div>
+<div id="count"></div>
+<script>
+  // Navigation, scaling and speaker notes. No network access.
+  const slides = [...document.querySelectorAll(".slide")];
+  const stage = document.getElementById("stage"), notes = document.getElementById("notes"), count = document.getElementById("count");
+  let i = 0;
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    notes.innerHTML = slides[i].dataset.notes || "";  // static, author-written notes only
+    count.textContent = `${i + 1} / ${slides.length}`;
+    try { history.replaceState(null, "", "#" + (i + 1)); } catch (e) {}
+  }
+  addEventListener("resize", fit);
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "n" || e.key === "N") notes.classList.toggle("on");
+    else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  });
+  addEventListener("click", (e) => { if (!notes.contains(e.target)) show(i + 1); });
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>

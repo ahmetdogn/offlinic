@@ -44,6 +44,6 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] No more commits to `main` (or only after asking the organizers)
 - [ ] Go through the answers in `docs/QA_DRILL.md` out loud once (new: attachments, "did you test attachments?", "what if the emergency is only in the PDF?", malicious PDF, English pivot, no OCR; the short versions are in `docs/VIDEO_SCRIPT.md` "Likely Q&A on attachments")
 - [ ] Open the KBV link (~56,000 GPs) once and check the number
-- [ ] Finale pitch (5 min): Mac charged, fresh demo data, `--demo` ready
+- [ ] Finale pitch (5 min): Mac charged, fresh demo data, `--demo` ready; deck `docs/pitch_deck.html` (offline, N = speaker notes, F = full screen); check the KBV numbers on slide 2 first
 
 **Buffer:** if something breaks, priority is repo link + video submitted > video quality > extras. Submit **by 13:50 at the latest**, whatever the state.
