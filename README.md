@@ -252,6 +252,10 @@ rule saves every new message as an `.eml` into `inbox/mail/`. Offlinic only read
 3. Mail asks whether to apply the rule to existing messages: **Apply** imports the current inbox
    once, **Don't Apply** starts with new mail only. Later, select messages and use
    Message → Apply Rules (⌥⌘L) to import them by hand.
+4. The first time the rule runs, macOS asks whether Mail may access the folder Offlinic lives in
+   (e.g. Desktop or Documents): **Allow**, otherwise nothing is saved.
+
+The script has to be picked in Mail's rule dialog; Mail ignores a script path set via AppleScript.
 
 The script writes to a `.part` file and renames it to `.eml` when complete, so the watcher never
 reads a half-written mail. Files are created owner-only (`0600`). Applying the rule twice to the
