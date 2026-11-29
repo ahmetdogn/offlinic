@@ -20,8 +20,8 @@ Short re-check on the demo Mac before recording (~10 min):
 Vonage was added and then reverted (`9ea90bb`, `4aed986`), so current `main` is again fully offline
 (no `app/vonage_verify.py`, no `app/sms2fa.py`; 126 tests pass in the container). Pull **after**
 `4aed986` before the re-check above. The same re-check is item "2FA re-check on the demo Mac" in
-`review/SUBMISSION_CHECKLIST.md`; tick it there too. Not affected: the attachment check (PASS 14/14
-still valid, none of its files changed).
+`review/SUBMISSION_CHECKLIST.md`; tick it there too. *(Correction ~11:35: the attachment check PASS 14/14 was run with the 1.7B; the shipped 4B
+`ea096df` came later, so it is not yet re-run on what ships. Optional re-run: checklist item.)*
 
 Also new since G5, outside `app/`: `scripts/apple_mail_rule.applescript` + `install_apple_mail_rule.sh`
 (`2ed04a2`, Apple Mail rule for a real mailbox). Not part of the demo; no need to test before the video.
@@ -62,7 +62,8 @@ at14  notfall      Befund/mittel            Befund/notfall           changed
 ```
 at14 (emergency written only inside the PDF) is caught by the model with the PDF text. That is 1 case, so no general "emergencies in attachments" claim in the video or pitch.
 
-> *Note added by A (Sun):* this PASS still holds for current `main`: the 2FA change `2af0811` and the Apple Mail scripts touched `app/` and `scripts/` after it, but no file the attachment check depends on (`app/ingest.py`, `engine.py`, `pdftext.py`, `store.py`, `safety.py`, `eval/check_attachments.py`, `shared/`, `requirements.lock`)
+> *Note added by A (Sun), **superseded ~11:35**: the shipped sorter is now the 4B (`ea096df`), so this PASS
+> (1.7B) does not describe the shipped model; re-run on the 4B is an optional checklist item.* Original note: the 2FA change `2af0811` and the Apple Mail scripts touched `app/` and `scripts/` after it, but no file the attachment check depends on (`app/ingest.py`, `engine.py`, `pdftext.py`, `store.py`, `safety.py`, `eval/check_attachments.py`, `shared/`, `requirements.lock`)
 > (*corrected by A Sun ~11:00; it first said no `app/` commit at all*). For **step 5**
 > (Wi-Fi off): `.venv/bin/python scripts/make_demo_pdf_mail.py` with the app running → open "Labor Nord –
 > Laborbefund Muster, Erika" → expand the PDF text → **Translate → English** → mail and PDF text in English.

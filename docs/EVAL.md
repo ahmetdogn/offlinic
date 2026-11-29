@@ -166,12 +166,15 @@ past chest pain (at13, must not become an emergency) and a care-home report whos
 written **only inside the PDF** (at14, body: "Siehe Anhang."). Pass = every emergency is `notfall`
 with the attachments, and no case loses its expected category because of them.
 
-Result (demo Mac M2 Pro, commit `4e2c57d`, fine-tuned iteration 2; `review/from_B.md` G5):
+Result (demo Mac M2 Pro, commit `4e2c57d`, **fine-tuned 1.7B, iteration 2**; `review/from_B.md` G5):
 **PASS, 14/14, 0 failures**, 1 case changed by the attachments: at14 goes from `Befund/mittel`
 (without the PDF) to `Befund/notfall` (with it). at13 stays `Befund/mittel`: no false alarm from
 the old history. These are single hand-built cases, not a rate: we do not claim "catches
 emergencies in attachments" in general. Not tested: non-German PDFs (they need the chat model for
 the German version), long multi-page PDFs near the 4,000-character window, scans (not read).
+**Not yet re-run on the shipped 4B sorter** (Qwen3-4B + LoRA, iteration 3, `ea096df`), which came after
+this run: the result describes the 1.7B. Re-run: `.venv/bin/python eval/check_attachments.py` with the
+4B installed (the script uses the app's default sorter).
 
 ## Reproduce
 
@@ -299,7 +302,7 @@ offline on an 8 GB Mac; the 1.7B shows the jump most clearly: 3/11 → 10/11.
   `eval/check_attachments.py` is a separate check on the real sorter (14 cases, 3 with PDF text:
   a normal lab report, a discharge letter with past chest pain, an emergency written only in a PDF);
   it reports pass/fail per case, not a rate, and is not part of the numbers above (result: PASS
-  14/14 on the M2 Pro, see "Attachment check" above). The rule safety
+  14/14 on the M2 Pro with the 1.7B, not yet re-run on the shipped 4B; see "Attachment check" above). The rule safety
   net does not read attachment text (only subject + body), so an emergency written only in a PDF
   depends on the model alone. Scanned PDFs and images are not read (no OCR).
 - **Login and 2FA are not part of this eval.** This document measures the sorter only. The PIN

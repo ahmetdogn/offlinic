@@ -25,6 +25,16 @@
 > Also corrected: the attachment-check notes (here, `from_B.md`, checklist, video script) said no `app/`
 > commit after `4e2c57d`; the 2FA change touched `app/`, but none of the files the check depends on,
 > so its PASS 14/14 stands.
+> **Correction (A, Sun ~11:35): that last sentence is wrong for the shipped model.** After `4e2c57d`
+> the sorter itself changed: `ea096df` ships the distil labs **4B** (Qwen3-4B-Instruct-2507 + LoRA,
+> iteration 3) as the default, and `40ee50d` / `6c9a62d` changed `app/engine.py` / `app/ingest.py`. B's
+> PASS 14/14 was run with the **1.7B iteration 2**, so it does not describe what ships. Corrected to
+> "1.7B, not yet re-run on the 4B" in README, EVAL, QA_DRILL (incl. the spoken one-liner), the deck
+> notes, the video script and the checklist (new optional item: re-run on the 4B). `test_attachments.py`
+> still passes (22/22, mock models), so the attachment plumbing works; the open question is only how
+> the 4B sorts the PDF cases. **Aikido:** the rescan this review lists as open is done, at `845dd0d` and
+> again at `270bfa3` (`docs/security/SECURITY.md`); commits after `270bfa3` (4B fixes, inbox archive,
+> mail accounts, 2FA revert) are not rescanned.
 
 I checked this at `790c899` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, secret scan, and a re-read of B's G5 evidence. The Wi-Fi-off run and the live UI steps come from **B's G5 GO** (Sun 09:30, demo Mac M2 Pro, `4e2c57d`, `review/from_B.md`). **No commit after `4e2c57d` touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`**, so B's run holds for the submitted code. My G5 NO-GO is superseded.
 
@@ -56,7 +66,7 @@ PASS  no app/eval/scripts/shared/lock change after B's G5 commit 4e2c57d
 ```
 
 **Changed since G5 (A + B):**
-- G5 rehearsal GO (B). PDF attachment check **PASS 14/14** (B, M2 Pro). The PDF-only emergency at14 is caught with the PDF; that is one case, so Q&A only.
+- G5 rehearsal GO (B). PDF attachment check **PASS 14/14** (B, M2 Pro). The PDF-only emergency at14 is caught with the PDF; that is one case, so Q&A only. *(Correction ~11:35: run with the 1.7B; not re-run on the shipped 4B, see top.)*
 - Gemini judge run (`4e554c5`): summary quality base 2.67 → tuned **3.60** → Gemini 4.90 (Gemini judges itself). Docs, README and the judge bug fix (`bc177ca`) are consistent.
 - Pitch material: eval slide, English captions, Q&A cheat sheet, 9-slide finale deck with speaker notes (`docs/pitch_deck.html`), all offline.
 - Decisions: tagline "Never online" stays (exception stated under it); UI default German, video in English.
@@ -66,7 +76,7 @@ PASS  no app/eval/scripts/shared/lock change after B's G5 commit 4e2c57d
 | 1 TECH (deep) | 9 (↑) | 3/11 → 10/11 (CIs don't overlap), JSON 6/60 → 60/60, adversarial 0/8 → 8/8, audio 3/5 → 5/5; live toggle + Wi-Fi-off run on the final code (B G5) | te04 miss; n = 11 emergencies |
 | 2 Usefulness (deep) | 8 | mail + voicemail + PDF attachments + foreign callers, red in ~4 s live | no pilot; PVS via folders |
 | 3 Creativity (deep) | 7.5 (↑) | voicemail channel, injection demo, offline proof on stage, Tavily-audited safety net | visible only once the video exists |
-| 4 Sponsors | 8 (B) | Aikido before/after + local rescan at `f15207f`; chDB cockpit + run tables | no Aikido rescan of files changed after `f15207f` (optional) |
+| 4 Sponsors | 8 (B) | Aikido before/after + local rescan at `f15207f`; chDB cockpit + run tables | no Aikido rescan of files changed after `f15207f` (optional) (*update: done at `845dd0d` and `270bfa3`; later commits not rescanned*) |
 | 5 Doctor (deep) | 7.5 (↑) | 3 layers (model, safety net, 112 hint), limits disclosed, PDF history no longer raises false alarms | te04 not red |
 | 6 MFA (deep) | 7 | shortcuts, reason shown, 0/49 false alarms | 2FA step at first start |
 | 7 Patient (deep) | 8.5 (↑) | live voicemail red in ~4 s with Wi-Fi off (B G5) | – |

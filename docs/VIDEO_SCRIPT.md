@@ -52,7 +52,7 @@
 > The sorter model reads the PDF text too; the **safety net does not** (only the mail's own subject and
 > text, so old symptoms in a discharge letter do not turn red). The 1:38–1:50 shot now translates a
 > demo email **with a PDF** (`scripts/make_demo_pdf_mail.py`, setup below). Needs the new package
-> **pypdf**. **Checked on the M2 Pro** (B, `4e2c57d`): `eval/check_attachments.py` PASS 14/14; the
+> **pypdf**. **Checked on the M2 Pro** (B, `4e2c57d`, **1.7B sorter**; not yet re-run on the shipped 4B): `eval/check_attachments.py` PASS 14/14; the
 > emergency written only inside a PDF turns red (at14), the discharge letter with past chest pain stays
 > calm (at13). One case each: fine for Q&A ("in our test"), not a claim for the video. English captions
 > for the shot are in `docs/video_captions_en.srt` (cues 20–21).
@@ -99,7 +99,7 @@ a stopwatch.
       app session you record in). **Works offline:** passed in B's Wi-Fi-off rehearsal (G5 step 5, Sun 09:30,
       `review/from_B.md`). Still repeat it once in the recording session, only to warm the cache
 - [x] `.venv/bin/python eval/check_attachments.py` → PASS (real sorter on 14 attachment cases, 3 with PDF text):
-      **done by B on the M2 Pro** (`review/from_B.md` G5), 14/14, at14 red. Re-run only if the sorter, PDF reader or eval changes (`app/ingest.py`, `engine.py`, `pdftext.py`, `eval/`); the 2FA change `2af0811` does not count
+      **done by B on the M2 Pro** (`review/from_B.md` G5), 14/14, at14 red, **with the 1.7B**. The shipped 4B (`ea096df`) came later: re-run once with the 4B before using the result in Q&A. Re-run only if the sorter, PDF reader or eval changes (`app/ingest.py`, `engine.py`, `pdftext.py`, `eval/`); the 2FA change `2af0811` does not count
 - [ ] UI language **English**: the app now starts in German (`a087d88`), so pick **English** in the language menu before recording; the choice is saved (messages stay German: that is the point); light theme; window full screen
 - [ ] **Wi-Fi off** (menu bar visible), Do Not Disturb on, Dock auto-hide, close all other windows
 - [ ] Terminal ready with `scripts/offline_check.sh` typed (font size 18+)
@@ -136,7 +136,7 @@ a stopwatch.
 | Two-factor login: offered right after the first PIN (skippable), authenticator code checked on the Mac (works with Wi-Fi off), the same QR code can go on several phones (practice phone, staff); phone lost → PIN + one of ten one-time recovery codes, also offline. No SMS, no outside service | `app/twofa.py`, `docs/security/SECURITY.md` "Two-factor login (offline)" |
 | Someone at the unlocked front-desk Mac cannot mint recovery codes for themselves: a new set needs the PIN + the current app code, and voids the old set | `app/twofa.py` `recovery_regenerate`, `test_new_recovery_codes_need_pin_and_code_and_void_the_old_ones` |
 | PDF attachments: text read on the Mac (pypdf, in a separate process with a time and memory limit), translated into English if needed, translated with the email; the sorter model reads it, the safety net only the mail's own words. Scans/images: not read (no OCR) | `app/pdftext.py`, `app/ingest.py`, `app/tests/test_attachments.py`, README "Safety net and limits" |
-| Attachment check (separate from the held-out set): 14 hand-built emails, PASS 14/14; an emergency written only inside a PDF turned red, a discharge letter with past chest pain stayed calm. **Q&A only, say "in our test"** | `docs/EVAL.md` "Attachment check", `review/from_B.md` G5 |
+| Attachment check (separate from the held-out set): 14 hand-built emails, PASS 14/14 (1.7B; not yet re-run on the 4B); an emergency written only inside a PDF turned red, a discharge letter with past chest pain stayed calm. **Q&A only, say "in our test"** | `docs/EVAL.md` "Attachment check", `review/from_B.md` G5 |
 | Emergency recall base → tuned, Gemini comparison | **only** from `eval/results.md` |
 | Demo mail dm31 (misspelled chest tightness): base 4B Termin / `hoch`, fine-tuned 4B Termin / `notfall`, safety net not fired | measured on the M1 with the app Engine, 2× each, Sun 29 Nov (demo data, not the held-out set) |
 | Shipped 4B: emergencies 15/19 → 19/19 (held-out 10/11 → 11/11, adversarial 5/8 → 8/8), 0/49 false alarms; distil labs score 0.940 vs teacher 0.931 | `eval/results.md`, `training/log.md` |
@@ -177,9 +177,9 @@ Spoken one-liners for the stage (same content): `docs/QA_DRILL.md` → "Spoken s
   so "admitted for chest pain" in an old discharge letter stays calm. The model reads the PDF and judges
   whether it is acute.
 - *"Are attachments in your eval numbers?"* No. The held-out eval is message text only;
-  `eval/check_attachments.py` is a separate check of 14 attachment cases: PASS 14/14 on the M2 Pro.
+  `eval/check_attachments.py` is a separate check of 14 attachment cases: PASS 14/14 on the M2 Pro with the 1.7B (not yet re-run on the 4B).
 - *"What if the emergency is only in the PDF?"* Then the model has to catch it, without the rule
-  backstop. In our test it did: a care-home report with chest pain and breathlessness only in the PDF
+  backstop. In our test with the 1.7B it did (not yet re-run on the 4B): a care-home report with chest pain and breathlessness only in the PDF
   turned red. One case, so we do not claim it in general.
 
 ## Do not

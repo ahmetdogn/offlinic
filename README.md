@@ -34,7 +34,7 @@ every message leaves the practice.
 | 1.7B: category / priority accuracy · valid JSON (held-out, same prompt, no repair) | 68% → **93%** · 47% → **82%** · 6/60 → **60/60** (Gemini: 92% · 85% · 60/60) ([eval/results.md](eval/results.md)) |
 | 1.7B: hidden emergencies + prompt injections (adversarial set, 8 emergencies, 12 non-emergencies) · real audio end-to-end (Gradium text-to-speech → Whisper → model, 5 emergencies; not yet run for the 4B) | 0/8 → **8/8**, 1/12 false alarms for base, tuned and Gemini alike · 3/5 → **5/5** ([eval/results.md](eval/results.md), [eval/results_audio.md](eval/results_audio.md)) |
 | distil labs platform score, base → fine-tuned (an LLM judge compares outputs with the large teacher model's labels on a 198-row teacher-generated split, *not* our held-out set) | 4B (shipped): **0.799 → 0.940** (iteration 3); 1.7B: 0.503 → 0.875 (iteration 2) → 0.905 (iteration 3); teacher 0.931 ([training/log.md](training/log.md)) |
-| Emails with attachments (separate check, *not* the held-out set: 14 hand-built emails, 3 with real PDF text, sorted with and without the attachments) | **PASS 14/14**, 0 failures: an emergency written only inside a PDF turns red; a discharge letter with past chest pain stays calm (one case each, fine-tuned model on the M2 Pro) ([docs/EVAL.md](docs/EVAL.md#attachment-check-separate-from-the-held-out-set)) |
+| Emails with attachments (separate check, *not* the held-out set: 14 hand-built emails, 3 with real PDF text, sorted with and without the attachments) | **PASS 14/14**, 0 failures: an emergency written only inside a PDF turns red; a discharge letter with past chest pain stays calm (one case each; run with the fine-tuned **1.7B** on the M2 Pro, *not yet re-run on the shipped 4B*) ([docs/EVAL.md](docs/EVAL.md#attachment-check-separate-from-the-held-out-set)) |
 | Outbound network connections during classify + transcribe + chat | **0** in every lsof sample of every run, real models ([scripts/offline_check.sh](scripts/offline_check.sh)) |
 | Time per message, local (Metal) | shipped 4B: p50 **5.7 s** in the eval script on an M1 8 GB (~6 s inside the app); 1.7B: p50 **1.1 s** on our M2 Pro 16 GB (the base model is slightly faster, 0.9 s); 2.6 s in the eval script on an M1 8 GB (3.8 s inside the app with `--small`); Gemini 5.5 s ([eval/results.md](eval/results.md), [bench/results.md](bench/results.md)) |
 | Whisper speed (German, `small`) | 0.12 × real time (20 s voicemail → ~2.4 s) ([bench/results.md](bench/results.md)) |
@@ -303,7 +303,7 @@ rule by hand (⌥⌘L) to a message it already saved imports it twice.
   red-flag safety net scans only the mail's own subject and text: a discharge letter's history
   ("Aufnahme wegen Brustschmerzen") must not turn every hospital letter red. So an emergency written
   only in an attachment depends on the model alone, without the rule backstop. Measured separately
-  with `eval/check_attachments.py` (14 cases, fine-tuned model on the M2 Pro): PASS, the emergency
+  with `eval/check_attachments.py` (14 cases, fine-tuned 1.7B on the M2 Pro; not yet re-run on the shipped 4B): PASS, the emergency
   inside a PDF turned red and the discharge letter stayed calm. That is one case each, not a rate;
   our held-out evaluation covers message text only. Not yet tested: non-German and long multi-page
   PDFs. Scanned PDFs and images are not read (no OCR).
