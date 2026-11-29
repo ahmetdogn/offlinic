@@ -270,8 +270,9 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 - Gemini beats the 1.7B model on deadlines (92% vs 80%) and on the one extra emergency, but it
   needs the cloud, is ~2x slower (p50 5.5 s vs 2.6 s), and the message leaves the practice.
 
-**Message for the demo:** shipped 4B: 15/19 → 19/19 emergencies caught, above the teacher's score,
-offline on an 8 GB Mac; the 1.7B shows the jump most clearly: 3/11 → 10/11.
+**Message for the demo:** shipped 4B: 15/19 → 19/19 emergencies caught, 0 false alarms in 49 routine
+messages, on par with the cloud teacher (0.940 vs 0.931 ±0.004: within noise, not better), offline on an
+8 GB Mac; the 1.7B shows the jump most clearly: 3/11 → 10/11.
 
 ## Limitations
 
