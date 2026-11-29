@@ -1,5 +1,25 @@
 # Reviews from A (newest on top)
 
+## For B, Sun morning: open items before the video (12:00)
+
+Everything below is on `main`. Please tick them off in `review/from_B.md`.
+
+1. **Re-test on the M2 Pro (~15 min):** `git pull` → `scripts/setup.sh` (new dependency `pypdf`) →
+   `scripts/preflight.sh`. Your last ALL PASS (`d129b00`) predates 2FA, PDF attachments and two
+   safety-net changes (new patterns for demo voicemails 07/08; the net no longer scans PDF text, `782331d`).
+2. **Airplane rehearsal on current `main` (~15 min):** Wi-Fi off, log in with PIN + authenticator code
+   (the 0:22–0:30 2FA shot; never film the QR code), one PDF mail, the dm21 toggle, then
+   `scripts/offline_check.sh --save`. The newest file in `docs/security/evidence/` is from Sat 23:03,
+   so gate #3 stays stale until a new one is committed.
+3. **Toggle shot is dm21, not vm08** (top of `docs/VIDEO_SCRIPT.md`): base **Spam / niedrig** → tuned
+   **Termin / NOTFALL**. Toggle it twice to confirm; frame the toggle panel's category/priority rows
+   (list and banner are red for both models). Switch the UI to **English** first; the app starts in German.
+4. **Aikido rescan (~15 min)** after 2FA (`d28a68a`) and PDF parsing (`2af8802`, new attack surface);
+   after-screenshot into `docs/security/SECURITY.md`.
+
+Done, no action needed: Vonage sentence + data processing agreement note (README, SECURITY.md), README
+Gemini row, PDF test skip, retention table incl. the `inbox/` archives, KBV market number in QA_DRILL.
+
 ## G4 Sun ~02:00 (pulled forward from Sun 12:00 feature freeze) – projected score 7.9/10 (previous: 7.8 at G3, ↑)
 
 I checked this at `6771484` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, eval rescoring from the cached runs, i18n parity. **Not run by me:** the app UI, real models, Metal, airplane mode, the M2 Pro. Those items rely on B's G2 evidence (`d129b00`), which is **older than** the 2FA onboarding (`f51333d`…`4969bf0`) and PDF attachments (`2af8802`).
