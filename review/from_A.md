@@ -8,8 +8,10 @@
 > (discharge letter, past chest pain) stays Befund/mittel, no false alarm. No commit after `4e2c57d`
 > touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`, so the result holds for `main`.
 > This closes "no result is committed" below and narrows the gaps in rows 1, 5 and 11 (one case each:
-> no general claim). Written up in `docs/EVAL.md` "Attachment check", `docs/QA_DRILL.md`, the video
-> script + captions (1:38–1:50 PDF translate shot) and `review/SUBMISSION_CHECKLIST.md`. Still open for
+> no general claim). Written up in `docs/EVAL.md` "Attachment check", README key numbers + limits,
+> `docs/QA_DRILL.md`, the video script (fact row + Q&A) and `review/SUBMISSION_CHECKLIST.md`.
+> **The result is Q&A only:** not in the video, the captions or the eval slide; the 1:38–1:50 shot
+> only shows a harmless lab report PDF being read and translated (captions cues 20–21). Still open for
 > PDFs: checklist step 5 (PDF mail translated with Wi-Fi off, time noted) and the Aikido rescan of the
 > files changed since `f15207f` (`docs/security/SECURITY.md`). Score unchanged until the rehearsal: 7.9.
 
