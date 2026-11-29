@@ -89,6 +89,9 @@ It is offered right after the first PIN ("Praxis-Postfach absichern"), while the
 **Did you test it with the real Vonage API?**
 Yes: on Sun 29 Nov a Verify SMS reached a German mobile and the code was verified (`Code korrekt: True`). The rest is covered by tests with a faked Vonage and browser runs of setup, login and recovery [docs/security/SECURITY.md].
 
+**Is 2FA part of your eval numbers?**
+No. The eval measures only the sorter (emergency recall, category, priority); 2FA does not touch the model or its inputs, and the eval scripts call the models directly, without the app's login. The 2FA checks are security tests, kept separate [docs/EVAL.md "Limitations", docs/security/SECURITY.md].
+
 ## The practice
 
 **How does it connect to the practice software (PVS)?**
