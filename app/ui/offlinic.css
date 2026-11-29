@@ -353,7 +353,12 @@ a { color: var(--primary-text); }
   font: 500 12px/1 var(--font-sans); white-space: nowrap; }
 .attachments { margin-top: var(--space-2); }
 .attachments ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
-.attachments li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.attachments li { display: grid; gap: 4px; min-width: 0; }
+.attach-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.attach-text summary { cursor: pointer; font-size: 0.85em; color: var(--text-muted); }
+.attach-text .message-text { margin-top: 6px; max-height: 24em; overflow: auto; padding: 8px;
+  border-radius: 6px; background: var(--surface-2); }
+.attach-text .ofl-btn { margin-top: 6px; }
 .attach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ofl-cat { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-sm);
   background: var(--c-soft); color: var(--c-fg); font: 500 12px/1 var(--font-sans); white-space: nowrap; }

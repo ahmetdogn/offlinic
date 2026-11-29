@@ -469,14 +469,18 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
             return {**_tr_cache[key], "cache": True}
         import time
         t0 = time.perf_counter()
-        if body.sprache == "de":  # messages are German already
+        if body.sprache == "de":  # messages are German already (attachments may not be)
             res = {"betreff": m.get("betreff") or "", "text": m.get("text") or "", "gekuerzt": False,
                    "backend": "original"}
         else:
             res = engine.translate(m, body.sprache)
+        # Read PDF attachments are translated with the mail, so the whole message is in one language.
+        anh = engine.translate_attachments(m.get("anhaenge") or [], body.sprache)
+        backends = {res["backend"], *(a["backend"] for a in anh)}
         out = {"id": body.id, "sprache": body.sprache, "betreff": res["betreff"], "text": res["text"],
-               "gekuerzt": res["gekuerzt"], "latenz_ms": round((time.perf_counter() - t0) * 1000, 1),
-               "modell": engine.paths.chat.name if res["backend"] == "llama.cpp" else res["backend"],
+               "gekuerzt": res["gekuerzt"], "anhaenge": anh,
+               "latenz_ms": round((time.perf_counter() - t0) * 1000, 1),
+               "modell": engine.paths.chat.name if "llama.cpp" in backends else res["backend"],
                "cache": False}
         if len(_tr_cache) > 200:
             _tr_cache.clear()
