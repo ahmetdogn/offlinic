@@ -32,6 +32,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] Full run with Wi-Fi off, including one PDF mail (read + translated offline); both know the `--demo` replay fallback
 
 ## 13:15–13:30 – submit
+- [ ] Copy the form texts from `review/SUBMISSION_TEXTS.md` (fill in the Loom link)
 - [ ] Project name **Offlinic**, tagline "Your practice inbox. Sorted by AI. Never online.", track **distil labs – Going Offline**
 - [ ] Repo link `https://github.com/ahmetdogn/offlinic` + Loom link
 - [ ] Partner technologies (≥ 4): distil labs, ClickHouse/chDB, Aikido, Gemini, Gradium (plus Tavily)
