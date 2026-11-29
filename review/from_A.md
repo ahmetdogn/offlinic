@@ -39,6 +39,8 @@
 > summary judge (2.67 → 3.60) were run with the 1.7B; README already says "not yet run for the 4B" for
 > audio. `review/SUBMISSION_TEXTS.md` (Gradium + Gemini side-challenge blocks) now marks both the same
 > way, and the checklist has a decision item before pasting: keep as marked, re-run for the 4B, or drop.
+> All three 4B re-runs (attachments, audio, judge) are now optional checklist items of their own, with
+> commands and the 1.7B numbers to compare; B pastes the results in `from_B.md` (note there).
 
 I checked this at `790c899` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, secret scan, and a re-read of B's G5 evidence. The Wi-Fi-off run and the live UI steps come from **B's G5 GO** (Sun 09:30, demo Mac M2 Pro, `4e2c57d`, `review/from_B.md`). **No commit after `4e2c57d` touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`**, so B's run holds for the submitted code. My G5 NO-GO is superseded.
 
