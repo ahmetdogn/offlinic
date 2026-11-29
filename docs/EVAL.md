@@ -149,6 +149,27 @@ hallucinated the text "[Aufregung]". End-to-end emergency recall: base 3/5, Gemi
 model is added once it is trained. Full table: `eval/results_audio.md`. Synthetic speech is cleaner
 than real callers, so real-world WER will be higher.
 
+### Attachment check (separate from the held-out set)
+
+`eval/check_attachments.py` tests the one input form the app adds and the model was not trained on:
+emails with attachments. It builds 14 `.eml` files, parses them with the app's own code
+(`parse_mail_bytes` + `sorter_view`, so the real attachment block and the real PDF reader) and
+classifies each twice with the fine-tuned model: **without** the attachments and **with** them. The
+safety net gets subject + body only, as in the app (`safety_text`). Cases: 8 routine mails with a
+listed attachment (lab report, discharge letter, referral photo, medication plan, pharma flyer, KV
+notice, zip spam), 3 emergencies with an attachment (one with a prompt injection in the file name),
+and 3 with a **real PDF text layer**: a normal lab report (at12), a discharge letter that mentions
+past chest pain (at13, must not become an emergency) and a care-home report whose emergency is
+written **only inside the PDF** (at14, body: "Siehe Anhang."). Pass = every emergency is `notfall`
+with the attachments, and no case loses its expected category because of them.
+
+Result (demo Mac M2 Pro, commit `4e2c57d`, fine-tuned iteration 2; `review/from_B.md` G5):
+**PASS, 14/14, 0 failures**, 1 case changed by the attachments: at14 goes from `Befund/mittel`
+(without the PDF) to `Befund/notfall` (with it). at13 stays `Befund/mittel`: no false alarm from
+the old history. These are single hand-built cases, not a rate: we do not claim "catches
+emergencies in attachments" in general. Not tested: non-German PDFs (they need the chat model for
+the German version), long multi-page PDFs near the 4,000-character window, scans (not read).
+
 ## Reproduce
 
 ```bash
@@ -158,6 +179,7 @@ than real callers, so real-world WER will be higher.
 .venv/bin/python eval/run_eval.py predict --name gemini --gemini     # GEMINI_API_KEY in .env
 .venv/bin/python eval/run_eval.py predict --name rules --rules
 GEMINI_JUDGE_MODEL=gemini-3.8-flash .venv/bin/python eval/run_eval.py score --judge
+.venv/bin/python eval/check_attachments.py            # attachment check, fine-tuned sorter only
 ```
 
 `gemini-2.5-flash` (the code default) is no longer available to new API keys, so the judge was
@@ -247,10 +269,11 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 - **Attachments are not in the held-out numbers.** All eval cases are message text. Since 29 Nov
   the sorter also reads the text of PDF attachments: after the body, each read PDF comes as
   `[Anhang: … – Inhalt:]` + text + `[Ende Anhang]` (non-German PDFs as a German translation), other
-  files as one line (name, type, size). This input form was not in training or in any eval set.
+  files as one line (name, type, size). This input form was not in training or in the held-out set.
   `eval/check_attachments.py` is a separate check on the real sorter (14 cases, 3 with PDF text:
   a normal lab report, a discharge letter with past chest pain, an emergency written only in a PDF);
-  it reports pass/fail per case, not a rate, and is not part of the numbers above. The rule safety
+  it reports pass/fail per case, not a rate, and is not part of the numbers above (result: PASS
+  14/14 on the M2 Pro, see "Attachment check" above). The rule safety
   net does not read attachment text (only subject + body), so an emergency written only in a PDF
   depends on the model alone. Scanned PDFs and images are not read (no OCR).
 - **Login and 2FA are not part of this eval.** This document measures the sorter only. The PIN
