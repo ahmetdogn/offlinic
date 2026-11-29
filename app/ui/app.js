@@ -460,18 +460,20 @@ function renderHeute() {
     ...(more > 0 ? [h("p", {class: "more-notfall", text: more === 1 ? t("today.more1") : t("today.moreN", {n: more})})] : []));
   $("hint112").hidden = notf.length === 0;
   $("queue-info").textContent = d.warteschlange ? t("today.queue", {n: d.warteschlange}) : "";
-  S.listIds = msgs.map((m) => m.id);
-  // Done messages sort below all open ones; with "Show completed" a divider marks where they start.
+  // "Show completed": today's done messages go first, in their own box with its own scrollbar;
+  // the open messages follow below and scroll with the page as usual.
+  const done = msgs.filter((m) => m.status === "erledigt");
+  const open = msgs.filter((m) => m.status !== "erledigt");
+  const ordered = showDone ? [...done, ...open] : open;
+  S.listIds = ordered.map((m) => m.id);  // J/K follow the visual order
   const nodes = [];
-  let divided = false;
-  for (const m of msgs) {
-    if (showDone && m.status === "erledigt" && !divided) {
-      const n = msgs.filter((x) => x.status === "erledigt").length;
-      nodes.push(h("div", {class: "done-divider", id: "done-divider", text: `✓ ${t("counter.done")} (${n})`}));
-      divided = true;
-    }
-    nodes.push(row(m));
+  if (showDone && done.length) {
+    nodes.push(h("div", {class: "done-divider", id: "done-divider", text: `✓ ${t("counter.done")} (${done.length})`}));
+    nodes.push(h("div", {class: "done-box", id: "done-box", role: "group",
+      "aria-label": `${t("counter.done")} (${done.length})`}, ...done.map((m) => row(m))));
+    if (open.length) nodes.push(h("div", {class: "done-divider open-divider", text: `${t("list.open")} (${open.length})`}));
   }
+  nodes.push(...open.map((m) => row(m)));
   $("list-heute").replaceChildren(...nodes);
   $("empty-heute").hidden = msgs.length > 0;
   if (S.selectedId === null && msgs.length) openMessage(msgs[0].id);
@@ -560,9 +562,9 @@ function snippetEl(s) {
 }
 $("show-done").addEventListener("change", () => {
   renderHeute();
-  // the completed messages are at the end of the list: bring them into view
+  // the completed messages are now at the top of the list: bring them into view
   const div = $("done-divider");
-  if ($("show-done").checked && div) div.scrollIntoView({behavior: "smooth", block: "start"});
+  if ($("show-done").checked && div) div.scrollIntoView({behavior: "smooth", block: "nearest"});
 });
 
 async function setDone(id, done) {

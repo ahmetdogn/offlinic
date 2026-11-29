@@ -211,6 +211,12 @@ pre { margin: 0; padding: var(--space-2); max-height: 200px; overflow: auto; whi
 .done-divider { margin: 14px 4px 6px; padding: 6px 10px; border-radius: 8px; font-weight: 600;
   font-size: 0.9rem; color: var(--text-muted, #8a9a96); background: var(--surface-2, rgba(127,127,127,.12)); border: 1px solid var(--border); }
 
+/* "Show completed": done messages on top in their own scroll box (about 4 rows), open ones below */
+.done-box { max-height: min(45vh, 460px); overflow-y: auto; overscroll-behavior: contain;
+  border-bottom: 2px solid var(--border); background: var(--surface-2, rgba(127,127,127,.06)); }
+.done-box .ofl-row { opacity: .85; }
+.open-divider { margin-top: 10px; }
+
 /* two-factor login */
 .tfa-login-links { display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .tfa__step { border-top: 1px solid var(--border, rgba(0,0,0,.1)); padding-top: var(--space-3); margin-top: var(--space-3); }
