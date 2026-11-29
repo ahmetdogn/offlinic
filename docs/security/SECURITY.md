@@ -120,7 +120,7 @@ who does not know the Mac password. One dialog at a time, 2-minute timeout. Test
 | 17 | Prompt injection or forged structure via PDF text; false emergencies from old findings | PDF text goes to the sorter inside an `[Anhang: …]` … `[Ende Anhang]` block; square brackets in it become round ones, so it cannot close the block or fake `[Kanal: …]`; ChatML markers are neutralised as for the body; the block is cut to fit the 4,000-character window, the mail body first. The rule safety net scans **only** subject + body: a discharge letter's history cannot raise an emergency, and an injection in a PDF cannot touch the net's verdict on the mail itself | `app/ingest.py` `sorter_view`, `safety_text`; `app/engine.py` `classify(safety_text=…)` | `test_pdf_text_cannot_forge_markers`, `test_sorter_view_fits_the_window_and_keeps_the_body`, `test_safety_net_ignores_pdf_history_but_not_the_mail` |
 
 **Residual risks (honest list).** A local attacker with the user's macOS account can read `var/`
-and the Keychain (same as any desktop app; mitigated by FileVault + screen lock). Voicemail audio files in `var/uploads/` are protected by file mode only, not encrypted. The model can still misclassify;
+and the Keychain (same as any desktop app; mitigated by FileVault + screen lock). Open low finding (manual review, 29 Nov): `app/keystore.py` hands the database key and the 2FA secret to the `security` tool as a `-w <value>` argument (`_keychain_put`, `secret_put`), so another local user running `ps` at that exact moment could see them. This happens only on first start and on 2FA activation, for a fraction of a second; fix after submission (pass the value on stdin or use the Security framework). Voicemail audio files in `var/uploads/` are protected by file mode only, not encrypted. The model can still misclassify;
 the safety net only covers listed red flags, and only in the mail's own text: an emergency written
 only inside a PDF attachment has no rule backstop (the model reads it; `eval/check_attachments.py`
 case at14). PDF text and its translations are stored in the encrypted database, but the original
@@ -229,6 +229,8 @@ was **0 secrets and 0 new findings**. The only match is the known file-inclusion
 with a fixed argument list (no shell, reason cut to 200 characters). No code changed between `270bfa3`
 and `ca5eba3`. Not covered: the Aikido repo feed (GitHub app scans incl. dependencies and licenses), because MCP
 feed access is disabled for the workspace. Check it in the Aikido dashboard.
+
+**Third follow-up rescan (2026-11-29, commit `40ee50d`): done.** A local Aikido SAST + secrets + IaC scan (Aikido MCP `aikido_scan_paths`) of the 2FA and login code (`app/twofa.py`, `server.py`, `keystore.py`, `security.py`, `app/ui/app.js`, `index.html`) plus `app/engine.py`, `ingest.py`, `mailaccounts.py`, `main.py`, `store.py` and `scripts/apple_mail_rule.applescript`: 12 files, **0 secrets, 0 new findings**. The 2 matches are the known ones from the table above, re-checked against the current code: the f-string `INSERT` (now `app/store.py:183`, column names still from the fixed dict, values bound as `?`) and the file-inclusion pattern (now `app/server.py:360`, basename-plus-parent check unchanged). Aikido does not flag the `-w <value>` argument in `app/keystore.py`; that one is listed under the residual risks.
 
 ## How to verify yourself
 
