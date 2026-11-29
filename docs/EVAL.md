@@ -279,8 +279,8 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 - **Login and 2FA are not part of this eval.** This document measures the sorter only. The PIN
   login, the two-factor login (authenticator code + one-time recovery codes) and its first-start
   onboarding do not touch the model or its inputs, and the eval scripts call the models directly,
-  without the app's login. Their checks (unit tests, browser runs of the onboarding and of removing the
-  QR code when the dialog closes) are documented in
+  without the app's login. Their checks (unit tests, browser runs of the onboarding, of removing the
+  QR code when the dialog closes and of the low recovery-code warning) are documented in
   [docs/security/SECURITY.md](security/SECURITY.md#two-factor-login-offline), not here.
 - **Not a medical device.** Offlinic sorts an inbox and supports staff. It does not diagnose,
   and every message is still read by a human.

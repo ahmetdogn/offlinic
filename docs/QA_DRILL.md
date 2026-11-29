@@ -31,7 +31,7 @@ One or two sentences to say out loud; the detailed answers with sources follow b
 <!-- The two PDF one-liners below are copied word for word into the speaker notes of the "Trust" slide in docs/pitch_deck.html. Change them here first, then copy them there. -->
 - *Does it read attachments?* "PDFs, yes – on the Mac, in a separate locked-down process. Staff see the text and can translate it with the email; you saw that in the demo. Scans and photos aren't read yet."
 - *What if the emergency is only in the PDF?* "Then the model has to catch it – the rule safety net reads only the email itself, so old history in a hospital letter doesn't trigger false alarms. In our test the PDF-only emergency turned red, but that's one case, so we don't claim more."
-- *What about the SMS login code – isn't that online?* "Yes, and it's the only thing that is. It's opt-in: the practice turns it on, and Vonage only ever sees the owner's phone number, never a message. With Wi-Fi off you log in with the authenticator app, exactly as in the demo. Patient data never goes online."
+- *Your tagline says 'Never online' – what about 2FA recovery?* "Also offline. If the phone is lost, a printed one-time recovery code gets the owner back in. We had SMS recovery and removed it, so there is no exception to 'never online'."
 
 **The practice**
 - *How does it connect to the practice software?* "Today through folders: the mail client or answering machine drops files in, Offlinic picks them up. A direct integration is on the roadmap."
@@ -140,14 +140,14 @@ Messages are encrypted at rest with SQLCipher (AES-256), key in the macOS Keycha
 **How does 2FA work in Offlinic?**
 PIN plus a 6-digit code from an authenticator app on the phone, checked on the Mac itself (RFC 6238), so login works with Wi-Fi off. If the phone is lost: PIN plus one of ten one-time recovery codes shown at setup, also checked offline [docs/security/SECURITY.md "Two-factor login (offline)"].
 
-**Why SMS at all?**
-Many practice owners don't use an authenticator app; an SMS code is what they know. So when the Mac is online, the code screen offers "Send code by SMS" (Vonage Verify). It is opt-in (`scripts/vonage_setup.sh`), sends only the phone number, and the authenticator plus one-time recovery codes remain the offline path [README "Two-factor login", docs/security/SECURITY.md].
+**Why no SMS recovery?**
+We had it (Vonage Verify) and removed it on 29 Nov: it was the only outbound connection in the app, and "never online" should hold without exceptions. Recovery codes are the standard offline alternative (GitHub, Google use them too), and the practice owner's phone number never leaves the practice [commit "2FA fully offline"].
 
-**Is Offlinic really offline?**
-Everything that touches patient data is: sorting, search, chat, transcription, translation and the cockpit work with Wi-Fi off, and the socket check finds 0 outbound connections [docs/security/evidence/]. The one exception is the opt-in SMS login code via Vonage, which sends only the owner's phone number; the static check fails if the Vonage module is imported anywhere else or loaded at startup [scripts/offline_check.sh]. That's why the tagline says "Patient data never goes online".
+**Your tagline says "Never online". Is that true?**
+Yes, without exceptions: sorting, search, chat, transcription and the whole two-factor login (including recovery) work with Wi-Fi off, and the socket check finds 0 outbound connections [docs/security/evidence/]. We removed the one optional online step (Vonage SMS recovery) on 29 Nov and replaced it with offline recovery codes; the static check now fails if any SMS provider appears in `app/` [scripts/offline_check.sh].
 
 **Does 2FA break the offline promise?**
-No. Setup, the authenticator login and recovery all run on the Mac. Only the opt-in "Send code by SMS" button goes online (phone number only), and with Wi-Fi off the authenticator works as before [scripts/offline_check.sh, app/tests/test_sms2fa.py].
+No. Setup, login and recovery all run on the Mac. The static offline check allows no exception and fails if any SMS provider shows up in `app/` [scripts/offline_check.sh].
 
 **Is 2FA GDPR-relevant?**
 Not beyond the app itself: no phone number or other personal data goes to a third party, because there is no SMS provider. The TOTP secret stays in the Keychain, the recovery codes only as scrypt hashes on the Mac [docs/security/SECURITY.md "Two-factor login (offline)"].

@@ -18,7 +18,7 @@ read it through Offlinic. All data in this repository is synthetic.
                                            └────────────── no outbound sockets (lsof-verified) ───────┘
 ```
 
-## Two-factor login (offline, optional SMS code when online)
+## Two-factor login (offline)
 
 **When it is set up: first-start onboarding.** The only first-run credential is the PIN, and it can only
 be claimed with the one-time enrollment code handed to the app window (#9/#10 below). Right after that
@@ -36,24 +36,14 @@ The dialog suggests scanning the same QR code with several phones (practice phon
 shared secret, so every phone holding it is a valid second factor. We accept this because a front desk
 is staffed by several people; turning 2FA off and on again issues a new secret and invalidates all of them.
 
-**Network: only the opt-in SMS code.** Authenticator login, recovery codes and the PIN reset never
-touch the network. If the practice runs `scripts/vonage_setup.sh` (Vonage key/secret + the owner's
-mobile number into the macOS Keychain), the code step also offers **"Send code by SMS"** (Vonage
-Verify v2). That is the only outbound connection the app can make: `app/vonage_verify.py`, only to
-`api.nexmo.com`, imported only inside a function of `app/sms2fa.py`, so the module is not even loaded
-until the button is pressed (`scripts/offline_check.sh` fails otherwise, `app/tests/test_sms2fa.py`
-checks it). Payload: the phone number and the brand "Offlinic", never message content or patient data.
-Offline, the SMS request fails with a message pointing to the authenticator, which always works.
-**DPA:** Vonage processes the owner's phone number, so a practice that enables SMS needs a data
-processing agreement with Vonage. Practices that want zero exceptions simply do not run the setup.
-(History: A's first draft had Vonage for recovery; it was removed on 29 Nov for "never online" and
-re-added the same day as an opt-in login method, at the team's decision, with the boundary above.)
+**No network in any step.** An earlier draft used Vonage Verify (SMS) to confirm a recovery number and
+for recovery. We removed it on 29 Nov: it was the only outbound connection in the app, and "never
+online" must stay true without exceptions. Recovery codes give the same safety net offline.
 
 | Step | Network? | What happens |
 |---|---|---|
 | Set up authenticator | no | PIN re-entered → random 160-bit TOTP secret, QR code rendered locally (segno) → first code confirms it → secret into the Keychain, ten recovery codes shown once |
 | Daily login | no | `POST /api/login` with the correct PIN returns a 120 s ticket (not a session token); `POST /api/login/2fa` with the app code returns the token |
-| SMS code (opt-in) | **yes, Vonage** | ticket + `POST /api/login/2fa/sms` → Vonage sends a code to the stored number; `POST /api/login/2fa/sms/pruefen` with that code → token. Wrong codes share the PIN lockout |
 | Recovery (phone lost) | no | ticket (= correct PIN) + `POST /api/login/2fa/wiederherstellung` with one recovery code → token; that code is deleted |
 | New recovery codes | no | `POST /api/2fa/wiederherstellungscodes` with PIN **and** current app code → new set, old set void |
 
@@ -69,10 +59,8 @@ codes needs PIN + app code, so someone at an unlocked, logged-in Mac cannot crea
 
 **Tested:** `app/tests/test_twofa.py` (RFC 6238 vectors, replay, ticket limit, shared lockout, one-time
 recovery codes, no plain codes on disk, regeneration voids the old set and needs PIN + code, low-code warning flag at 2 or fewer, static
-check that `twofa.py` imports no network module) and `app/tests/test_sms2fa.py` (SMS login with a fake
-Vonage client, offline error → authenticator still works, resend cancels the old code, lockout, lazy
-import boundary). `scripts/offline_check.sh` allows exactly one exception: `app/vonage_verify.py`
-(api.nexmo.com only, lazily imported by `app/sms2fa.py` only). These are security and function checks, separate from
+check that `twofa.py` imports no network module). `scripts/offline_check.sh` now allows **no**
+exception and fails if any SMS provider shows up in `app/`. These are security and function checks, separate from
 the model evaluation: 2FA does not touch the sorter or its inputs, the eval scripts run the models
 without the app's login, and [docs/EVAL.md](../EVAL.md#limitations) states that login and 2FA are not
 part of the eval numbers.
