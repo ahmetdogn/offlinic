@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 SUMMARY_FIELDS = ("id", "kanal", "absender", "betreff", "eingang", "kategorie", "prioritaet",
                   "final_prioritaet", "aktion", "frist", "zusammenfassung", "sicherheitsnetz",
-                  "modell", "status", "erledigt_am", "audio_datei", "sprache")
+                  "modell", "status", "erledigt_am", "audio_datei", "sprache", "anhaenge")
 
 
 def now_iso() -> str:
@@ -114,7 +114,8 @@ class Store:
         with self._conn() as c:
             c.executescript(SCHEMA)
             cols = {r[1] for r in c.execute("PRAGMA table_info(nachrichten)")}
-            for col, ddl in (("sprache", "TEXT NOT NULL DEFAULT 'de'"), ("text_original", "TEXT")):
+            for col, ddl in (("sprache", "TEXT NOT NULL DEFAULT 'de'"), ("text_original", "TEXT"),
+                             ("anhaenge", "TEXT NOT NULL DEFAULT '[]'")):  # JSON [{name, typ, bytes}]
                 if col not in cols:  # migrate databases created before language detection
                     c.execute(f"ALTER TABLE nachrichten ADD COLUMN {col} {ddl}")
         for suffix in ("", "-wal", "-shm"):
@@ -167,6 +168,7 @@ class Store:
             "parse_status": result.get("parse_status", "?"), "latenz_ms": result.get("latenz_ms"),
             "transkript_ms": transkript_ms, "erstellt_am": now_iso(),
             "sprache": sprache, "text_original": text_original,
+            "anhaenge": json.dumps(mail.get("anhaenge") or [], ensure_ascii=False),
         }
         cols = ", ".join(row)
         qs = ", ".join("?" for _ in row)
@@ -194,6 +196,7 @@ class Store:
     def _summary(r: sqlite3.Row, extra: tuple[str, ...] = ()) -> dict[str, Any]:
         d = {k: r[k] for k in SUMMARY_FIELDS + extra}
         d["sicherheitsnetz"] = json.loads(d["sicherheitsnetz"] or "{}")
+        d["anhaenge"] = json.loads(d["anhaenge"] or "[]")
         d["audio"] = bool(d.pop("audio_datei"))
         d["grund"] = reason(d)
         return d

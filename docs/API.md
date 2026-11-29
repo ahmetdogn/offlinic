@@ -68,7 +68,12 @@ async function api(path, opts = {}) {
   "status": "offen",                    // "offen" | "erledigt"
   "erledigt_am": null,
   "audio": true,                        // voicemail audio available
-  "sprache": "de"                       // spoken language of a voicemail (whisper detection); "de" for emails
+  "sprache": "de",                      // spoken language of a voicemail (whisper detection); "de" for emails
+  "anhaenge": [                         // .eml attachments from the inbox folder, [] otherwise. Listed only:
+    {"name": "Laborbefund.pdf",         // the contents (PDF, images) are never parsed; the sorter sees
+     "typ": "application/pdf",          // "[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]"
+     "bytes": 245760}                   // after the body, "text" stays the sender's own words
+  ]
 }
 ```
 

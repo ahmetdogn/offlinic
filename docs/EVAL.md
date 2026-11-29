@@ -233,6 +233,9 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
   summary is a reading aid, never the basis for a decision.
 - **One known held-out emergency miss.** `te04` (heavy bleeding on Marcumar) gets `hoch`, and the
   rule safety net does not catch it either. It still sorts high in the inbox, but not red.
+- **Attachments are out of scope.** All eval cases are message text. For emails with attachments,
+  the sorter sees only a line per file (name, type, size) after the body; this input form was not
+  in training or in any eval set, and attachment contents are never read.
 - **Not a medical device.** Offlinic sorts an inbox and supports staff. It does not diagnose,
   and every message is still read by a human.
 

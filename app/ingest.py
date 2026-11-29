@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import queue
+import re
 import shutil
 import threading
 import time
@@ -29,7 +30,11 @@ from app.store import Store
 
 log = logging.getLogger("offlinic.ingest")
 
-MAX_MAIL_BYTES = 2 * 1024 * 1024
+# Mails with a PDF scan attached are often several MB once base64-encoded: 25 MB is the Gmail
+# send limit, so a real lab report is never moved to abgelehnt/ just for its attachment.
+MAX_MAIL_BYTES = 25 * 1024 * 1024
+MAX_ATTACHMENTS = 20
+MAX_ATTACHMENT_NAME = 120
 
 
 @dataclass
@@ -147,7 +152,7 @@ class Ingest:
             else:
                 mail, quelle = job.payload["mail"], job.payload["quelle"]
                 mail["eingang"] = mail.get("eingang") or _now()  # None from the API model too
-            result = self.engine.classify(mail, "tuned")
+            result = self.engine.classify(sorter_view(mail), "tuned")
             if text_original:  # safety net also reads the caller's original words (English red flags)
                 from app.safety import apply_backstop
                 net = apply_backstop(text_original, result["final_prioritaet"])
@@ -343,6 +348,7 @@ def parse_mail_bytes(raw: bytes, suffix: str) -> dict:
     msg = email.message_from_bytes(raw, policy=email.policy.default)
     body = msg.get_body(preferencelist=("plain", "html"))
     text = body.get_content() if body is not None else ""
+    anhaenge = _attachments(msg, body)
     eingang = _now()
     if msg["date"]:
         try:
@@ -351,4 +357,61 @@ def parse_mail_bytes(raw: bytes, suffix: str) -> dict:
             pass
     return {"kanal": "mail", "absender": str(msg["from"] or "unbekannt")[:200],
             "betreff": str(msg["subject"])[:300] if msg["subject"] else None,
-            "text": text[:50_000], "eingang": eingang}
+            "text": text[:50_000], "eingang": eingang, "anhaenge": anhaenge}
+
+
+def _attachments(msg, body) -> list[dict]:
+    """List attachments by name, type and size. Their CONTENTS are never parsed (no PDF reader):
+    the sorter sees only the file names, and staff open the original mail for the document itself.
+
+    A part counts as an attachment if it is marked `attachment`, or carries a file name and is not
+    marked `inline` (inline logos in HTML signatures are skipped). The chosen text body never counts.
+    """
+    out: list[dict] = []
+    for part in msg.walk():
+        if part is body or part.is_multipart():
+            continue
+        disp = part.get_content_disposition()
+        try:
+            name = part.get_filename()
+        except Exception:  # malformed RFC 2231 parameters
+            name = None
+        if not (disp == "attachment" or (name and disp != "inline")):
+            continue
+        try:
+            size = len(part.get_payload(decode=True) or b"")
+        except Exception:
+            size = 0
+        out.append({"name": _safe_name(name), "typ": part.get_content_type()[:100], "bytes": size})
+        if len(out) >= MAX_ATTACHMENTS:
+            break
+    return out
+
+
+def _safe_name(name: Optional[str]) -> str:
+    """Sender-controlled file name -> one short display line (no path, no control characters)."""
+    name = re.sub(r"[\x00-\x1f\x7f]+", " ", str(name or "")).replace("\\", "/").rsplit("/", 1)[-1]
+    name = re.sub(r"[\[\]<>]", "_", name)  # cannot close the [Anhang: …] line or look like HTML
+    name = re.sub(r"\s+", " ", name).strip()
+    return name[:MAX_ATTACHMENT_NAME] or "(ohne Namen)"
+
+
+def sorter_view(mail: dict) -> dict:
+    """The mail as the sorter and the safety net see it: attachment lines after the body.
+    The stored text stays the sender's own words; the list is stored next to it."""
+    if not mail.get("anhaenge"):
+        return mail
+    body = (mail.get("text") or "").rstrip()
+    return {**mail, "text": (body + "\n\n" if body else "") + attachment_note(mail["anhaenge"])}
+
+
+def attachment_note(anhaenge: list[dict]) -> str:
+    """The lines the sorter sees for attachments, appended to the mail body, e.g.
+    `[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]`."""
+    lines = []
+    for a in anhaenge:
+        typ = "PDF" if a.get("typ") == "application/pdf" or a["name"].lower().endswith(".pdf") \
+            else (a.get("typ") or "Datei")
+        kb = max(1, round((a.get("bytes") or 0) / 1024))
+        lines.append(f"[Anhang: {a['name']} ({typ}, {kb} KB) – Inhalt nicht gelesen]")
+    return "\n".join(lines)
