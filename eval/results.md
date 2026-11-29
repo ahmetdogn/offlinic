@@ -1,6 +1,6 @@
 # Offlinic eval results
 
-Generated 2026-11-28 21:50 by `eval/run_eval.py score`, prompt v1. Held-out sets are hand-written and never used for training (see docs/EVAL.md). Counts, not just percentages; small n, read the confidence intervals.
+Generated 2026-11-29 08:33 by `eval/run_eval.py score`, prompt v1. Held-out sets are hand-written and never used for training (see docs/EVAL.md). Counts, not just percentages; small n, read the confidence intervals.
 
 
 ## email (n=40)
@@ -62,6 +62,16 @@ Generated 2026-11-28 21:50 by `eval/run_eval.py score`, prompt v1. Held-out sets
 | latency p50 / p95 | 2317 / 2851 ms | 2600 / 3242 ms | 2600 / 3242 ms | 5452 / 12705 ms | 0 / 0 ms |
 | cost per 1,000 messages | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | 0 € API cost (local; electricity not counted) | $2.73 (measured tokens × list price incl. measured thinking tokens) | 0 € API cost (local; electricity not counted) |
 | data leaves the device | no | no | no | **yes** | no |
+
+## Summary quality (Gemini as judge, 1–5, vs hand-written reference)
+
+Note: Gemini also rates its own summaries (possible self-preference).
+
+| model | mean | n | judge answer not a single digit |
+|---|---|---|---|
+| base | 2.67 | 60 | 0 |
+| tuned | 3.6 | 60 | 0 |
+| gemini | 4.9 | 60 | 0 |
 
 ## Confusion matrix – priority, tuned, all held-out
 
