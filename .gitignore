@@ -47,6 +47,7 @@ build/
 chdb_data/
 .chdb/
 var/
+inbox/
 logs/
 *.log
 
