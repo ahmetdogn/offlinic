@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offlinic – finale pitch</title>
 <style>
-  /* Offlinic finale deck: 9 slides, 1920x1080, scaled to the window. Self-contained: no network,
+  /* Offlinic finale deck: 10 slides, 1920x1080, scaled to the window. Self-contained: no network,
      system fonts only, so it works with Wi-Fi off on stage.
      Keys: → / Space / click = next · ← = back · N = speaker notes · F = full screen · Home/End */
   :root {
@@ -90,6 +90,10 @@
   td.ours { background: var(--primary-soft); font-weight: 750; color: var(--ink); }
   td:first-child { color: var(--muted); font-weight: 600; width: 34%; }
   td.yes { font-weight: 800; text-decoration: underline; text-underline-offset: 6px; }
+  table.sweep { margin-top: 34px; font-size: 26px; }
+  table.sweep th, table.sweep td { padding: 11px 30px; }
+  table.sweep td:first-child { color: var(--ink); width: 36%; }
+  table.sweep tr.ref td { background: var(--surface-2); font-style: italic; color: var(--muted); }
 
   /* demo slide */
   .demo { flex: 1; display: flex; flex-direction: column; justify-content: center; }
@@ -207,6 +211,27 @@
     </tbody>
   </table>
   <div class="foot"><span>eval/results.md · 95% CI emergency recall: base 0.57–0.91 · Offlinic 0.83–1.00 · rows 2–3: 60 held-out · 1.7B: 3/11 → 10/11, real phone audio 3/5 → 5/5</span><span class="mark">Offlinic</span></div>
+</section>
+
+<!-- 5b MODEL SWEEP -->
+<section class="slide" data-notes="<b>Optional, Q&amp;A backup (~20 s).</b> Skip it in the 5-minute run so slide 5 stays at 2:35–3:10; show it if asked &quot;why the 4B?&quot;. &quot;We didn't just pick a model. We fine-tuned seven open models on distil labs and scored them on the same frozen test set of 198 messages. The 4B scores 0.940; the big cloud teacher that wrote the training data scores 0.931. That's within noise, so: on par, not better. The smaller models get close, but on our own held-out set the 1.7B still misses one emergency – so we ship the 4B.&quot;">
+  <div class="eyebrow">Model sweep · distil labs test set (198 messages, frozen)</div>
+  <h1 style="font-size:72px">We fine-tuned 7 small models.<br><em>The 4B matches the cloud teacher.</em></h1>
+  <table class="sweep">
+    <thead><tr><th>Model (judge score, 0–1)</th><th>Base</th><th>Fine-tuned</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td class="ours">Qwen3-4B-Instruct-2507</td><td class="ours">0.799</td><td class="ours">0.940</td><td class="ours">shipped in Offlinic</td></tr>
+      <tr><td>Qwen3.5-4B</td><td>0.791</td><td>0.937</td><td></td></tr>
+      <tr><td>gemma-4-E4B</td><td>0.811</td><td>0.932</td><td></td></tr>
+      <tr class="ref"><td>Teacher GLM-5.3 (cloud)</td><td>–</td><td>0.931 ±0.004</td><td>wrote the training data</td></tr>
+      <tr><td>gemma-4-E2B</td><td>0.723</td><td>0.916</td><td></td></tr>
+      <tr><td>Qwen3-1.7B (more data)</td><td>0.511</td><td>0.905</td><td></td></tr>
+      <tr><td>Qwen3.5-2B</td><td>0.542</td><td>0.899</td><td></td></tr>
+      <tr><td>Qwen3-1.7B</td><td>0.503</td><td>0.875</td><td>small fallback</td></tr>
+      <tr><td>Qwen3-0.6B</td><td>0.381</td><td>0.871</td><td></td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>0.940 vs 0.931 is within run-to-run noise: on par, not better · training/log.md (LLM judge, 5-field rubric)</span><span class="mark">Offlinic</span></div>
 </section>
 
 <!-- 6 WHY SMALL + FINE-TUNED -->
