@@ -64,12 +64,9 @@ class App:
         self.auth = Auth(config.DATA_DIR / "pin.json")
         from app.twofa import TwoFactor
 
-        from app.sms2fa import SmsLogin  # SMS code via Vonage when online; does NOT import the network module
-
         self.twofa = TwoFactor(config.DATA_DIR, self.auth)
-        self.sms = SmsLogin(self.twofa)
         self.api = create_app(self.engine, self.store, self.analytics, self.ingest, self.auth, port,
-                              twofa=self.twofa, sms=self.sms)
+                              twofa=self.twofa)
         self._watch = watch
         self.startup = {"init_s": round(time.perf_counter() - t0, 2)}
         import atexit

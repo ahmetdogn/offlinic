@@ -33,7 +33,7 @@ log = logging.getLogger("offlinic.server")
 
 API_VERSION = "1"
 PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/pin/reset", "/api/login/2fa",
-              "/api/login/2fa/wiederherstellung", "/api/login/2fa/sms", "/api/login/2fa/sms/pruefen"}
+              "/api/login/2fa/wiederherstellung"}
 
 
 class MailIn(BaseModel):
@@ -139,7 +139,7 @@ class _UploadBodyLimit:
             await body(scope, receive, send)
 
 
-def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=None, sms=None) -> FastAPI:
+def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=None) -> FastAPI:
     app = FastAPI(title="Offlinic local API", version=API_VERSION, docs_url=None, redoc_url=None,
                   openapi_url=None)
     app.state.port = port
@@ -255,9 +255,7 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
                     store.audit("login", "falsche PIN")
                     raise HTTPException(401, "PIN falsch")
                 store.audit("login", "PIN ok, zweiter Faktor ausstehend")
-                tk = twofa.issue_ticket()  # no token yet: second factor required
-                tk["sms"] = bool(sms is not None and sms.configured())  # SMS code offered (needs internet)
-                return tk
+                return twofa.issue_ticket()  # no token yet: second factor required
             token = auth.login(body.pin)
         except PermissionError as e:
             raise HTTPException(429, str(e))
@@ -301,19 +299,6 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
         """Remaining recovery codes, so the UI can warn right after login when they run low."""
         info = twofa.info()
         return {k: info[k] for k in ("wiederherstellungscodes_uebrig", "wiederherstellungscodes_knapp")}
-
-    @app.post("/api/login/2fa/sms")
-    def login_2fa_sms_send(body: TicketIn):
-        """Send an SMS login code via Vonage (the only online step; the authenticator works offline)."""
-        if sms is None:
-            raise HTTPException(503, "SMS-Anmeldung ist nicht eingerichtet")
-        return _2fa(sms.start, body.ticket, audit="login_2fa_sms_gesendet")
-
-    @app.post("/api/login/2fa/sms/pruefen")
-    def login_2fa_sms_check(body: TicketCodeIn):
-        if sms is None:
-            raise HTTPException(503, "SMS-Anmeldung ist nicht eingerichtet")
-        return {"token": _2fa(sms.check, body.ticket, body.code, audit="login_2fa_sms")}
 
     @app.get("/api/2fa")
     def twofa_info():
