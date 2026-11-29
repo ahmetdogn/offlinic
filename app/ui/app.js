@@ -488,6 +488,21 @@ function startPolling() {
 function stopPolling() { clearInterval(S.pollTimer); S.pollTimer = null; }
 
 // ------------------------------------------------------------------ TODAY
+// Refresh: pull mail that reached the ticked Apple Mail accounts but is not in Offlinic yet (the rule
+// normally does this by itself), then reload the list. Mail closed or no account ticked: list only.
+$("btn-refresh").addEventListener("click", async () => {
+  const btn = $("btn-refresh");
+  btn.disabled = true;
+  try {
+    let msg = t("today.refreshed0");
+    try {
+      const r = await api("/api/mailkonten/import", {method: "POST"});
+      if (r.importiert) msg = t("today.refreshedN", {n: r.importiert});
+    } catch (e) { if (e.status === 503) msg = t("today.refreshNoMail"); else throw e; }
+    await loadHeute();
+    toast(msg);
+  } catch (e) { toast(e.message); } finally { btn.disabled = false; }
+});
 async function loadHeute(quiet = false) {
   try {
     const data = await api("/api/heute");
@@ -813,7 +828,7 @@ function renderCompare() {
     else if (key === "parse_status") node = {valid: t("cmp.valid"), repaired: t("cmp.repaired"), fallback: t("cmp.fallback")}[v] || v || "–";
     else node = v || "–";
     const differs = b && tu && ["prioritaet", "kategorie", "frist"].includes(key) && (b[key] || null) !== (tu[key] || null);
-    return h("td", {class: differs ? (side === "base" ? "diff-base" : "diff-tuned") : "", dir: "auto"}, node);
+    return h("td", {class: differs ? "diff" : "", dir: "auto"}, node);
   };
   $("d-compare-table").replaceChildren(
     h("thead", {}, h("tr", {}, h("th", {text: ""}), h("th", {text: t("model.base")}), h("th", {text: t("model.ours")}))),
