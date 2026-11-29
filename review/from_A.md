@@ -81,6 +81,9 @@ Projected = 0.4 × 9 + 0.3 × 8 + 0.3 × 7.5 = **8.25 ≈ 8.3** (vibes 7 until t
 > no general claim). Written up in `docs/EVAL.md` "Attachment check", README key numbers + limits,
 > `docs/QA_DRILL.md`, the video script (fact row + Q&A), `review/SUBMISSION_CHECKLIST.md` and the finale
 > deck `docs/pitch_deck.html` (speaker notes only: slide 4 live demo step 4, slide "Trust" PDF Q&A hints).
+> The two spoken one-liners ("Does it read attachments?", "Emergency only in the PDF?") are the same
+> wording in `docs/QA_DRILL.md` (spoken short answers → Safety) and the "Trust" slide notes; the video
+> script points there. Change them in QA_DRILL first, then copy to the deck notes.
 > **The result is Q&A only:** not in the video, the captions, the eval slide or on a pitch slide; the 1:38–1:50 shot
 > only shows a harmless lab report PDF being read and translated (captions cues 20–21).
 > **PDF items closed by B's G5 GO (Sun 09:30, `review/from_B.md`):** step 5 "PDF mail sorted + translated
