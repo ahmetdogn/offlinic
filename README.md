@@ -182,7 +182,8 @@ login screen sends a Vonage code to the verified number (needs a connection at t
 PIN first, so nobody can trigger SMS to the owner's phone). Wrong codes count against the same lockout
 as wrong PINs. Texts in all five UI languages (de, en, tr, uk, ar). Tested end to end with the real
 Vonage API on Sun 29 Nov (SMS to a German mobile, code verified); details in
-[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-vonage).
+[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-vonage). 2FA does not touch
+the sorter, so it is not part of the eval numbers above ([docs/EVAL.md](docs/EVAL.md#limitations)).
 
 | Option | What it does |
 |---|---|
