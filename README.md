@@ -2,8 +2,8 @@
 
 **Your practice inbox. Sorted by AI. Never online.**
 
-Offlinic is a macOS app for German medical practices. It reads the practice's emails and
-answering-machine voicemails, sorts each one into a category (Termin, Rezept, Befund, …) and a
+Offlinic is a macOS app for German medical practices. It reads the practice's emails (including
+the text of PDF attachments) and answering-machine voicemails, sorts each one into a category (Termin, Rezept, Befund, …) and a
 priority, and puts possible emergencies in red at the top: **entirely on the practice's own Mac,
 with Wi-Fi off.** It uses a small model fine-tuned with [distil labs](https://www.distillabs.ai/),
 local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practice cockpit.
@@ -107,6 +107,7 @@ does not replace a clinician's judgement (see [Safety](#safety-net-and-limits)).
 | Sorter "tuned" | Qwen3-1.7B fine-tuned with distil labs (GGUF, Q4_K_M) | in-process, llama.cpp + Metal |
 | Sorter "base" | the same Qwen3-1.7B, not fine-tuned, for the live comparison | in-process |
 | Chat ("ask about this message") | Qwen3-4B-Instruct-2507 Q4_K_M (8 GB Macs: Qwen3-1.7B) | in-process |
+| PDF attachments | pypdf (text layer, no OCR), in a separate `python -I` process with a time and memory limit | child process, local |
 | Speech-to-text | whisper.cpp `ggml-small`, language auto-detected (German unless whisper is confident otherwise) | in-process |
 | Messages + search | SQLite with SQLCipher (AES-256) and FTS5; key in the macOS Keychain | local file |
 | Cockpit analytics | chDB (ClickHouse embedded in Python) | in-process, no server |
@@ -121,6 +122,10 @@ Base, tuned and the eval all use the same prompt and parser (`shared/prompt_form
   translates any message into these, and the chat answers in the UI language. The result is labelled
   "Maschinelle Übersetzung, nur zur Orientierung". Voicemails in other languages are translated into
   German before triage.
+- **PDF attachments:** a PDF that is not in English gets an English version when it arrives, so
+  staff always have a common language. **Translate** translates the email *and* its PDF texts into
+  the chosen language (from that English version). Non-German PDFs also get a German version of
+  the part the sorter reads, because the sorter is trained on German.
 - **No language packs:** a single chat model covers all 11 languages. `scripts/setup.sh` downloads it
   once, and after that translation runs in-process and offline. Adding a target language is one entry
   in `SPRACHEN` (`app/engine.py`) and `TARGETS` (`app/ui/i18n.js`), with no extra download.
@@ -220,7 +225,7 @@ one was ever on screen, turn 2FA off and on again via 🛡 to get a new secret. 
 Drop files into `inbox/mail/` (`.eml`, `.json`) or `inbox/voicemail/` (`.wav`, `.m4a`, `.mp3`, …)
 and they appear within seconds.
 
-## Demo in 5 steps
+## Demo in 6 steps
 
 1. **Wi-Fi off.** Show the menu bar, then `scripts/offline_check.sh`: 0 outbound connections.
 2. **Start** with `./start.command --demo`, enter the PIN (with 2FA on: plus the code from the phone). The "Heute" view fills with 30 emails
@@ -232,7 +237,10 @@ and they appear within seconds.
    model obeys it and files it as Spam/niedrig. Switch to the fine-tuned model: emergency. (Measured on
    the held-out twin of this case, te40: base Spam/niedrig → fine-tuned Termin/notfall; eval/wins.md.)
    Then show the eval table: emergency recall 3/11 → 10/11.
-5. **Cockpit:** two weeks of (synthetic) practice history from chDB: messages per category and
+5. **PDF attachment + translation:** with the app running, `.venv/bin/python scripts/make_demo_pdf_mail.py`
+   drops a (fictional) lab report email with a PDF into the inbox. Open it, expand the PDF text under
+   "Attachments", press **Translate → English**: the email and the PDF text switch to English.
+6. **Cockpit:** two weeks of (synthetic) practice history from chDB: messages per category and
    day, emergencies today, time to "erledigt", model latency p50/p95.
 
 ## Safety net and limits
