@@ -100,6 +100,9 @@ mark { background: var(--prio-mittel-soft); color: var(--text); border-radius: 3
 .detail__head { display: grid; grid-template-columns: 44px 1fr auto; gap: var(--space-3); align-items: center; }
 .detail__head .ofl-row__channel { width: 44px; height: 44px; }
 .detail__who h2, .detail__who p { margin: 0; overflow-wrap: anywhere; }
+.calls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.calls .ofl-btn { gap: 6px; }
+.calls .ofl-btn svg { width: 16px; height: 16px; }
 .notfall-box { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg); background: var(--prio-notfall); color: var(--on-notfall); }
 .notfall-box [data-icon] svg { width: 24px; height: 24px; }

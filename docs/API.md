@@ -103,6 +103,7 @@ async function api(path, opts = {}) {
 | GET | `/api/nachricht/{id}` | ✓ | one message, full text |
 | GET | `/api/nachricht/{id}/audio` | ✓ | original voicemail audio |
 | POST | `/api/nachricht/{id}/erledigt` | ✓ | mark done |
+| POST | `/api/nachricht/{id}/anrufen` | ✓ | call back a number found in the message |
 | POST | `/api/nachricht/{id}/offen` | ✓ | undo done |
 | POST | `/api/classify?model=base\|tuned` | ✓ | classify (live base↔tuned toggle) |
 | POST | `/api/voicemail` | ✓ | upload audio (MediaRecorder) → job |
@@ -269,6 +270,7 @@ NachrichtKurz plus:
                                    // ("Original (EN)" / "Deutsch, maschinell übersetzt").
   "quelle": "upload",              // upload | ordner | demo | api
   "audio_url": "/api/nachricht/17/audio",   // null for emails; fetch with the token header, play via blob URL
+  "nummern": [{"anzeige": "0176 5512 3390", "wahl": "+4917655123390"}],  // call-back numbers: caller/sender first, then the text; max 3
   "audio_dauer_s": 18.4,
   "backend": "llama.cpp", "parse_status": "valid",   // valid | repaired | fallback
   "latenz_ms": 412.0, "transkript_ms": 2310.5,
@@ -295,6 +297,14 @@ and say "kein lesbarer Text (Scan?)" when `text` is `""`. A PDF without `text` k
 ### POST /api/nachricht/{id}/erledigt · /offen
 
 No body. Response `{"id": 17, "status": "erledigt", "erledigt_am": "2026-11-29T08:20:11"}`.
+
+### POST /api/nachricht/{id}/anrufen
+
+Body `{"nummer": "+4917655123390"}` (a `wahl` from `nummern`; omitted = the first one). The server
+dials only numbers it found in this stored message, via macOS `open tel:…` (the iPhone paired with
+the Mac, or FaceTime). Response `{"id": 17, "nummer": "+4917655123390", "gestartet": true}`.
+`400` number not part of this message · `404` no number in the message · `503` call could not be
+started (not a Mac, no paired iPhone). The audit log records the message id, not the number.
 
 ### POST /api/classify?model=tuned|base
 

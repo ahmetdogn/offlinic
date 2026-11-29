@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from starlette.concurrency import run_in_threadpool
 
-from app import config, deviceauth, mailaccounts
+from app import config, deviceauth, mailaccounts, phone
 from app.engine import audio_duration_s, audio_too_long
 from app.ingest import IngestBusy
 from app.security import (
@@ -34,6 +34,10 @@ log = logging.getLogger("offlinic.server")
 API_VERSION = "1"
 PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/pin/reset", "/api/login/2fa",
               "/api/login/2fa/wiederherstellung"}
+
+
+class AnrufIn(BaseModel):
+    nummer: Optional[str] = Field(default=None, max_length=20)
 
 
 class MailIn(BaseModel):
@@ -350,7 +354,32 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
         if m is None:
             raise HTTPException(404, "Nachricht nicht gefunden")
         m["audio_url"] = f"/api/nachricht/{msg_id}/audio" if m.pop("audio_datei", None) else None
+        m["nummern"] = _nummern(m)
         return m
+
+    def _nummern(m: dict) -> list[dict]:
+        # Caller / sender first, then numbers named in the message itself.
+        return phone.extract(m.get("absender"), m.get("betreff"), m.get("text"), m.get("text_original"))
+
+    @app.post("/api/nachricht/{msg_id}/anrufen")
+    def anrufen(msg_id: int, body: AnrufIn):
+        """Call back: only a number found in this stored message, dialled via macOS (iPhone/FaceTime)."""
+        m = store.get(msg_id)
+        if m is None:
+            raise HTTPException(404, "Nachricht nicht gefunden")
+        nummern = _nummern(m)
+        if not nummern:
+            raise HTTPException(404, "Keine Rückrufnummer in dieser Nachricht")
+        wahl = body.nummer or nummern[0]["wahl"]
+        if wahl not in {n["wahl"] for n in nummern}:
+            raise HTTPException(400, "Nummer gehört nicht zu dieser Nachricht")
+        try:
+            phone.dial(wahl)
+        except Exception as e:
+            log.warning("call-back could not be started: %s", e)
+            raise HTTPException(503, f"Anruf konnte nicht gestartet werden: {e}")
+        store.audit("anruf", f"id={msg_id}")  # no number in the audit log
+        return {"id": msg_id, "nummer": wahl, "gestartet": True}
 
     @app.get("/api/nachricht/{msg_id}/audio")
     def audio(msg_id: int):

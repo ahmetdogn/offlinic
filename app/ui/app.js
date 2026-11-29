@@ -22,6 +22,7 @@ const ICONS = {
   cockpit: [["path", {d: "M4 20h16"}], ["path", {d: "M7 16.5v-5"}], ["path", {d: "M12 16.5V7"}], ["path", {d: "M17 16.5v-3"}]],
   lock: [["rect", {x: 5, y: 10.5, width: 14, height: 10, rx: 2.5}], ["path", {d: "M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"}]],
   mail: [["rect", {x: 3, y: 5, width: 18, height: 14, rx: 2.5}], ["path", {d: "M4 7.5l8 5.5 8-5.5"}]],
+  phone: [["path", {d: "M6.6 3.5h2.6l1.4 4-1.9 1.5a11 11 0 0 0 6.3 6.3l1.5-1.9 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"}]],
   play: [["path", {d: "M8 5.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2A.8.8 0 0 0 8 5.8z"}]],
   search: [["circle", {cx: 11, cy: 11, r: 6.5}], ["path", {d: "M16 16l4.5 4.5"}]],
   voicemail: [["circle", {cx: 6.5, cy: 12, r: 3.5}], ["circle", {cx: 17.5, cy: 12, r: 3.5}], ["path", {d: "M6.5 15.5h11"}]],
@@ -683,6 +684,7 @@ function renderDetail() {
   $("d-done").checked = m.status === "erledigt";
   const raised = m.sicherheitsnetz && m.sicherheitsnetz.hochgestuft;
   $("d-grund").textContent = [raised ? t("detail.raised") : null, m.grund].filter(Boolean).join(" · ");
+  renderCalls();
   renderFacts();
   $("d-text-label").textContent = m.kanal === "voicemail" ? `${t("detail.text.vm")} · ${t("detail.vm.hint")}` : t("detail.text.mail");
   renderText();
@@ -691,6 +693,25 @@ function renderDetail() {
   $("d-chat-suggest").replaceChildren(...["chat.s1", "chat.s2", "chat.s3"].map((k) =>
     h("button", {type: "button", class: "suggest", text: t(k), onclick: () => askChat(t(k))})));
   renderCompare();
+}
+// Call back: numbers the server found in this message (caller first). The server dials only those.
+function renderCalls() {
+  const m = S.detail, nums = (m && m.nummern) || [];
+  const urgent = m && prioOf(m) === "notfall";
+  $("d-calls").hidden = !nums.length;
+  $("d-calls").replaceChildren(h("span", {class: "ofl-caption muted", text: t("detail.callLabel")}),
+    ...nums.map((n, i) => h("button", {type: "button", title: t("detail.callTip"),
+      class: `ofl-btn ofl-btn--sm ${i ? "ofl-btn--secondary" : urgent ? "ofl-btn--danger" : "ofl-btn--primary"}`,
+      onclick: (e) => callBack(m.id, n, e.currentTarget)},
+      icon("phone"), h("span", {dir: "ltr", text: t("detail.call", {n: n.anzeige})}))));
+}
+async function callBack(id, n, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    await api(`/api/nachricht/${id}/anrufen`, {json: {nummer: n.wahl}});
+    toast(t("detail.callStarted", {n: n.anzeige}));
+  } catch (e) { toast(t("detail.callErr", {n: n.anzeige, e: e.message})); }
+  finally { if (btn) btn.disabled = false; }
 }
 function renderFacts() {
   const m = S.detail;
