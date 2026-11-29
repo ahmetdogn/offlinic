@@ -35,6 +35,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 
 ## 13:15–13:30 – submit
 - [ ] Copy the form texts from `review/SUBMISSION_TEXTS.md` (fill in the Loom link)
+- [ ] Decide before pasting: the Gradium block (audio end to end 3/5 → 5/5) and the Gemini block (summary judge 2.67 → 3.60) quote **1.7B** results, marked "not yet run for the shipped 4B". Keep them as marked, re-run for the 4B (`eval/run_eval_audio.py`, `eval/run_eval.py score --judge`) if there is time, or drop the numbers from those two blocks
 - [ ] Project name **Offlinic**, tagline "Your practice inbox. Sorted by AI. Never online.", track **distil labs – Going Offline**
 - [ ] Repo link `https://github.com/ahmetdogn/offlinic` + Loom link
 - [ ] Partner technologies (≥ 4): distil labs, ClickHouse/chDB, Aikido, Gemini, Gradium (plus Tavily)
