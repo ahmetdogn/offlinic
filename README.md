@@ -2,7 +2,7 @@
 
 **Your practice inbox. Sorted by AI. Never online.**
 
-▶ **Demo video: https://youtu.be/XoAASYrSKaI**
+▶ **Demo video: https://youtu.be/ICAqdr2k5rc**
 
 Offlinic is a macOS app for German medical practices. It reads the practice's emails (including
 the text of PDF attachments) and answering-machine voicemails, sorts each one into a category (Termin, Rezept, Befund, …) and a

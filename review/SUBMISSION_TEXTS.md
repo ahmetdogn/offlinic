@@ -55,7 +55,7 @@ Integration with practice management software, pilots in real practices, and oth
 
 ## Links
 - Repo: https://github.com/ahmetdogn/offlinic
-- Video: https://youtu.be/XoAASYrSKaI
+- Video: https://youtu.be/ICAqdr2k5rc
 
 ## Team
 Ahmet Dogan (TU Berlin) · Deniston Antony (Uni Bonn)
