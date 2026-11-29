@@ -197,6 +197,9 @@ class Store:
         d = {k: r[k] for k in SUMMARY_FIELDS + extra}
         d["sicherheitsnetz"] = json.loads(d["sicherheitsnetz"] or "{}")
         d["anhaenge"] = json.loads(d["anhaenge"] or "[]")
+        if "text" not in extra:  # list views: no attachment text (up to 20k chars each), only a flag
+            d["anhaenge"] = [{k: v for k, v in a.items() if k not in ("text", "text_en")}
+                             | {"hat_text": bool(a.get("text"))} for a in d["anhaenge"]]
         d["audio"] = bool(d.pop("audio_datei"))
         d["grund"] = reason(d)
         return d

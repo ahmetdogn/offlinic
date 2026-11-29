@@ -204,11 +204,13 @@ and they appear within seconds.
 - On our held-out set the safety net adds **no** extra catches (tuned and tuned+safety are both
   10/11): the rules were deliberately not tuned on test cases. It is a backstop for listed
   red-flag symptoms the model might miss in real use, not a source of our measured gain.
-- **Email attachments (PDF, scans) are listed, not read.** The sorter sees each file's name, type
-  and size (`[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]`), and the inbox shows a
-  📎 badge, but no PDF or image is opened: no parser for untrusted files, and our evaluation covers
-  message text only. An emergency written only inside an attachment is not detected; staff open
-  the original email for the document.
+- **PDF attachments are read for staff, not for the sorter.** The text layer of a PDF is read
+  locally (pypdf, in a separate process with a time and memory limit, max 30 pages), translated into
+  English if it is in another language, and translated again with the email when staff press
+  Translate. The sorter still sees only each file's name, type and size
+  (`[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]`): our evaluation covers message
+  text only, and old findings in a lab report must not raise false emergencies. So an emergency
+  written only inside an attachment is not detected. Scanned PDFs and images are not read (no OCR).
 - Test sets are small (60 held-out + 20 adversarial cases). We report counts and confidence
   intervals, not just percentages: [docs/EVAL.md](docs/EVAL.md).
 

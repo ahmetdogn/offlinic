@@ -34,6 +34,7 @@ pyobjc-framework-Quartz==13.1
 pyobjc-framework-Security==13.1
 pyobjc-framework-UniformTypeIdentifiers==13.1
 pyobjc-framework-WebKit==13.1
+pypdf==6.17.0
 pytest==9.2.0
 python-dateutil==4.0.0
 python-multipart==0.0.34

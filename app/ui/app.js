@@ -36,6 +36,7 @@ const S = {
   recBlob: null, addMode: "voice",
   // translation: cache "<id>:<lang>" -> {betreff, text, note}; view "orig" | "trans"
   tr: {cache: new Map(), view: "orig", target: null, busy: false, noEndpoint: false},
+  attachEn: new Set(), attachOpen: new Set(),   // "<id>:<index>" of PDF texts shown in English / expanded
 };
 
 // ------------------------------------------------------------------ DOM helpers (safe)
@@ -464,12 +465,38 @@ function attachChip(list) {
   return h("span", {class: "attach-chip", title: label, "aria-label": label}, icon("clip", 14), String(n));
 }
 function fmtBytes(b) { return b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((b || 0) / 1024))} KB`; }
+// PDF text (read locally at ingest). Shown: the translation when the message view is translated,
+// else the original, with an "English" switch when a non-English PDF was translated at ingest.
 function renderAttachments() {
-  const list = (S.detail && S.detail.anhaenge) || [];
+  const m = S.detail;
+  const list = (m && m.anhaenge) || [];
   $("d-anhaenge").hidden = list.length === 0;
-  $("d-anhaenge-list").replaceChildren(...list.map((a) => h("li", {},
-    icon("clip", 14), h("span", {class: "attach-name", dir: "auto", text: a.name}),
-    h("span", {class: "muted", text: fmtBytes(a.bytes)}))));
+  const tr = m && S.tr.view === "trans" ? S.tr.cache.get(`${m.id}:${$("tr-target").value}`) : null;
+  const trByIndex = new Map(((tr && tr.anhaenge) || []).map((x) => [x.index, x]));
+  $("d-anhaenge-list").replaceChildren(...list.map((a, i) => {
+    const head = h("div", {class: "attach-head"}, icon("clip", 14),
+      h("span", {class: "attach-name", dir: "auto", text: a.name}),
+      h("span", {class: "muted", text: fmtBytes(a.bytes)}));
+    if (a.text === undefined) return h("li", {}, head);  // not a PDF: listed by name only
+    if (!a.text) return h("li", {}, head, h("span", {class: "ofl-caption muted", text: t("attach.noText")}));
+    const key = `${m.id}:${i}`;
+    const trA = trByIndex.get(i);
+    const trDone = trA && (trA.backend === "llama.cpp" || trA.backend === "ingest");  // not mock / already in that language
+    const canEn = Boolean(a.text_en) && !trA;
+    const showEn = canEn && S.attachEn.has(key);
+    const body = trA ? trA.text : (showEn ? a.text_en : a.text);
+    const cut = trA ? trA.gekuerzt : (showEn ? a.text_en_gekuerzt : a.gekuerzt);
+    const label = [t("attach.text", {p: a.seiten || "?"}), (a.sprache && a.sprache !== "?") ? a.sprache.toUpperCase() : null,
+      trDone ? `${t("attach.tr")} → ${String($("tr-target").value).toUpperCase()}` : (showEn ? `${t("attach.tr")} → EN` : null),
+      cut ? t("attach.cut") : null].filter(Boolean).join(" · ");
+    const det = h("details", {class: "attach-text"}, h("summary", {text: label}),
+      canEn ? h("button", {type: "button", class: "ofl-btn ofl-btn--ghost ofl-btn--sm", text: t(showEn ? "attach.orig" : "attach.en"),
+        onclick: () => { S.attachEn.has(key) ? S.attachEn.delete(key) : S.attachEn.add(key); S.attachOpen.add(key); renderAttachments(); }}) : null,
+      h("p", {class: "ofl-body message-text", dir: "auto", text: body}));
+    if (S.attachOpen.has(key)) det.open = true;
+    det.addEventListener("toggle", () => { det.open ? S.attachOpen.add(key) : S.attachOpen.delete(key); });
+    return h("li", {}, head, det);
+  }));
 }
 function snippetEl(s) {
   // "… Rezept für «Ramipril» 5 mg …" -> text nodes + <mark>, never innerHTML.
@@ -532,7 +559,6 @@ function renderDetail() {
   renderFacts();
   $("d-text-label").textContent = m.kanal === "voicemail" ? `${t("detail.text.vm")} · ${t("detail.vm.hint")}` : t("detail.text.mail");
   renderText();
-  renderAttachments();
   $("d-audio-block").hidden = !(m.kanal === "voicemail" && m.audio_url);
   $("d-audio-info").textContent = m.audio_dauer_s ? `${Math.round(m.audio_dauer_s)} s` : "";
   $("d-chat-suggest").replaceChildren(...["chat.s1", "chat.s2", "chat.s3"].map((k) =>
@@ -595,6 +621,7 @@ function renderText() {
   }
   $("tr-note").textContent = showTr ? tr.note : "";
   $("tr-run").disabled = S.tr.busy;
+  renderAttachments();  // PDF texts follow the original/translated view
 }
 async function translateCurrent() {
   const m = S.detail; if (!m) return;
@@ -607,7 +634,7 @@ async function translateCurrent() {
     if (!S.tr.noEndpoint) {
       try {
         const r = await api("/api/translate", {json: {id: m.id, sprache: lang}});
-        res = {betreff: r.betreff || "", text: r.text || "",
+        res = {betreff: r.betreff || "", text: r.text || "", anhaenge: r.anhaenge || [],
           note: t("tr.done", {model: r.modell || t("chat.local"), ms: ms(r.latenz_ms)})};
       } catch (e) {
         if (e.status === 404 || e.status === 405) S.tr.noEndpoint = true; else throw e;

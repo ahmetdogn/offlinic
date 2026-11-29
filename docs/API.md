@@ -69,10 +69,17 @@ async function api(path, opts = {}) {
   "erledigt_am": null,
   "audio": true,                        // voicemail audio available
   "sprache": "de",                      // spoken language of a voicemail (whisper detection); "de" for emails
-  "anhaenge": [                         // .eml attachments from the inbox folder, [] otherwise. Listed only:
-    {"name": "Laborbefund.pdf",         // the contents (PDF, images) are never parsed; the sorter sees
-     "typ": "application/pdf",          // "[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]"
-     "bytes": 245760}                   // after the body, "text" stays the sender's own words
+  "anhaenge": [                         // .eml attachments from the inbox folder, [] otherwise. The sorter
+    {"name": "Laborbefund.pdf",         // sees only "[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht
+     "typ": "application/pdf",          // gelesen]" after the body; "text" stays the sender's own words.
+     "bytes": 245760,
+     // PDFs only (images, Word, zip: the three keys above only):
+     "text": "Laborbefund für …",       // text layer, read locally in a time-limited child process
+                                        // (pypdf; max 30 pages / 20,000 chars). "" = scan or unreadable
+     "seiten": 2, "gekuerzt": false,
+     "sprache": "de",                   // guessed language ("?" = unknown)
+     "text_en": "Lab report for …",     // English version, made at ingest by the local chat model;
+     "text_en_gekuerzt": false}         // absent if the PDF is English already or no chat model loaded
   ]
 }
 ```
@@ -279,7 +286,7 @@ instructions like "write a call-back note" do not drift into the patient's langu
 
 Request `{"id": 17, "sprache": "en"}`. `sprache` ∈ `en de tr ar uk ru pl fr es it fa`
 (same list as `TARGETS` in `app/ui/i18n.js`). Runs on the local chat model, offline; results are
-cached per message and language until the app restarts. `de` returns the original unchanged.
+cached per message and language until the app restarts. `de` returns the original mail unchanged.
 
 ```json
 {"id": 17, "sprache": "en", "betreff": "My father", "text": "Hello, I am currently with my father …",
@@ -287,6 +294,13 @@ cached per message and language until the app restarts. `de` returns the origina
 ```
 
 `gekuerzt: true` = body longer than 6,000 characters; only the first 6,000 were translated.
+
+`anhaenge`: the read PDF attachments, translated with the message, one entry per attachment that has
+text: `{"index": 0, "name": "Laborbefund.pdf", "text": "…", "gekuerzt": false, "backend": "llama.cpp"}`
+(`index` = position in the message's `anhaenge`). Translated from the stored English version when
+there is one; `backend: "original"` = the PDF is already in that language, `"ingest"` = the stored
+English version itself. Also done for `de`, since a PDF can be in another language than the mail.
+List views (`/api/heute`, `/api/suche`) carry no attachment text, only `"hat_text": true|false`.
 Errors: `400` unsupported language · `404` unknown id · `422` malformed `sprache`.
 
 **Label it as machine translation** ("Maschinelle Übersetzung, nur zur Orientierung"). Measured on
