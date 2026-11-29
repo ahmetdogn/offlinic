@@ -47,7 +47,7 @@ that is not in `eval/results.md` or `bench/results.md`.
       2. PIN → "Show QR code" → scan with the phone's authenticator app → enter the code → "Turn on" (dialog closes)
       Then wait until the queue is empty, log out (⏻). Phone with the authenticator app next to the Mac
 - [ ] Check once: log in with PIN + app code works (still Wi-Fi on is fine), log out again
-- [ ] UI language **English** (messages stay German: that is the point); light theme; window full screen
+- [ ] UI language **English**: the app now starts in German (`a087d88`), so pick **English** in the language menu before recording; the choice is saved (messages stay German: that is the point); light theme; window full screen
 - [ ] **Wi-Fi off** (menu bar visible), Do Not Disturb on, Dock auto-hide, close all other windows
 - [ ] Terminal ready with `scripts/offline_check.sh` typed (font size 18+)
 - [ ] Mic test: record 2 s, check the timer counts. Fallback file: `~/Desktop/offlinic-testaudio/1_notfall_schlaganfall.wav`
