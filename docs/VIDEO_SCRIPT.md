@@ -72,7 +72,8 @@ a stopwatch.
       inbox shows "Labor Nord – Laborbefund Muster, Erika" with a 📎 badge. Open it, expand the PDF text under
       "Attachments", press **Translate → English** once: mail and PDF text both in English (needs the chat model;
       takes some seconds the first time, then cached until the app restarts, so do this dry run in the same
-      app session you record in)
+      app session you record in). **Works offline:** passed in B's Wi-Fi-off rehearsal (G5 step 5, Sun 09:30,
+      `review/from_B.md`). Still repeat it once in the recording session, only to warm the cache
 - [x] `.venv/bin/python eval/check_attachments.py` → PASS (real sorter on 14 attachment cases, 3 with PDF text):
       **done by B on the M2 Pro** (`review/from_B.md` G5), 14/14, at14 red. Re-run only if `app/` or `eval/` changes
 - [ ] UI language **English**: the app now starts in German (`a087d88`), so pick **English** in the language menu before recording; the choice is saved (messages stay German: that is the point); light theme; window full screen
@@ -136,6 +137,8 @@ a stopwatch.
 
 - *"Does it read attachments?"* PDFs, yes: the text is read on the Mac, never uploaded, shown to staff
   and translated with the email. Scanned PDFs and photos are not read (no OCR); they are listed by name.
+  We rehearsed it with Wi-Fi off on the demo Mac: a lab report email with a PDF was sorted and translated,
+  email and PDF text (`review/from_B.md` G5; lsof log of that rehearsal: 0 outside connections).
 - *"Can a PDF trigger a false emergency?"* Not through the safety net: it scans only the email itself,
   so "admitted for chest pain" in an old discharge letter stays calm. The model reads the PDF and judges
   whether it is acute.
