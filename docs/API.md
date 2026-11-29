@@ -164,8 +164,9 @@ Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start 
 `POST /api/2fa/telefon {"telefon", "pin"?, "code"?}` (Vonage SMS; while 2FA is on, `pin` + current app `code` are required, else `401`) · `POST /api/2fa/telefon/bestaetigen {"code"}` ·
 `POST /api/2fa/einrichten {"pin"}` → `{"secret", "otpauth", "qr_svg"}` (show `qr_svg` only as an
 `<img>` data URL; `secret`, `otpauth` and the QR *are* the TOTP secret: render them only after the
-user clicked "QR-Code anzeigen", never log them, and clear them from the DOM after `aktivieren`, so the
-dialog can be shown in a demo without exposing them; recording rules in
+user clicked "QR-Code anzeigen", never log them, and remove them from the DOM (not just hide them)
+whenever the dialog closes: button, Escape or after `aktivieren` (`tfaClearSecret` on the dialog's
+`close` event in `app/ui/app.js`), so the dialog can be shown in a demo without exposing them; recording rules in
 [docs/VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) "Do not") · `POST /api/2fa/aktivieren {"code"}` → info + `"ohne_wiederherstellung"` (true if no
 verified number) · `POST /api/2fa/deaktivieren {"pin", "code"}`.
 
