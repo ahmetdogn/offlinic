@@ -7,13 +7,17 @@
 const I = window.OFL_I18N;
 const t = I.t;
 
+/** Look up `prefix + text` in the UI language; text without a translation stays as is. */
+function trKey(prefix, x) { const k = prefix + x; const v = t(k); return v === k ? x : v; }
+const flagText = (list) => list.map((f) => trKey("flag.", f)).join(", ");
+/** The model's action is German (fixed examples in shared/prompt_format.py); show known ones in the UI language. */
+const aktionText = (a) => (a ? trKey("act.", a) : a);
 /** The server's reason (`grund`) is German; show it in the UI language. Unknown text stays as is. */
 function grundText(g) {
   if (!g) return g;
-  const flags = (x) => x.split(", ").map((f) => { const k = "flag." + f; const v = t(k); return v === k ? f : v; }).join(", ");
   let m;
-  if ((m = g.match(/^Sicherheitsnetz: (.*)$/))) return t("grund.net", {x: flags(m[1])});
-  if ((m = g.match(/^KI: möglicher Notfall(?: \((.*)\))?$/))) return t("grund.ai") + (m[1] ? ` (${flags(m[1])})` : "");
+  if ((m = g.match(/^Sicherheitsnetz: (.*)$/))) return t("grund.net", {x: flagText(m[1].split(", "))});
+  if ((m = g.match(/^KI: möglicher Notfall(?: \((.*)\))?$/))) return t("grund.ai") + (m[1] ? ` (${flagText(m[1].split(", "))})` : "");
   if (g === "KI: heute bearbeiten") return t("grund.today");
   return g;
 }
@@ -599,7 +603,7 @@ function row(m, snippet) {
     onchange: (e) => setDone(m.id, e.target.checked)});
   cb.checked = done;
   const meta = h("div", {class: "ofl-row__meta"}, prioChip(p), catChip(m.kategorie),
-    m.aktion ? h("span", {class: "ofl-row__action", dir: "auto", text: "→ " + m.aktion}) : null,
+    m.aktion ? h("span", {class: "ofl-row__action", dir: "auto", text: "→ " + aktionText(m.aktion)}) : null,
     m.frist ? h("span", {class: "frist" + (isDue(m.frist) ? " frist--due" : ""), text: t("row.deadline", {d: fmtDate(m.frist)})}) : null,
     attachChip(m.anhaenge));
   const main = h("div", {class: "ofl-row__main"},
@@ -755,7 +759,7 @@ function renderFacts() {
     h("dt", {text: t("fact.prio")}), h("dd", {}, prioChip(final),
       final !== raw ? h("span", {class: "ofl-caption muted", text: t("detail.raisedNote", {p: prioLabel(raw)})}) : null),
     h("dt", {text: t("fact.cat")}), h("dd", {}, catChip(r.kategorie)),
-    h("dt", {text: t("fact.action")}), h("dd", {dir: "auto", text: r.aktion || "–"}),
+    h("dt", {text: t("fact.action")}), h("dd", {dir: "auto", text: aktionText(r.aktion) || "–"}),
     h("dt", {text: t("fact.deadline")}), h("dd", {text: r.frist ? fmtDate(r.frist) : "–"}));
   facts.classList.remove("is-flash"); void facts.offsetWidth; facts.classList.add("is-flash");
   // The red box follows the safety-adjusted final priority of the model shown, never the raw priority.
@@ -880,6 +884,7 @@ function renderCompare() {
     else if (key === "kategorie") node = catChip(v);
     else if (key === "latenz_ms") node = ms(v);
     else if (key === "frist") node = v ? fmtDate(v) : "–";
+    else if (key === "aktion") node = aktionText(v) || "–";
     else if (key === "parse_status") node = {valid: t("cmp.valid"), repaired: t("cmp.repaired"), fallback: t("cmp.fallback")}[v] || v || "–";
     else node = v || "–";
     const differs = b && tu && ["prioritaet", "kategorie", "frist"].includes(key) && (b[key] || null) !== (tu[key] || null);
@@ -891,7 +896,7 @@ function renderCompare() {
   const net = tu && tu.sicherheitsnetz;
   const notes = [];
   if (b && tu && (b.prioritaet !== tu.prioritaet || b.kategorie !== tu.kategorie)) notes.push(t("cmp.diff"));
-  if (net && net.treffer && net.treffer.length) notes.push(t("cmp.net", {hits: net.treffer.join(", ")}) + (net.hochgestuft ? t("cmp.netRaised") : ""));
+  if (net && net.treffer && net.treffer.length) notes.push(t("cmp.net", {hits: flagText(net.treffer)}) + (net.hochgestuft ? t("cmp.netRaised") : ""));
   $("d-compare-note").textContent = notes.join(" ");
   $("d-raw").hidden = !(b && b.roh) && !(tu && tu.roh);
   $("d-raw-base").textContent = b && b.roh ? `${t("model.base")}:\n${b.roh}` : "";
