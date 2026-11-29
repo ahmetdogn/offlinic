@@ -60,6 +60,14 @@ the model evaluation: 2FA does not touch the sorter or its inputs, the eval scri
 without the app's login, and [docs/EVAL.md](../EVAL.md#limitations) states that login and 2FA are not
 part of the eval numbers.
 
+**Demo and video recording.** The QR code and the "enter manually" text *are* the TOTP secret, and
+the phone's authenticator screen shows valid codes. So the video script
+([docs/VIDEO_SCRIPT.md](../VIDEO_SCRIPT.md), "Do not") forbids filming them; 2FA is set up before
+recording, off camera, and the 2FA shot shows only the login step. If a secret was ever on screen or
+in a recording: turn 2FA off and on again via 🛡, which issues a new secret and invalidates the old one
+on every phone. The Vonage SMS is not triggered on camera either (Wi-Fi is off in the video, and the
+SMS shows the owner's number on screen in masked form only, `+49 … 732`).
+
 **Changing the recovery number** while 2FA is on needs the PIN **and** a current app code, then the
 SMS code to the new number. So someone at an unlocked, logged-in Mac cannot redirect SMS recovery to
 their own phone (fixed 29 Nov; before that, a session plus the new phone was enough). Wrong PIN or
