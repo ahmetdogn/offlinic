@@ -127,9 +127,10 @@ so it is held to the same parser. Base and tuned are quantized the same way.
   Gemini: measured tokens × the list price, which is set explicitly via env vars and never
   guessed.
 - **Data leaves the device**: yes or no.
-- **Summary quality** (optional `--judge`): Gemini rates each summary from 1 to 5 against the
-  hand-written reference. Implemented, but **not run for the committed results** (no score is
-  reported in `eval/results.md`). Gemini would also rate its own summaries (self-preference risk).
+- **Summary quality** (`--judge`): Gemini 3.8 Flash rates each summary from 1 to 5 against the
+  hand-written reference (plain prompt, answer must be a single digit). Run on 2026-11-29 over
+  the cached runs, 60 held-out cases per model. Gemini also rates its own summaries
+  (self-preference risk), so the Gemini row is an upper bound, not a fair comparison.
 - Confusion matrices for priority and category, and `eval/wins.md` with every case where base
   was wrong and tuned was right.
 
@@ -156,8 +157,11 @@ than real callers, so real-world WER will be higher.
 .venv/bin/python eval/run_eval.py predict --name tuned --gguf models/offlinic-1.7b-Q4_K_M.gguf
 .venv/bin/python eval/run_eval.py predict --name gemini --gemini     # GEMINI_API_KEY in .env
 .venv/bin/python eval/run_eval.py predict --name rules --rules
-.venv/bin/python eval/run_eval.py score --judge
+GEMINI_JUDGE_MODEL=gemini-3.8-flash .venv/bin/python eval/run_eval.py score --judge
 ```
+
+`gemini-2.5-flash` (the code default) is no longer available to new API keys, so the judge was
+run with `GEMINI_JUDGE_MODEL=gemini-3.8-flash`, the same model as the cloud comparison run.
 
 **Gemini cost row.** Gemini 3.8 Flash standard paid tier, list price read on 2026-11-28 from Google's
 pricing page: $0.75 per 1M input and $3.75 per 1M output tokens (thinking tokens count as output),
@@ -194,6 +198,11 @@ Adversarial subset (n=20, includes prompt injection, other languages): emergency
 emergency recall base 3/5, tuned 5/5. Platform test (distil labs judge, 198 rows): base 0.503 →
 tuned 0.875 (iteration 2, the shipped model; iteration 1: 0.857), teacher 0.931. Emergencies on that split: 40/40 found, 1 false alarm.
 
+**Summary quality (Gemini 3.8 Flash as judge, 1–5 vs hand-written reference, n=60 each):**
+base 2.67 · tuned **3.60** · Gemini 4.90 (Gemini judging itself; self-preference likely). All 180
+judge answers were a valid single digit. Fine-tuning improves summaries, but they remain the
+model's weakest output: a reading aid, not a basis for decisions (see Limitations).
+
 **Confusion matrix (priority, tuned, all held-out):** see `eval/results.md`. The only
 emergency error is `notfall → hoch`; no routine message is ever raised to `notfall` except
 `ad12` (a truncated call, one false alarm in the adversarial set, acceptable by design).
@@ -227,8 +236,8 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 - **One reference label per case.** Some cases are borderline (`hoch` vs `mittel`, which date
   counts as `frist`). Accuracy on those is partly a judgement call.
 - **Summaries can be wrong even when the priority is right.** `zusammenfassung` is not scored
-  in the committed results (the optional Gemini judge, 1–5, was not run), and never for factual
-  accuracy per case. Example (demo voicemail 08, not a
+  only by an LLM judge (mean 3.60/5 for tuned vs 4.90 for Gemini), not checked by hand for
+  factual accuracy per case. Example (demo voicemail 08, not a
   held-out case): the tuned model sets `notfall` correctly but summarizes "seine Frau ist
   Insulinlos", while the caller says he does not know whether she injected insulin *twice*
   (possible overdose). The base summary is accurate there. Staff must read the transcript; the
