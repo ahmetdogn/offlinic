@@ -1,6 +1,6 @@
 # Offlinic
 
-**Your practice inbox. Sorted by AI. Never online.**
+**Your practice inbox. Sorted by AI. Patient data never goes online.**
 
 Offlinic is a macOS app for German medical practices. It reads the practice's emails (including
 the text of PDF attachments) and answering-machine voicemails, sorts each one into a category (Termin, Rezept, Befund, …) and a
@@ -13,10 +13,12 @@ local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practic
 
 > **Why offline?** Patient messages are covered by medical confidentiality (§ 203 StGB, German
 > Criminal Code) and are health data under GDPR Art. 9. Sending them to a cloud AI is not an
-> option for most practices. Offlinic opens no outbound network connection at runtime, and we
-> check it on every run (`scripts/offline_check.sh` samples open sockets with lsof, below).
-> No exceptions: the optional two-factor login, including recovery, is checked on the Mac too
-> ([details](#two-factor-login-optional-fully-offline)).
+> option for most practices. Sorting, transcription, search, chat, translation and the cockpit
+> open no outbound network connection, and we check it on every run (`scripts/offline_check.sh`
+> samples open sockets with lsof, below). **One opt-in exception, with no patient data:** if the
+> practice sets it up, the login screen can send a 2FA code by SMS via Vonage. That sends only the
+> owner's phone number to Vonage, and only when someone presses "Send code by SMS". With Wi-Fi off,
+> the authenticator code works as before ([details](#two-factor-login-optional-sms-when-online)).
 
 ### Key result: emergencies caught rise from **3 of 11 → 10 of 11** after fine-tuning
 
@@ -99,7 +101,7 @@ does not replace a clinician's judgement (see [Safety](#safety-net-and-limits)).
    │ base ↔ tuned toggle · "frag die KI"  │          │   red-flag safety net (can only raise)       │
    └──────────────────────────────────────┘          │   SQLCipher + FTS5 (encrypted messages)      │
                                                      │   chDB / ClickHouse (cockpit analytics)      │
-                                                     └──────── no outbound sockets, ever ───────────┘
+                                                     └── no outbound sockets (opt-in SMS login: below) ┘
 ```
 
 | Component | Model / library | Runs |
@@ -182,10 +184,18 @@ open Offlinic.app                # or double-click Offlinic.app / drag it to the
 
 Turn Wi-Fi off first if you like: nothing changes. On first start you choose a 4–8 digit PIN.
 
-### Two-factor login (optional, fully offline)
+### Two-factor login (optional, SMS when online)
 
-Login = PIN + a 6-digit code from any authenticator app. The code is checked on the Mac (RFC 6238),
-so login **and** recovery work with Wi-Fi off. No SMS, no phone number, no outside service.
+With 2FA on, **every** login = PIN + a second factor. Choose on the code screen:
+- **Code from an authenticator app** (Google Authenticator, Apple Passwords, …): checked on the Mac
+  (RFC 6238), works with Wi-Fi off. This is the offline path and always available.
+- **"Send code by SMS"** (Vonage Verify v2, optional): shown only after `scripts/vonage_setup.sh`
+  stored the Vonage key/secret and the owner's mobile number in the macOS Keychain. Needs internet
+  for this one step; Vonage receives the phone number and the brand "Offlinic", never message
+  content or patient data. Offline it fails with a clear message → use the authenticator code.
+  Code: `app/sms2fa.py` + `app/vonage_verify.py` (the only module that can connect, only to
+  api.nexmo.com, loaded only when the button is pressed; enforced by `scripts/offline_check.sh`).
+- **One-time recovery code** (offline) if the phone is lost.
 
 **First start (onboarding).** Right after "Save PIN" the app offers to secure the inbox
 ("Praxis-Postfach absichern"):
@@ -204,7 +214,12 @@ nutzen" on the login screen → PIN + one recovery code (each works once). Wrong
 the same lockout as wrong PINs. Texts in all five UI languages (de, en, tr, uk, ar). Details in
 [docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-offline).
 2FA does not touch the sorter, so it is not part of the eval numbers above
-([docs/EVAL.md](docs/EVAL.md#limitations)). Nothing about 2FA leaves the Mac: no phone number, no SMS.
+([docs/EVAL.md](docs/EVAL.md#limitations)). Without `vonage_setup.sh`, nothing about 2FA leaves the Mac.
+Vonage acts as a processor for the phone number: a practice that enables SMS needs a data
+processing agreement (DPA) with Vonage; practices that want zero exceptions simply skip SMS.
+
+**Forgot PIN?** On the login screen: new PIN, confirmed by **Touch ID or the Mac password** (macOS
+LocalAuthentication, offline). No session is issued and 2FA is still required at the next login.
 
 **Demos and screen recordings:** the QR code, the "enter manually" text and the recovery codes are
 2FA secrets. Set 2FA up off camera and never show them (or the phone's authenticator screen) in a demo

@@ -212,17 +212,20 @@ function showPin(keepInput) {
   $("pin-input").hidden = code; $("pin-input").required = !code;
   $("code-input").hidden = !code; $("code-input").required = code; $("code-links").hidden = !code;
   $("code-rec").hidden = !(code && S.tfa.rec && S.tfa.mode !== "rec");
+  $("code-sms").hidden = !(code && S.tfa.sms);  // SMS via Vonage: needs internet for this step only
   // "Forgot PIN?": only when a PIN exists and this Mac offers Touch ID / Mac-password confirmation
   $("pin-forgot").hidden = first || code || S.pinReset || !(S.status && S.status.pin_reset);
   $("pin-reset-back").hidden = !S.pinReset;
   if (code) {
     const rec = S.tfa.mode === "rec";  // recovery code: letters + dash, not the 6-digit app code
+    $("code-sms").textContent = t(S.tfa.mode === "sms" ? "tfa.login.smsAgain" : "tfa.login.sms");
     $("code-input").inputMode = rec ? "text" : "numeric";
     $("code-input").maxLength = rec ? 12 : 10;
     if (rec) $("code-input").removeAttribute("pattern"); else $("code-input").setAttribute("pattern", "[0-9]{4,10}");
     $("code-input").setAttribute("aria-label", t(rec ? "tfa.rec.code" : "tfa.code"));
-    $("pin-title").textContent = t(rec ? "tfa.login.titleRec" : "tfa.login.title");
-    $("pin-hint").textContent = t(rec ? "tfa.login.hintRec" : "tfa.login.hint");
+    $("pin-title").textContent = t(rec ? "tfa.login.titleRec" : S.tfa.mode === "sms" ? "tfa.login.titleSms" : "tfa.login.title");
+    $("pin-hint").textContent = S.tfa.mode === "sms" ? t("tfa.login.hintSms", {to: S.tfa.to || ""})
+      : t(rec ? "tfa.login.hintRec" : "tfa.login.hint");
     $("pin-submit").textContent = t("tfa.confirm");
     if (!keepInput) { $("code-input").value = ""; setTimeout(() => $("code-input").focus(), 50); }
     return;
@@ -250,7 +253,8 @@ $("pin-form").addEventListener("submit", async (ev) => {
   if (S.tfa && S.tfa.ticket) {  // step 2: authenticator code or one-time recovery code (both offline)
     const code = $("code-input").value.trim();
     try {
-      const path = S.tfa.mode === "rec" ? "/api/login/2fa/wiederherstellung" : "/api/login/2fa";
+      const path = S.tfa.mode === "rec" ? "/api/login/2fa/wiederherstellung"
+        : S.tfa.mode === "sms" ? "/api/login/2fa/sms/pruefen" : "/api/login/2fa";
       const r = await api(path, {json: {ticket: S.tfa.ticket, code}});
       $("pin-error").textContent = "";
       await loggedIn(r.token);
@@ -284,7 +288,7 @@ $("pin-form").addEventListener("submit", async (ev) => {
     const enroll = (new URLSearchParams(location.hash.replace(/^#/, ""))).get("enroll") || "";
     const r = await api(first ? "/api/pin" : "/api/login", {json: first ? {pin, enroll} : {pin}});
     if (r.zweiter_faktor) {
-      S.tfa = {ticket: r.ticket, rec: r.wiederherstellung, mode: "app"};
+      S.tfa = {ticket: r.ticket, rec: r.wiederherstellung, sms: !!r.sms, mode: "app"};
       $("pin-error").textContent = "";
       showPin();
       return;
@@ -301,6 +305,16 @@ $("code-rec").addEventListener("click", () => {
   showPin();
 });
 $("code-back").addEventListener("click", () => { S.tfa = null; showPin(); });
+$("code-sms").addEventListener("click", async () => {  // send an SMS code (Vonage, online only)
+  $("pin-error").textContent = ""; $("code-sms").disabled = true;
+  $("pin-hint").textContent = t("tfa.login.smsSending");
+  try {
+    const r = await api("/api/login/2fa/sms", {json: {ticket: S.tfa.ticket}});
+    S.tfa.mode = "sms"; S.tfa.to = r.an; showPin();
+  } catch (e) {
+    showPin(true); $("pin-error").textContent = e.message;  // e.g. offline: use the authenticator
+  } finally { $("code-sms").disabled = false; }
+});
 $("pin-forgot").addEventListener("click", () => { S.pinReset = true; S.tfa = null; showPin(); });
 $("pin-reset-back").addEventListener("click", () => { S.pinReset = false; showPin(); });
 

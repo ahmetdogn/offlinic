@@ -207,12 +207,12 @@ def test_2fa_settings_require_session(env):
 
 
 def test_twofa_is_fully_offline():
-    """2FA (incl. recovery) uses no network: no HTTP client, no socket, no SMS provider."""
+    """The authenticator + recovery-code login (app/twofa.py) uses no network: no HTTP client, no
+    socket, no SMS provider. The optional SMS code lives in app/sms2fa.py (see test_sms2fa.py)."""
     import ast
     from pathlib import Path
 
     app_dir = Path(__file__).resolve().parents[1]
-    assert not (app_dir / "vonage_verify.py").exists()
     src = (app_dir / "twofa.py").read_text()
     tree = ast.parse(src)
     mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \

@@ -154,8 +154,14 @@ Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN alr
 warning right after login ("Only {n} recovery codes left …", or "No recovery codes left" at 0) and
 highlights the count in 🛡. `GET /api/2fa` returns the same two fields.
 
+| `POST /api/login/2fa/sms` | `{"ticket"}` | `{"gesendet": true, "an": "+49 ••• 567"}`: Vonage sent an SMS code (**needs internet**; only if the login response had `"sms": true`) |
+| `POST /api/login/2fa/sms/pruefen` | `{"ticket", "code"}` (SMS code) | `{"token"}` |
+
+The login response also carries `"sms": true|false` (SMS set up via `scripts/vonage_setup.sh`). SMS
+errors: `502` no connection to Vonage (use the authenticator code) · `503` not set up · `400` no SMS requested yet.
 Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start over) · `429` lockout
-(shared with wrong PINs). Everything is checked locally: no endpoint opens a connection.
+(shared with wrong PINs). Everything is checked locally; the only endpoint that opens a connection is
+`/api/login/2fa/sms` (to api.nexmo.com, phone number only).
 
 ### POST /api/pin/reset (forgot PIN, public)
 
