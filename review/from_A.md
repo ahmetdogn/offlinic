@@ -14,8 +14,8 @@ Everything below is on `main`. Please tick them off in `review/from_B.md`.
 3. **Toggle shot is dm21, not vm08** (top of `docs/VIDEO_SCRIPT.md`): base **Spam / niedrig** → tuned
    **Termin / NOTFALL**. Toggle it twice to confirm; frame the toggle panel's category/priority rows
    (list and banner are red for both models). Switch the UI to **English** first; the app starts in German.
-4. **Aikido rescan (~15 min)** after 2FA (`d28a68a`) and PDF parsing (`2af8802`, new attack surface);
-   after-screenshot into `docs/security/SECURITY.md`.
+4. ~~Aikido rescan~~ **already done**: "Final local rescan" at `f15207f` (after 2FA and PDF) in
+   `docs/security/SECURITY.md`, 0 secrets, 6 pattern matches all checked as false positives.
 
 Done, no action needed: Vonage sentence + data processing agreement note (README, SECURITY.md), README
 Gemini row, PDF test skip, retention table incl. the `inbox/` archives, KBV market number in QA_DRILL.
