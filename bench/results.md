@@ -2,6 +2,24 @@
 
 Newest run on top. All numbers measured on-device, offline.
 
+## Apple M1, 8 GB RAM, macOS 14.5 — 2026-11-29T13:09:04
+
+Models: tuned=`sorter-tuned.gguf`, base=`sorter-base.gguf`, chat=`chat-1.7b.gguf`, whisper=`ggml-small.bin`. Backends: llama.cpp + whisper.cpp with Metal, in-process.
+
+| Metric | Value |
+|---|---|
+| Sorter latency base/mail (n=30) | p50 2 319 ms · p95 3 199 ms |
+| Sorter latency base/voicemail (n=15) | p50 2 237 ms · p95 2 495 ms |
+| Sorter latency tuned/mail (n=30) | p50 2 655 ms · p95 5 336 ms |
+| Sorter latency tuned/voicemail (n=15) | p50 3 009 ms · p95 5 299 ms |
+| Whisper small (de) real-time factor, 10 voicemails, 186 s audio | 0.101 (1 s of audio → 101 ms) |
+| Chat answer (n=3) | median 743 ms |
+| Engine load incl. warm-up | 6.0 s |
+| App start (launch → API up, all models loaded + warmed; OS file cache warm) | 8.7 s |
+| Peak RSS, all models loaded | 1.57 GB |
+
+Raw rows: `bench/runs/m1_8gb.jsonl` (also in chDB as `bench_m1_8gb`). Reproduce: `.venv/bin/python bench/run_bench.py --n 30`.
+
 ## Apple M2 Pro, 16 GB RAM, macOS 26.6.2 — 2026-11-28T21:41:20
 
 Models: tuned=`sorter-tuned.gguf`, base=`sorter-base.gguf`, chat=`chat-4b.gguf`, whisper=`ggml-small.bin`. Backends: llama.cpp + whisper.cpp with Metal, in-process.
