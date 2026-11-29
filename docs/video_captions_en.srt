@@ -24,13 +24,13 @@ while the AI works.
 
 6
 00:00:22,000 --> 00:00:26,000
-Login is PIN plus a code from the phone,
-checked on the Mac itself. Still offline.
+Login: PIN plus a code from the phone,
+checked on the Mac.
 
 7
 00:00:26,000 --> 00:00:30,000
-Lost the phone? A printed one-time recovery code
-gets the owner back in, also offline.
+Lost the phone?
+A one-time recovery code, also offline.
 
 8
 00:00:30,000 --> 00:00:35,000

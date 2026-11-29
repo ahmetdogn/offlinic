@@ -18,8 +18,8 @@ Numbers are written out so they are not read as "3 slash 11".
 > We prove it: / **zero** outbound connections while the AI works.
 
 ## 0:22 – Login *(PIN → app code → inbox; never film the phone or a QR code)*
-> Login is PIN plus a code from the phone, / checked on the Mac **itself**. / Still offline. //
-> Lost the phone? / A printed **one-time recovery code** gets the owner back in, / also offline.
+> Login: / PIN plus a code from the phone, / checked on the Mac. //
+> Lost the phone? / A **one-time recovery code**, / also offline.
 
 ## 0:30 – Today view *(point at the red cards)*
 > Overnight messages are already sorted. /
