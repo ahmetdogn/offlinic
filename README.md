@@ -200,6 +200,10 @@ a phone channel; it receives the phone number and nothing else.
 
 "Später" skips it; 🛡 in the top bar opens the same dialog any time (set up, change, turn off).
 Without Vonage set up, 2FA works with the app code alone (no SMS recovery).
+**GDPR:** the owner's mobile number is personal data (not health data, and no patient data goes to
+Vonage). A practice that turns on SMS recovery needs a data processing agreement with Vonage
+(GDPR Art. 28) and should check where Vonage processes the data; we have not concluded one, that is
+the practice's step. Without SMS recovery nothing leaves the Mac.
 
 **Login:** PIN → "Code aus der App" → inbox. **Phone lost:** "Kein Handy-Code? Code per SMS" on the
 login screen sends a Vonage code to the verified number (needs a connection at that moment, and the
