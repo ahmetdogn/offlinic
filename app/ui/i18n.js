@@ -1,4 +1,4 @@
-/* Offlinic UI translations. Static strings only (no message data). Default language: English.
+/* Offlinic UI translations. Static strings only (no message data). Default language: German (Deutsch).
  * t("key", {var: value}) -> string; missing keys fall back to English, then to the key itself.
  * Model labels (kategorie / prioritaet values) stay German in the data and are only DISPLAYED
  * translated via t("cat.<Label>") / t("prio.<value>"). */
@@ -555,7 +555,7 @@ window.OFL_I18N = (function () {
   };
 
   const KEY = "offlinic-lang";   // UI preference only, no patient data
-  let lang = "en";
+  let lang = "de";   // default for German practices; a saved choice overrides it
   try { const saved = localStorage.getItem(KEY); if (saved && LANGS[saved]) lang = saved; } catch (e) { /* private mode */ }
 
   function t(key, vars) {
