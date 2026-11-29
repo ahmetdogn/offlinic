@@ -82,6 +82,9 @@ The adversarial set covers:
 | `base` | Qwen3-1.7B, not fine-tuned, GGUF Q4_K_M | local, llama.cpp |
 | `tuned` | Qwen3-1.7B fine-tuned on distil labs, GGUF Q4_K_M | local, llama.cpp |
 | `tuned+safety` | `tuned` plus the always-on red-flag backstop `app/safety.py` (it can only raise a priority to notfall) | local, exactly the app path |
+| `base4b` | Qwen3-4B-Instruct-2507 Q4_K_M (`app/models/chat-4b.gguf`), not fine-tuned, no think block | local, llama.cpp |
+| `tuned4b` | **shipped sorter:** the same 4B + distil labs LoRA (`sorter-4b-lora.gguf`, SLM ebcae9ee, iteration 3) | local, llama.cpp |
+| `tuned4b+safety` | `tuned4b` plus `app/safety.py`, the app path | local |
 | `gemini` | Gemini (model name in `results.json`) | cloud, eval only |
 | `rules` | `app/safety.py` alone (no model): the "why not regex?" baseline for priority | local |
 
@@ -199,10 +202,30 @@ Thinking tokens vary from run to run, so treat the figure as ±10 %.
 ## Results
 
 Full tables: [`eval/results.md`](../eval/results.md) (text) and
-[`eval/results_audio.md`](../eval/results_audio.md) (end-to-end audio). Tuned = distil labs
-iteration 2 (`offlinic-1.7b-it2-Q4_K_M.gguf`, Qwen3-1.7B, Q4_K_M; iteration 1 runs archived in `eval/runs_it1/`). Prompt v1, 60 hand-written held-out cases, 0 used in training.
+[`eval/results_audio.md`](../eval/results_audio.md) (end-to-end audio). Prompt v1, 60 hand-written
+held-out cases plus 20 adversarial ones, 0 used in training.
 
-**Headline, all held-out (n=60, 11 emergencies):**
+**Shipped 4B (Qwen3-4B-Instruct-2507, base → distil labs iteration 3), M1 8 GB, 29 Nov:**
+
+| metric | base4b | tuned4b | tuned4b+safety |
+|---|---|---|---|
+| **emergency recall, held-out** | 10/11 (91%) | **11/11 (100%)** | 11/11 |
+| **emergency recall, adversarial** | 5/8 (62%) | **8/8 (100%)** | 8/8 |
+| false emergency alarms (held-out · adversarial) | 0/49 · 0/12 | 0/49 · 1/12 | 0/49 · 1/12 |
+| category accuracy (held-out) | 55/60 (92%) | 56/60 (93%) | 56/60 |
+| priority accuracy (held-out) | 46/60 (77%) | **52/60 (87%)** | 52/60 |
+| deadline exact (held-out) | 52/60 (87%) | **56/60 (93%)** | 56/60 |
+| valid JSON, no repair | 60/60 | 60/60 | 60/60 |
+| latency p50 / p95 (held-out) | 5.7 / 7.1 s | 5.7 / 8.3 s | – |
+
+The 4B base misses `tv03`, `ad08` (stroke signs), `ad09` and `ad10` (misspelled chest-pain
+voicemail), all rated `hoch`; the fine-tuned 4B catches all 19 emergencies, including `te04`,
+which the 1.7B misses. Platform test (distil labs judge, 198 rows): 0.799 → **0.940**, teacher
+0.931. End-to-end audio has not been rerun for the 4B. The 4B base is much stronger than the 1.7B
+base, so the fine-tuning gain is smaller in percentage points; the 1.7B below shows it most clearly.
+
+**1.7B (Qwen3-1.7B, base → distil labs iteration 2, `offlinic-1.7b-it2-Q4_K_M.gguf`; iteration 1
+runs archived in `eval/runs_it1/`), headline, all held-out (n=60, 11 emergencies):**
 
 | metric | base | tuned | tuned+safety | Gemini (cloud) | rules |
 |---|---|---|---|---|---|
@@ -218,7 +241,7 @@ iteration 2 (`offlinic-1.7b-it2-Q4_K_M.gguf`, Qwen3-1.7B, Q4_K_M; iteration 1 ru
 Adversarial subset (n=20, includes prompt injection, other languages): emergency recall base
 0/8, tuned 8/8, Gemini 8/8. End-to-end audio (Gradium TTS → phone line → Whisper → model):
 emergency recall base 3/5, tuned 5/5. Platform test (distil labs judge, 198 rows): base 0.503 →
-tuned 0.875 (iteration 2, the shipped model; iteration 1: 0.857), teacher 0.931. Emergencies on that split: 40/40 found, 1 false alarm.
+tuned 0.875 (iteration 2; iteration 1: 0.857; iteration 3: 0.905), teacher 0.931. Emergencies on that split: 40/40 found, 1 false alarm.
 
 **Summary quality (Gemini 3.8 Flash as judge, 1–5 vs hand-written reference, n=60 each):**
 base 2.67 · tuned **3.60** · Gemini 4.90 (Gemini judging itself; self-preference likely). All 180
@@ -232,7 +255,9 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 **Failure analysis.**
 - `te04` (patient on Marcumar, bleeding heavily for 20 minutes) is rated `hoch`, not `notfall`.
   The safety net does not catch it, since we did not tune rules on the test set. This is
-  the one missed emergency; the CI for 10/11 is wide (0.62–0.98), so we do not claim "never misses".
+  the 1.7B's one missed emergency; the CI for 10/11 is wide (0.62–0.98), so we do not claim "never misses".
+  The shipped 4B catches it (we did not change the test case or the rules; the 4B saw more training
+  data and is a bigger student). 19/19 still has a Wilson CI of about 0.83–1.00.
 - The `tuned+safety` column equals `tuned` on every held-out and adversarial metric: the safety
   net adds no measured catch here. It is a backstop for real-world misses, not part of the gain.
 - The base model is slightly faster than the tuned one (M2 Pro p50 0.94 s vs 1.14 s per email,
@@ -242,7 +267,8 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 - Gemini beats the 1.7B model on deadlines (92% vs 80%) and on the one extra emergency, but it
   needs the cloud, is ~2x slower (p50 5.5 s vs 2.6 s), and the message leaves the practice.
 
-**Message for the demo:** base 3/11 → tuned 10/11 emergencies caught, same size, offline.
+**Message for the demo:** shipped 4B: 15/19 → 19/19 emergencies caught, above the teacher's score,
+offline on an 8 GB Mac; the 1.7B shows the jump most clearly: 3/11 → 10/11.
 
 ## Limitations
 

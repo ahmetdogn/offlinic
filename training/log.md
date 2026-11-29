@@ -130,3 +130,13 @@ Eval script: scratchpad eval_4b.py (wraps eval/run_eval.py; runs not written to 
 - Runtime: one mmap'd 4B shared by chat, base and tuned; LoRA switched per call (app/engine.py _SharedLora; Llama(lora_path=) is avoided because it disables mmap). Prompt without think block (non-hybrid model). OFFLINIC_SORTER=1.7b / setup.sh --small = old 1.7B path.
 - Checks on M1 8 GB: app-path tuned output identical to the offline eval 7/7 (also after toggling and chat); tuned-only p50 6.2 s; smoke 18/18; preflight all pass except `deps: venv differs from requirements.lock` (pre-existing, venv untouched); 0 non-localhost sockets.
 - Uploaded sorter-4b-lora.gguf to HF ahmetdogn/offlinic-models as offlinic-4b-it3-lora-f16.gguf (commit f40eba61); public URL download verified against the pinned sha256.
+
+### Official held-out eval of the 4B (11-29 ~12:00, eval/run_eval.py, M1 8 GB) → eval/results.md
+| | base4b | tuned4b (shipped) |
+|---|---|---|
+| emergencies held-out · adversarial | 10/11 · 5/8 | **11/11 · 8/8** |
+| priority · deadline (held-out) | 77% · 87% | 87% · 93% |
+| category · JSON | 92% · 60/60 | 93% · 60/60 |
+base4b misses tv03, ad08, ad09, ad10 (all → hoch). Gemini cost rescored with the documented EVAL.md prices. Docs (README, EVAL, QA_DRILL, TECH_STACK, SUBMISSION_TEXTS) updated to the 4B. Distil balance after all runs: $172.12 (~$80 spent in total).
+- venv: installed pypdf==6.17.0 (runtime dep from the PDF feature, was missing), removed 26 eval-only packages so the venv equals requirements.lock (reinstall: pip install -r eval/requirements.txt).
+- Preflight 11-29 12:05 on the M1: ALL PASS (126 tests, deps match lock, 6 model hashes, smoke 18\/18, 0 non-localhost sockets).

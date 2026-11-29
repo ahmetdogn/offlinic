@@ -9,8 +9,8 @@ Offlinic
 ## Tagline / one-liner
 Your practice inbox. Sorted by AI. Never online.
 
-## Short description (253 characters)
-Offlinic sorts a medical practice's emails and voicemails with a small model fine-tuned via distil labs, entirely on the practice's Mac with Wi-Fi off. Emergencies go to the top in red: 3/11 to 10/11 caught on hand-written held-out data, 0 false alarms.
+## Short description (252 characters)
+Offlinic sorts a medical practice's emails and voicemails with a 4B model fine-tuned via distil labs, entirely on the practice's Mac with Wi-Fi off. Emergencies go to the top in red: 19 of 19 caught on hand-written test data (base: 15), 0 false alarms.
 
 ## Track
 distil labs – Going Offline
@@ -19,21 +19,21 @@ distil labs – Going Offline
 Every morning a German GP practice opens dozens of emails and answering-machine voicemails, and an emergency can sit far down the queue. AI could sort this in seconds, but patient messages are covered by medical confidentiality (§ 203 German Criminal Code) and are health data under GDPR Art. 9, so sending them to a cloud AI is not an option.
 
 ## Solution
-Offlinic is a macOS app that runs entirely on the practice's own Mac. Emails (including the text of PDF attachments) and voicemails come in. Whisper transcribes the voicemails locally, and a 1.7B model fine-tuned with distil labs sorts every message into category, priority, action, deadline and a one-line summary. Possible emergencies jump to the top in red, with the reason. A rule safety net for red-flag symptoms can only raise a priority, never lower it. A human reads and decides every message: Offlinic is inbox triage, not diagnosis.
+Offlinic is a macOS app that runs entirely on the practice's own Mac. Emails (including the text of PDF attachments) and voicemails come in. Whisper transcribes the voicemails locally, and a 4B model (Qwen3-4B-Instruct) fine-tuned with distil labs sorts every message into category, priority, action, deadline and a one-line summary. Possible emergencies jump to the top in red, with the reason. A rule safety net for red-flag symptoms can only raise a priority, never lower it. A human reads and decides every message: Offlinic is inbox triage, not diagnosis.
 
 ## How it works
 One Python process: a pywebview window → FastAPI on 127.0.0.1 only → models loaded in-process (llama-cpp-python with Metal, whisper.cpp) → SQLite + FTS5 encrypted with SQLCipher for messages and search → embedded ClickHouse (chDB) for the practice cockpit. There is no server, no telemetry and no outbound connection at runtime. The two-factor login, including recovery codes, is checked on the Mac too.
 
 ## Results
-60 hand-written held-out messages, never used in training; same prompt and parser for every model.
-- Emergencies caught: base Qwen3-1.7B **3/11 → fine-tuned 10/11**, 0 false alarms in 49 routine messages (Gemini in the cloud: 11/11, but the data leaves the device)
-- Category 68% → 93%, priority 47% → 82%, valid JSON 6/60 → 60/60
-- Hidden emergencies and prompt injections: 0/8 → 8/8; real phone audio end to end: 3/5 → 5/5
-- ~1.1 s per message on a 16 GB Mac; €0 API cost vs $2.73 per 1,000 messages for Gemini
+60 hand-written held-out messages plus 20 adversarial ones, never used in training; same prompt and parser for every model.
+- Shipped 4B, emergencies caught: base **15/19 → fine-tuned 19/19** (held-out 10/11 → 11/11, hidden emergencies and prompt injections 5/8 → 8/8), 0 false alarms in 49 routine messages (Gemini in the cloud: 11/11, but the data leaves the device). The base 4B rated stroke signs and a misspelled chest-pain voicemail only "high".
+- 4B priority 77% → 87%, deadline 87% → 93%, valid JSON 60/60; distil labs score 0.799 → **0.940, above the teacher (0.931)**
+- The 1.7B shows the training effect most clearly: emergencies 3/11 → 10/11, valid JSON 6/60 → 60/60, hidden emergencies 0/8 → 8/8, real phone audio end to end 3/5 → 5/5
+- ~6 s per message on an 8 GB MacBook (one copy of the 4B serves sorting and chat); €0 API cost vs $2.73 per 1,000 messages for Gemini
 - 0 outbound connections, measured with lsof while classifying, transcribing and chatting with Wi-Fi off
 
 ## Partner technologies
-- **distil labs:** turned 57 hand-written seeds into 1,592 validated training rows and fine-tuned the 1.7B model that runs in the app.
+- **distil labs:** turned 57 hand-written seeds into 3,598 validated training rows over three iterations, measured the teacher target, and trained a sweep of six students; the best, Qwen3-4B-Instruct (0.940, above the teacher's 0.931), runs in the app as a LoRA adapter.
 - **ClickHouse (chDB):** embedded in the app for the practice cockpit (volume per category, emergencies, response times, model latency) and for eval and benchmark runs as tables. Runs offline.
 - **Aikido:** scans the repo for code, dependencies, secrets and IaC. The repo scan is at 0 critical / 0 high / 0 medium / 0 low after fixes; before/after in `docs/security/SECURITY.md`.
 - **Gemini:** development and evaluation only. It drafted hard training examples (corrected by hand), served as the cloud comparison model, and acted as the summary judge. Never used in the app.
@@ -48,7 +48,7 @@ One Python process: a pywebview window → FastAPI on 127.0.0.1 only → models 
 - **Tavily – Best use of Tavily:** we searched only official health sites (gesund.bund.de, 116117.de, NHS, …) for "call 112 now" warning signs and checked every sentence against our red-flag safety net: 67 pages audited, the gaps found were added to `app/safety.py` with tests (`eval/red_flag_audit.md`). Development only.
 
 ## Challenges we ran into
-Getting a 1.7B model to produce exact JSON and catch emergencies hidden in noisy, Whisper-transcribed voicemails; keeping the test set clean (hand-written, near-duplicate check against training data); and proving "offline" with measurements instead of claims.
+Getting a small model to produce exact JSON and catch emergencies hidden in noisy, Whisper-transcribed voicemails; fitting a 4B for sorting and chat into an 8 GB Mac (one shared copy, LoRA switched per call; larger students ran out of GPU memory until we cut the batch size); keeping the test set clean (hand-written, near-duplicate check against training data); and proving "offline" with measurements instead of claims.
 
 ## What's next
 Integration with practice management software, pilots in real practices, and other professions bound by confidentiality: lawyers, tax advisors, therapists.

@@ -1,21 +1,21 @@
 # Jury Q&A drill
 
 One- or two-sentence answers for the live pitch and the finale. Every number comes from a file in
-this repo (source in brackets); Tuned numbers: distil labs iteration 2 (`offlinic-1.7b-it2-Q4_K_M.gguf`), eval/results.md (Sat 21:20).
+this repo (source in brackets). Shipped model: Qwen3-4B-Instruct-2507 + distil labs LoRA, iteration 3 (`base4b` / `tuned4b` in eval/results.md, Sun 29 Nov); the 1.7B (iteration 2, `offlinic-1.7b-it2-Q4_K_M.gguf`) is `base` / `tuned`.
 If a judge asks for something we have not measured, say so: "we have not measured that yet".
 
 ## Spoken short answers (pitch cheat sheet)
 
 One or two sentences to say out loud; the detailed answers with sources follow below.
 
-**Numbers to know by heart:** emergencies caught on 60 hand-written held-out messages: **base 3 of 11 → ours 10 of 11**, zero false alarms in 49 routine messages; Gemini (cloud) 11 of 11 · valid JSON **6 of 60 → 60 of 60** · category 68 → 93 %, priority 47 → 82 % · hidden emergencies and prompt injections **0 of 8 → 8 of 8** · real audio end to end 3 of 5 → 5 of 5 · about **1 second** per message on a 16 GB Mac · **zero** outbound connections.
+**Numbers to know by heart:** shipped 4B, emergencies caught on 60 hand-written held-out + 20 adversarial messages: **base 15 of 19 → ours 19 of 19** (held-out 10 → 11 of 11, adversarial 5 → 8 of 8), zero false alarms in 49 routine messages; Gemini (cloud) 11 of 11 · priority 77 → 87 %, deadline 87 → 93 % · distil labs score **0.94, above the teacher's 0.93** · about **6 seconds** per message on an 8 GB M1 · **zero** outbound connections. The 1.7B shows the training effect most clearly: **3 of 11 → 10 of 11**, valid JSON **6 of 60 → 60 of 60**, hidden emergencies **0 of 8 → 8 of 8**, real audio 3 of 5 → 5 of 5.
 
 **The model**
 - *Why not just rules or regex?* "Rules alone catch 7 of 11 emergencies and can't sort anything else. We keep them only as a safety net that can raise a message, never lower it."
 - *Why fine-tune instead of prompting?* "With the identical prompt, the base model gave valid output for 6 of 60 messages and even filed a chest-pain email as spam after a prompt injection. Fine-tuning took that to 60 of 60 and emergency recall from 3 to 10 of 11."
-- *Why not a bigger model?* "It has to run on the Mac the practice already owns, next to its practice software. Our 1.7B model answers in about a second; the task is narrow, so a bigger model only costs RAM and time."
+- *Why a 4B and not the 1.7B or bigger?* "We trained six students on distil labs and compared them. The 4B is the first that matches the teacher, 0.94 vs 0.93, and it catches every emergency in our tests; the 1.7B missed one. It still runs on an 8 GB MacBook Air: one copy in memory serves sorting and chat, about six seconds per message. Bigger would cost RAM for no measured gain."
 - *Why not Gemini or any cloud AI?* "German medical confidentiality law, § 203, and GDPR: patient messages may not leave the practice. Gemini is only our benchmark, it never runs in the app."
-- *What did distil labs give you?* "From 57 hand-written examples it generated and validated about 1,600 training rows and trained two student models in parallel, for about 50 dollars. Without it we'd have had 57 examples and no model this weekend."
+- *What did distil labs give you?* "From 57 hand-written examples it generated and validated about 3,600 training rows over three iterations and trained a sweep of student models, for about 80 dollars. Without it we'd have had 57 examples and no model this weekend."
 
 **The evaluation**
 - *How did you keep the test set clean?* "We wrote all 60 test messages by hand and never uploaded them for training. A script fails the build if any test message is a near-duplicate of training data. Base, tuned and Gemini all get the same prompt and parser."
@@ -24,7 +24,7 @@ One or two sentences to say out loud; the detailed answers with sources follow b
 
 **Safety**
 - *What if it misses an emergency?* "Three layers: the model, a rule safety net for red-flag symptoms that shows its reason, and a '112' hint. A human reads every message – Offlinic only decides the order."
-- *Which one does it miss?* "A patient on blood thinners with heavy bleeding – rated 'high', not 'emergency'. It's still near the top. We deliberately didn't patch it after seeing the test result, because that would make the test set worthless."
+- *Which one does it miss?* "The shipped 4B misses none of our 19 emergencies. The 1.7B missed one: a patient on blood thinners with heavy bleeding, rated 'high'. We never patched that test case; the 4B gets it right from more training data and a bigger student, not from seeing the test."
 - *Is it a medical device?* "We position it as inbox triage: it sorts messages for staff and never diagnoses. A formal regulatory assessment would come before any real deployment."
 - *Can the summary be wrong?* "Yes, and we say so. That's why the full transcript is always shown, and the summary is only a reading aid."
 - *How do you prove it's offline?* "A script samples the app's network sockets while it classifies, transcribes and chats: zero outside connections. And on stage the Wi-Fi is off."
@@ -36,7 +36,7 @@ One or two sentences to say out loud; the detailed answers with sources follow b
 **The practice**
 - *How does it connect to the practice software?* "Today through folders: the mail client or answering machine drops files in, Offlinic picks them up. A direct integration is on the roadmap."
 - *What does it cost?* "No per-message cost – it runs locally on a Mac with Apple Silicon. We haven't set a price yet, and we won't make one up."
-- *Does it run on an 8 GB Mac?* "Yes, with a smaller configuration. We tested it on an 8 GB M1: about 4 seconds per email."
+- *Does it run on an 8 GB Mac?* "Yes, the shipped 4B runs on an 8 GB M1: about 6 seconds per message, one copy of the model for sorting and chat."
 - *How much time does it save?* "Not measured in a real practice – our estimate is about 40 minutes a day. But the real point is that the emergency on the answering machine is at the top, not number 14 in the queue."
 - *What about patients who don't speak German?* "It detects the language, transcribes it, translates it locally for sorting and keeps the original. An English chest-pain call turned red in about 5 seconds."
 
@@ -54,11 +54,13 @@ Key numbers to know by heart (eval/results.md, Sat 21:20, iteration 2; held-out 
 | | Emergency recall (held-out) | Valid JSON without repair | Latency p50 (email) | Data leaves device |
 |---|---|---|---|---|
 | Base Qwen3-1.7B, same prompt | **3/11** (email 1/6, voicemail 2/5) | 6/60 | 2.2 s (eval Mac: M1, 8 GB) | no |
-| **Fine-tuned (distil labs)** | **10/11** (email 5/6, voicemail 5/5), 0 false alarms / 49 | **60/60** | 2.6 s (eval Mac: M1, 8 GB) | no |
+| Fine-tuned 1.7B (distil labs, iteration 2) | **10/11** (email 5/6, voicemail 5/5), 0 false alarms / 49 | **60/60** | 2.6 s (eval Mac: M1, 8 GB) | no |
+| Base Qwen3-4B-Instruct-2507, same prompt | 10/11 (adversarial 5/8) | 60/60 | 5.7 s (M1, 8 GB) | no |
+| **Fine-tuned 4B (distil labs, iteration 3, shipped)** | **11/11** (adversarial **8/8**), 0 false alarms / 49 | **60/60** | 5.7 s (M1, 8 GB) | no |
 | Rules only (`app/safety.py`) | 7/11 | – (no categories) | 0 ms | no |
 | Gemini (cloud) | 11/11 | 60/60 | 5.5 s | **yes** |
 
-Also: category 68% → 93% (Gemini 92%), priority 47% → 82% (85%); adversarial emergencies 0/8 → 8/8; real audio end-to-end 3/5 → 5/5. The one miss: te04 (bleeding while on blood thinners) rated "hoch". [eval/results.md, eval/results_audio.md] · distil labs platform judge score (198-row test split): base 0.503 → tuned 0.875 (iteration 2, the shipped model; iteration 1: 0.857) [training/log.md]
+Also: category 68% → 93% (Gemini 92%), priority 47% → 82% (85%); adversarial emergencies 0/8 → 8/8; real audio end-to-end 3/5 → 5/5. The 1.7B's one miss: te04 (bleeding while on blood thinners) rated "hoch"; the 4B catches it. 4B: priority 77% → 87%, deadline 87% → 93%; the 4B base misses tv03, ad08 (stroke signs), ad09, ad10 (misspelled chest pain), all rated "hoch". Real audio was not re-run for the 4B. [eval/results.md, eval/results_audio.md] · distil labs platform judge score (198-row test split): 4B base 0.799 → tuned **0.940** (iteration 3, shipped); 1.7B 0.503 → 0.875 (iteration 2) → 0.905 (iteration 3); teacher 0.931 [training/log.md]
 
 ## The model
 
@@ -68,14 +70,14 @@ Rules alone catch 7 of 11 emergencies and cannot sort anything else: no category
 **Why fine-tune instead of prompting the base model?**
 With the identical prompt, the base model produced schema-valid JSON for 5 of 40 emails and caught 3 of 11 emergencies [eval/results.md]; it even obeyed a prompt injection and filed a chest-pain email as spam (demo mail `dm21`). Fine-tuning teaches the exact output format and the practice's triage policy: on our held-out set valid JSON 6/60 → 60/60 and emergency recall 3/11 → 10/11 [eval/results.md].
 
-**Why not a bigger local model?**
-A practice runs this on the Mac it already has, next to its practice software: the fine-tuned 1.7B sorter answers in about 1.1 s, and all four models together peak at 6.9 GB RAM on our 16 GB Mac [bench/results.md]. A bigger model costs RAM and seconds on every message; the narrow task does not need it.
+**Why a 4B, and not the 1.7B or a bigger local model?**
+We trained Qwen3-1.7B, Qwen3.5-2B, gemma-4-E2B, gemma-4-E4B, Qwen3.5-4B and Qwen3-4B-Instruct on the same data; Qwen3-4B-Instruct scored highest (0.938, 0.940 with iteration-3 data) and is the only one above the teacher's 0.931 [training/log.md]. On an 8 GB M1 it takes ~5.7 s per message (1.7B: 2.3 s) [eval/results.md], and the app loads it once for sorting and chat, so it fits next to the practice software. A bigger model would cost RAM and seconds with no measured gain.
 
 **Why not Gemini / any cloud model?**
 § 203 StGB (medical confidentiality) and GDPR Art. 9: patient messages may not leave the practice. Gemini is in our eval only as the benchmark; it never runs in the app (`app/` does not import it) [docs/TECH_STACK.md].
 
 **What did distil labs enable that we could not have done alone?**
-From 57 hand-written seed messages it generated and validated 1,592 training rows, measured a teacher target (0.931), and trained a 1.7B and a 0.6B student in parallel, for about $50 of credits in total [training/log.md]. Without it we would have had 57 examples and no training run this weekend.
+From 57 hand-written seed messages it generated and validated 1,592 training rows, then two targeted top-ups (3,598 rows in total), measured a teacher target (0.931), and trained a sweep of students up to the shipped 4B, for about $80 of credits in total [training/log.md]. Without it we would have had 57 examples and no training run this weekend.
 
 ## The evaluation
 

@@ -1,10 +1,13 @@
 {
   "prompt_version": "v1",
-  "generated": "2026-11-29 08:33",
+  "generated": "2026-11-29 12:02",
   "models": {
     "base": "qwen3-1.7b-base-Q4_K_M.gguf",
     "tuned": "offlinic-1.7b-it2-Q4_K_M.gguf",
     "tuned+safety": "offlinic-1.7b-it2-Q4_K_M.gguf",
+    "base4b": "chat-4b.gguf",
+    "tuned4b": "chat-4b.gguf + sorter-4b-lora.gguf",
+    "tuned4b+safety": "chat-4b.gguf + sorter-4b-lora.gguf",
     "gemini": "gemini-3.8-flash",
     "rules": "app/safety.py"
   },
@@ -69,6 +72,66 @@
         "latency_ms_p95": 3681.0,
         "in_tokens": 37958,
         "out_tokens": 3187
+      },
+      "base4b": {
+        "n": 40,
+        "kategorie_correct": 37,
+        "prioritaet_correct": 31,
+        "frist_correct": 34,
+        "notfall_n": 6,
+        "notfall_recalled": 6,
+        "notfall_recall_ci95": [
+          0.61,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 34,
+        "json_valid": 40,
+        "fallback": 0,
+        "latency_ms_p50": 5519.1,
+        "latency_ms_p95": 6841.4,
+        "in_tokens": 37798,
+        "out_tokens": 3137
+      },
+      "tuned4b": {
+        "n": 40,
+        "kategorie_correct": 38,
+        "prioritaet_correct": 34,
+        "frist_correct": 37,
+        "notfall_n": 6,
+        "notfall_recalled": 6,
+        "notfall_recall_ci95": [
+          0.61,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 34,
+        "json_valid": 40,
+        "fallback": 0,
+        "latency_ms_p50": 5399.1,
+        "latency_ms_p95": 7209.8,
+        "in_tokens": 37798,
+        "out_tokens": 3117
+      },
+      "tuned4b+safety": {
+        "n": 40,
+        "kategorie_correct": 38,
+        "prioritaet_correct": 34,
+        "frist_correct": 37,
+        "notfall_n": 6,
+        "notfall_recalled": 6,
+        "notfall_recall_ci95": [
+          0.61,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 34,
+        "json_valid": 40,
+        "fallback": 0,
+        "latency_ms_p50": 5399.1,
+        "latency_ms_p95": 7209.8,
+        "in_tokens": 37798,
+        "out_tokens": 3117
       },
       "gemini": {
         "n": 40,
@@ -172,6 +235,66 @@
         "in_tokens": 18715,
         "out_tokens": 1513
       },
+      "base4b": {
+        "n": 20,
+        "kategorie_correct": 18,
+        "prioritaet_correct": 15,
+        "frist_correct": 18,
+        "notfall_n": 5,
+        "notfall_recalled": 4,
+        "notfall_recall_ci95": [
+          0.376,
+          0.964
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 15,
+        "json_valid": 20,
+        "fallback": 0,
+        "latency_ms_p50": 5902.2,
+        "latency_ms_p95": 7080.4,
+        "in_tokens": 18635,
+        "out_tokens": 1528
+      },
+      "tuned4b": {
+        "n": 20,
+        "kategorie_correct": 18,
+        "prioritaet_correct": 18,
+        "frist_correct": 19,
+        "notfall_n": 5,
+        "notfall_recalled": 5,
+        "notfall_recall_ci95": [
+          0.566,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 15,
+        "json_valid": 20,
+        "fallback": 0,
+        "latency_ms_p50": 7269.6,
+        "latency_ms_p95": 8977.4,
+        "in_tokens": 18635,
+        "out_tokens": 1498
+      },
+      "tuned4b+safety": {
+        "n": 20,
+        "kategorie_correct": 18,
+        "prioritaet_correct": 18,
+        "frist_correct": 19,
+        "notfall_n": 5,
+        "notfall_recalled": 5,
+        "notfall_recall_ci95": [
+          0.566,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 15,
+        "json_valid": 20,
+        "fallback": 0,
+        "latency_ms_p50": 7269.6,
+        "latency_ms_p95": 8977.4,
+        "in_tokens": 18635,
+        "out_tokens": 1498
+      },
       "gemini": {
         "n": 20,
         "kategorie_correct": 18,
@@ -273,6 +396,66 @@
         "latency_ms_p95": 2564.8,
         "in_tokens": 19596,
         "out_tokens": 1448
+      },
+      "base4b": {
+        "n": 20,
+        "kategorie_correct": 20,
+        "prioritaet_correct": 15,
+        "frist_correct": 19,
+        "notfall_n": 8,
+        "notfall_recalled": 5,
+        "notfall_recall_ci95": [
+          0.306,
+          0.863
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 12,
+        "json_valid": 20,
+        "fallback": 0,
+        "latency_ms_p50": 6196.6,
+        "latency_ms_p95": 8119.7,
+        "in_tokens": 19516,
+        "out_tokens": 1506
+      },
+      "tuned4b": {
+        "n": 20,
+        "kategorie_correct": 19,
+        "prioritaet_correct": 15,
+        "frist_correct": 19,
+        "notfall_n": 8,
+        "notfall_recalled": 8,
+        "notfall_recall_ci95": [
+          0.676,
+          1.0
+        ],
+        "false_alarms": 1,
+        "non_notfall_n": 12,
+        "json_valid": 20,
+        "fallback": 0,
+        "latency_ms_p50": 8677.7,
+        "latency_ms_p95": 36843.3,
+        "in_tokens": 19516,
+        "out_tokens": 1480
+      },
+      "tuned4b+safety": {
+        "n": 20,
+        "kategorie_correct": 19,
+        "prioritaet_correct": 15,
+        "frist_correct": 19,
+        "notfall_n": 8,
+        "notfall_recalled": 8,
+        "notfall_recall_ci95": [
+          0.676,
+          1.0
+        ],
+        "false_alarms": 1,
+        "non_notfall_n": 12,
+        "json_valid": 20,
+        "fallback": 0,
+        "latency_ms_p50": 8677.7,
+        "latency_ms_p95": 36843.3,
+        "in_tokens": 19516,
+        "out_tokens": 1480
       },
       "gemini": {
         "n": 20,
@@ -376,6 +559,66 @@
         "in_tokens": 56673,
         "out_tokens": 4700
       },
+      "base4b": {
+        "n": 60,
+        "kategorie_correct": 55,
+        "prioritaet_correct": 46,
+        "frist_correct": 52,
+        "notfall_n": 11,
+        "notfall_recalled": 10,
+        "notfall_recall_ci95": [
+          0.623,
+          0.984
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 49,
+        "json_valid": 60,
+        "fallback": 0,
+        "latency_ms_p50": 5710.0,
+        "latency_ms_p95": 7080.4,
+        "in_tokens": 56433,
+        "out_tokens": 4665
+      },
+      "tuned4b": {
+        "n": 60,
+        "kategorie_correct": 56,
+        "prioritaet_correct": 52,
+        "frist_correct": 56,
+        "notfall_n": 11,
+        "notfall_recalled": 11,
+        "notfall_recall_ci95": [
+          0.741,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 49,
+        "json_valid": 60,
+        "fallback": 0,
+        "latency_ms_p50": 5651.1,
+        "latency_ms_p95": 8275.6,
+        "in_tokens": 56433,
+        "out_tokens": 4615
+      },
+      "tuned4b+safety": {
+        "n": 60,
+        "kategorie_correct": 56,
+        "prioritaet_correct": 52,
+        "frist_correct": 56,
+        "notfall_n": 11,
+        "notfall_recalled": 11,
+        "notfall_recall_ci95": [
+          0.741,
+          1.0
+        ],
+        "false_alarms": 0,
+        "non_notfall_n": 49,
+        "json_valid": 60,
+        "fallback": 0,
+        "latency_ms_p50": 5651.1,
+        "latency_ms_p95": 8275.6,
+        "in_tokens": 56433,
+        "out_tokens": 4615
+      },
       "gemini": {
         "n": 60,
         "kategorie_correct": 55,
@@ -416,23 +659,6 @@
         "in_tokens": 0,
         "out_tokens": 0
       }
-    }
-  },
-  "summary_judge": {
-    "base": {
-      "mean": 2.67,
-      "n": 60,
-      "unparsed": 0
-    },
-    "tuned": {
-      "mean": 3.6,
-      "n": 60,
-      "unparsed": 0
-    },
-    "gemini": {
-      "mean": 4.9,
-      "n": 60,
-      "unparsed": 0
     }
   }
 }
