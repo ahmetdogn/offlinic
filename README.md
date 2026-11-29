@@ -79,9 +79,10 @@ out below so you can put in your own practice's numbers.
 **Estimate: ~40 min saved per day, ~3.3 h per week (5 days).** In general:
 `saved minutes/day = voicemails × (manual − Offlinic min) + emails × (manual − Offlinic min)`.
 
-What *is* measured: the machine work behind this. Sorting takes ~1.1 s per message and Whisper
-~2.4 s per 20 s voicemail on the M2 Pro ([bench/results.md](bench/results.md)), so the 60 messages above
-are sorted in ~2 min, before the first patient arrives. The bigger benefit is not counted in the
+What *is* measured: the machine work behind this. The shipped 4B sorts a message in ~6 s on an 8 GB M1
+(p50 5.7 s, [eval/results.md](eval/results.md)), and Whisper needs ~2.4 s per 20 s voicemail on the M2 Pro
+([bench/results.md](bench/results.md)), so the 60 messages above are sorted in ~6 min, before the first
+patient arrives (the 1.7B fallback: ~1.1 s per message on the M2 Pro, ~2 min for all 60). The bigger benefit is not counted in the
 minutes: an emergency on the answering machine is at the top in red, not number 14 in the order it arrived.
 
 **All data in this repository is synthetic. It contains no real patient data.**
