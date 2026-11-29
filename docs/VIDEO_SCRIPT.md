@@ -21,6 +21,11 @@
 > by itself right after "Save PIN" ("Secure the practice inbox", button "Later"). The setup list below
 > uses it. Not filmed (no time in 2:00): show it live in the pitch / Q&A if asked about 2FA setup.
 >
+> **⚠ Change Sun ~02:00 (commit 4969bf0): recovery number is locked while 2FA is on.** Changing it
+> now needs the PIN + the current app code (then the SMS code to the new number). No change to the
+> shots or the setup list (in the onboarding 2FA is still off, so no extra fields there). Q&A answer
+> below. If you open 🛡 on camera with 2FA on, the number step shows two extra fields (PIN, code): expected.
+>
 > **Before recording, on the M2 Pro:** `git pull`, `.venv/bin/pip install -r requirements.lock` (new: segno), then `scripts/preflight.sh` (B's last ALL PASS was
 > before this change, so the new safety-net rules are untested on the Mac), then toggle dm21 twice.
 
@@ -76,10 +81,22 @@ that is not in `eval/results.md` or `bench/results.md`.
 | Gradium: voicemail audio test set (TTS → 8 kHz phone line → Whisper → model), end-to-end emergency recall base 3/5 → fine-tuned 5/5 | `eval/results_audio.md` |
 | Tavily: safety net audited against 67 pages from official health sites; the gaps found were added to `app/safety.py` with tests | `eval/red_flag_audit.md`, `app/tests/test_safety_audit_gaps.py` |
 | Two-factor login: offered right after the first PIN (skippable), authenticator code checked on the Mac (works with Wi-Fi off), the same QR code can go on several phones (practice phone, staff); Vonage Verify SMS confirms the recovery number and is the recovery path; Vonage receives only the phone number | `app/twofa.py`, `app/vonage_verify.py`, `docs/security/SECURITY.md` "Two-factor login (Vonage)". Real SMS test passed Sun ~01:30 (code to a German mobile, verified) |
+| Someone at the unlocked front-desk Mac cannot redirect SMS recovery to their own phone: changing the recovery number needs the PIN + the current app code while 2FA is on | `app/twofa.py` `phone_start`, `test_changing_recovery_number_needs_pin_and_code_while_2fa_is_on`, `docs/security/SECURITY.md` |
 | Emergency recall base → tuned, Gemini comparison | **only** from `eval/results.md` |
 | Demo mail dm21 (prompt injection above chest pain): base Spam / `niedrig`, fine-tuned Termin / `notfall` | `review/from_A.md` G2, `review/from_B.md` 16:10 (demo data, not the held-out set) |
 | Hidden emergencies + prompt injections, held-out adversarial set: base 0/8 → fine-tuned 8/8 | `eval/results.md` |
 | *Estimate, say "estimate":* ~40 min staff time saved per day (20 voicemails + 40 emails, assumptions in README) | README "Time saved per practice" |
+
+## Likely Q&A on 2FA (answers you may give)
+
+- *"Isn't SMS 2FA weak?"* The daily second factor is not SMS: it is an authenticator code checked
+  offline on the Mac. Vonage SMS is only for confirming the recovery number and for recovery, and it
+  needs the PIN first.
+- *"What if someone at the desk changes the recovery number?"* They need the PIN and the current code
+  from the app, then the SMS code on the new phone. We found this gap ourselves while writing the
+  threat model and closed it (with a test).
+- *"Does 2FA break the offline promise?"* No. Login never needs the internet; only number confirmation
+  and SMS recovery do, and Vonage receives only the phone number.
 
 ## Do not
 
