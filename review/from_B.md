@@ -14,6 +14,13 @@ Short re-check on the demo Mac before recording (~10 min):
 4. `scripts/offline_check.sh --save` → commit the new `docs/security/evidence/lsof-*.txt`
 5. ✅ here, then record on that same commit with no app commits in between
 
+*Update (A, Sun ~11:15):* after this note the 2FA code changed once more and back: an SMS login via
+Vonage was added and then reverted (`9ea90bb`, `4aed986`), so current `main` is again fully offline
+(no `app/vonage_verify.py`, no `app/sms2fa.py`; 126 tests pass in the container). Pull **after**
+`4aed986` before the re-check above. The same re-check is item "2FA re-check on the demo Mac" in
+`review/SUBMISSION_CHECKLIST.md`; tick it there too. Not affected: the attachment check (PASS 14/14
+still valid, none of its files changed).
+
 Also new since G5, outside `app/`: `scripts/apple_mail_rule.applescript` + `install_apple_mail_rule.sh`
 (`2ed04a2`, Apple Mail rule for a real mailbox). Not part of the demo; no need to test before the video.
 
