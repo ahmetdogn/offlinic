@@ -85,3 +85,20 @@ def test_snapshot_rejects_unsafe_entries(tmp_path):
         raise AssertionError("symlink escaping the store was accepted")
     except ValueError:
         pass
+
+
+def test_cockpit_counts_skip_comparison_runs_and_report_demo_share(tmp_path):
+    a = Analytics(tmp_path / "chdb", key=secrets.token_hex(32))
+    seeded = a.seed_history()
+    before = a.cockpit()
+    total = sum(int(r["anzahl"]) for r in before["kanaele"])
+    assert before["herkunft"] == {"demo": total, "echt": 0} and total > 0
+    res = {"kategorie": "pharma", "prioritaet": "niedrig", "modell": "tuned", "backend": "llama.cpp", "latenz_ms": 900}
+    a.log_classified(1, "mail", res, quelle="live")
+    for _ in range(3):  # "run both models again" must not inflate the message counts
+        a.log_classified(1, "mail", res, quelle="vergleich")
+    after = a.cockpit()
+    assert sum(int(r["anzahl"]) for r in after["kanaele"]) == total + 1
+    assert after["herkunft"] == {"demo": total, "echt": 1}
+    assert seeded >= total
+    a.close()

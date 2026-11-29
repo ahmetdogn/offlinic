@@ -57,16 +57,18 @@ DDL = [
 ]
 
 # The cockpit's queries, also returned by /api/cockpit so the UI can show them ("powered by chDB").
+# quelle = 'vergleich' rows are the detail view's "run both models again" button: they re-classify a
+# message that is already counted, so the message counts leave them out (latency keeps them).
 QUERIES = {
     "pro_tag_kategorie": f"""
         SELECT toDate(ts) AS tag, kategorie, count() AS anzahl
         FROM {DB}.ereignisse
-        WHERE ts >= today() - 13 AND modell = 'tuned'
+        WHERE ts >= today() - 13 AND modell = 'tuned' AND quelle != 'vergleich'
         GROUP BY tag, kategorie ORDER BY tag, kategorie""",
     "notfaelle_heute": f"""
         SELECT count() AS anzahl
         FROM {DB}.ereignisse
-        WHERE toDate(ts) = today() AND modell = 'tuned' AND prioritaet = 'notfall'""",
+        WHERE toDate(ts) = today() AND modell = 'tuned' AND quelle != 'vergleich' AND prioritaet = 'notfall'""",
     "zeit_bis_erledigt": f"""
         SELECT prioritaet, round(avg(dauer_s) / 60, 1) AS mittel_min,
                round(quantile(0.5)(dauer_s) / 60, 1) AS median_min, count() AS n
@@ -85,13 +87,17 @@ QUERIES = {
     "kanaele": f"""
         SELECT kanal, count() AS anzahl
         FROM {DB}.ereignisse
-        WHERE ts >= today() - 13 AND modell = 'tuned'
+        WHERE ts >= today() - 13 AND modell = 'tuned' AND quelle != 'vergleich'
         GROUP BY kanal ORDER BY anzahl DESC""",
     "pro_stunde": f"""
         SELECT toHour(ts) AS stunde, count() AS anzahl, countIf(prioritaet = 'notfall') AS notfaelle
         FROM {DB}.ereignisse
-        WHERE ts >= today() - 13 AND modell = 'tuned'
+        WHERE ts >= today() - 13 AND modell = 'tuned' AND quelle != 'vergleich'
         GROUP BY stunde ORDER BY stunde""",
+    "herkunft": f"""
+        SELECT countIf(quelle = 'seed') AS demo, countIf(quelle != 'seed') AS echt
+        FROM {DB}.ereignisse
+        WHERE ts >= today() - 13 AND modell = 'tuned' AND quelle != 'vergleich'""",
 }
 
 
@@ -349,6 +355,8 @@ class Analytics:
         for name, sql in QUERIES.items():
             out[name] = self.query(sql)
         out["notfaelle_heute"] = int(out["notfaelle_heute"][0]["anzahl"]) if out["notfaelle_heute"] else 0
+        her = out["herkunft"][0] if out["herkunft"] else {}
+        out["herkunft"] = {"demo": int(her.get("demo") or 0), "echt": int(her.get("echt") or 0)}
         done = out["zeit_bis_erledigt"]
         n = sum(int(r["n"]) for r in done)
         out["mittlere_zeit_bis_erledigt_min"] = (

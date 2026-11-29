@@ -904,6 +904,9 @@ function renderCockpit(c) {
     metric(t("cockpit.m.avgDone"), c.mittlere_zeit_bis_erledigt_min ? `${Math.round(num(c.mittlere_zeit_bis_erledigt_min))} min` : "–"),
     metric(t("cockpit.m.cloud"), "0", t("cockpit.m.cloudSub")));
   $("cockpit-quelle").textContent = c.quelle || "";
+  const her = c.herkunft || {};
+  $("cockpit-demo").hidden = !her.demo;
+  $("cockpit-demo").textContent = her.demo ? t("cockpit.demoNote", {demo: num(her.demo), real: num(her.echt || 0)}) : "";
 
   // stacked bars per day and category
   const rows = (c.pro_tag_kategorie || []).map((r) => ({tag: r.tag, k: r.kategorie, n: num(r.anzahl)}));
