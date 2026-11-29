@@ -2,6 +2,18 @@
 
 ## FINAL Sun 10:45 (pre-submission) – **GO** · projected score 8.3/10 (previous: 7.9 at G5, ↑)
 
+> **Correction (A, Sun ~10:55): app code changed after B's G5 run.** `2af0811` ("2FA fully offline:
+> replace Vonage SMS with one-time recovery codes") is **after** `4e2c57d` and touches `app/twofa.py`,
+> `app/server.py`, `app/security.py`, `app/keystore.py`, `app/ui/` and `scripts/offline_check.sh`
+> (`app/vonage_verify.py` deleted). So the sentence below "no commit after `4e2c57d` touches `app/` …"
+> **no longer holds**. Checked at the new `main` in the container: 118 tests pass, JS syntax OK, i18n
+> 216 keys in all 5 languages, `offline_check.sh` static 5/5 PASS ("no exceptions"). Sorter, safety
+> net, eval and ingest are unchanged, so gates 4 and 6 and all eval numbers stand. **Not re-run on the
+> demo Mac:** login with PIN (+ 2FA skipped) and one Wi-Fi-off pass after this commit.
+> **Before recording, B:** `git pull` → `scripts/preflight.sh` ALL PASS → Wi-Fi off → PIN login →
+> voicemail red → dm21 toggle (5 min), then `offline_check.sh --save`. Vonage is no longer a partner
+> technology: drop it from the video end card, the form and the pitch (done in captions/voice-over).
+
 I checked this at `790c899` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, secret scan, and a re-read of B's G5 evidence. The Wi-Fi-off run and the live UI steps come from **B's G5 GO** (Sun 09:30, demo Mac M2 Pro, `4e2c57d`, `review/from_B.md`). **No commit after `4e2c57d` touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`**, so B's run holds for the submitted code. My G5 NO-GO is superseded.
 
 **Verdict: GO for video and submission.** Feature freeze stays: from here, only docs, the video link and hard-gate fixes.
