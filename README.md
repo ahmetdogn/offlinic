@@ -2,16 +2,21 @@
 
 **Your practice inbox. Sorted by AI. Never online.**
 
-Offlinic is a macOS app for German medical practices. It reads the practice's emails and
-answering-machine voicemails, sorts each one into a category (Termin, Rezept, Befund, …) and a
+Offlinic is a macOS app for German medical practices. It reads the practice's emails (including
+the text of PDF attachments) and answering-machine voicemails, sorts each one into a category (Termin, Rezept, Befund, …) and a
 priority, and puts possible emergencies in red at the top: **entirely on the practice's own Mac,
 with Wi-Fi off.** It uses a small model fine-tuned with [distil labs](https://www.distillabs.ai/),
 local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practice cockpit.
+
+![Offlinic inbox: three possible emergencies pinned in red at the top, live base-vs-fine-tuned comparison on the right](docs/images/app-inbox-light.png)
+<sub>Demo data, UI run with a mock classifier; see [Screenshots](#screenshots).</sub>
 
 > **Why offline?** Patient messages are covered by medical confidentiality (§ 203 StGB, German
 > Criminal Code) and are health data under GDPR Art. 9. Sending them to a cloud AI is not an
 > option for most practices. Offlinic opens no outbound network connection at runtime, and we
 > check it on every run (`scripts/offline_check.sh` samples open sockets with lsof, below).
+> No exceptions: the optional two-factor login, including recovery, is checked on the Mac too
+> ([details](#two-factor-login-optional-fully-offline)).
 
 ### Key result: emergencies caught rise from **3 of 11 → 10 of 11** after fine-tuning
 
@@ -26,6 +31,7 @@ offline. Cloud Gemini catches 11 of 11, but every message leaves the practice.
 | Category / priority accuracy · valid JSON (held-out, same prompt, no repair) | 68% → **93%** · 47% → **82%** · 6/60 → **60/60** (Gemini: 92% · 85% · 60/60) ([eval/results.md](eval/results.md)) |
 | Hidden emergencies + prompt injections (adversarial set, 8 emergencies, 12 non-emergencies) · real audio end-to-end (Gradium text-to-speech → Whisper → model, 5 emergencies) | 0/8 → **8/8**, 1/12 false alarms for base, tuned and Gemini alike · 3/5 → **5/5** ([eval/results.md](eval/results.md), [eval/results_audio.md](eval/results_audio.md)) |
 | distil labs platform score, base → fine-tuned (an LLM judge compares outputs with the large teacher model's labels on a 198-row teacher-generated split, *not* our held-out set) | **0.503 → 0.875** (iteration 2, the shipped model; iteration 1 was 0.857), emergencies 40/40 ([training/log.md](training/log.md)) |
+| Emails with attachments (separate check, *not* the held-out set: 14 hand-built emails, 3 with real PDF text, sorted with and without the attachments) | **PASS 14/14**, 0 failures: an emergency written only inside a PDF turns red; a discharge letter with past chest pain stays calm (one case each, fine-tuned model on the M2 Pro) ([docs/EVAL.md](docs/EVAL.md#attachment-check-separate-from-the-held-out-set)) |
 | Outbound network connections during classify + transcribe + chat | **0** in every lsof sample of every run, real models ([scripts/offline_check.sh](scripts/offline_check.sh)) |
 | Time per message, local (Metal) | fine-tuned p50 **1.1 s** on our M2 Pro 16 GB (the base model is slightly faster, 0.9 s); 2.6 s in the eval script on an M1 8 GB (3.8 s inside the app with `--small`); Gemini 5.5 s ([eval/results.md](eval/results.md), [bench/results.md](bench/results.md)) |
 | Whisper speed (German, `small`) | 0.12 × real time (20 s voicemail → ~2.4 s) ([bench/results.md](bench/results.md)) |
@@ -39,6 +45,22 @@ scripts/setup.sh                  # ~10 min once: venv, Metal builds, sha256-ver
 ./start.command --demo            # native window, fills the inbox with 40 demo messages
 open Offlinic.app                 # or double-click it / drag it to the Dock (built by setup.sh)
 ```
+
+### Screenshots
+
+The screenshots were taken with `--mock --demo`: the UI and data are the real app, but a keyword
+mock stands in for the models (hence the "Demo mode (no AI model)" badge). The measured model
+numbers are the ones in the table above.
+
+| Inbox (dark mode) | Practice cockpit (chDB, offline) |
+|---|---|
+| ![Inbox in dark mode](docs/images/app-inbox-dark.png) | ![Practice cockpit with messages per day, time of day and time to done](docs/images/app-cockpit.png) |
+
+**Under the hood:** every message goes through `Engine.classify()`: the fine-tuned local model
+via llama.cpp, then the red-flag safety net, which can only ever raise a message to emergency
+([app/engine.py](app/engine.py), [app/safety.py](app/safety.py)).
+
+![Engine.classify() in app/engine.py](docs/images/code-classify.png)
 
 ### Time saved per practice: an **estimate**, not measured
 
@@ -85,11 +107,28 @@ does not replace a clinician's judgement (see [Safety](#safety-net-and-limits)).
 | Sorter "tuned" | Qwen3-4B-Instruct-2507 Q4_K_M + distil labs LoRA (`sorter-4b-lora.gguf`, switched on per call); `--small` / `OFFLINIC_SORTER=1.7b`: Qwen3-1.7B fine-tuned (Q4_K_M) | in-process, llama.cpp + Metal |
 | Sorter "base" | the same 4B without the adapter, for the live comparison | in-process |
 | Chat ("ask about this message") | the same loaded Qwen3-4B-Instruct-2507 (one 2.5 GB copy in memory for chat, base and tuned); `--small`: Qwen3-1.7B | in-process |
-| Speech-to-text | whisper.cpp `ggml-small`, language `de` | in-process |
+| PDF attachments | pypdf (text layer, no OCR), in a separate `python -I` process with a time and memory limit | child process, local |
+| Speech-to-text | whisper.cpp `ggml-small`, language auto-detected (German unless whisper is confident otherwise) | in-process |
 | Messages + search | SQLite with SQLCipher (AES-256) and FTS5; key in the macOS Keychain | local file |
 | Cockpit analytics | chDB (ClickHouse embedded in Python) | in-process, no server |
 
 Base, tuned and the eval all use the same prompt and parser (`shared/prompt_format.py`).
+
+### Languages: 5 for the UI, 11 for messages
+
+- **UI (staff): 5 languages** (de, en, tr, uk, ar, with right-to-left layout for Arabic). These texts are
+  translated by hand in `app/ui/i18n.js`, so each language is reviewed, not machine-generated.
+- **Messages (patients): 11 languages** (the 5 above plus ru, pl, fr, es, it, fa). The local chat model
+  translates any message into these, and the chat answers in the UI language. The result is labelled
+  "Maschinelle Übersetzung, nur zur Orientierung". Voicemails in other languages are translated into
+  German before triage.
+- **PDF attachments:** a PDF that is not in English gets an English version when it arrives, so
+  staff always have a common language. **Translate** translates the email *and* its PDF texts into
+  the chosen language (from that English version). Non-German PDFs also get a German version of
+  the part the sorter reads, because the sorter is trained on German.
+- **No language packs:** a single chat model covers all 11 languages. `scripts/setup.sh` downloads it
+  once, and after that translation runs in-process and offline. Adding a target language is one entry
+  in `SPRACHEN` (`app/engine.py`) and `TARGETS` (`app/ui/i18n.js`), with no extra download.
 
 ---
 
@@ -143,12 +182,37 @@ open Offlinic.app                # or double-click Offlinic.app / drag it to the
 
 Turn Wi-Fi off first if you like: nothing changes. On first start you choose a 4–8 digit PIN.
 
-**Two-factor login (optional; offered right after the first PIN, later via 🛡 in the top bar).** PIN + 6-digit code from any authenticator app (the same QR code can go on several phones, e.g. practice phone and staff).
-The code is checked on the Mac (RFC 6238), so login still works with Wi-Fi off. With Vonage set up
-(`scripts/vonage_setup.sh`, key + secret into the Keychain), the owner's mobile number is first
-confirmed by a Vonage Verify SMS code, and "Kein Handy-Code? Code per SMS" on the login screen is
-the recovery path if the phone is lost (needs a connection at that moment; Vonage only receives the
-number). Without Vonage, 2FA works with the app code alone.
+### Two-factor login (optional, fully offline)
+
+Login = PIN + a 6-digit code from any authenticator app. The code is checked on the Mac (RFC 6238),
+so login **and** recovery work with Wi-Fi off. No SMS, no phone number, no outside service.
+
+**First start (onboarding).** Right after "Save PIN" the app offers to secure the inbox
+("Praxis-Postfach absichern"):
+
+1. **Authenticator app:** confirm with the PIN → scan the QR code (generated locally) → enter the
+   first code → 2FA is on. Tip: scan the same QR code with several phones (practice phone, staff), so
+   login never depends on one person.
+2. **Recovery codes:** ten one-time codes (`abcde-fghjk`) are shown once → print or write them down
+   → "Habe ich gesichert". Only scrypt hashes are stored on the Mac.
+
+"Später" skips it; 🛡 in the top bar opens the same dialog any time (set up, new recovery codes,
+turn off). New recovery codes need the PIN and a current app code, and void the old set.
+
+**Login:** PIN → "Code aus der App" → inbox. **Phone lost:** "Handy weg? Wiederherstellungscode
+nutzen" on the login screen → PIN + one recovery code (each works once). Wrong codes count against
+the same lockout as wrong PINs. Texts in all five UI languages (de, en, tr, uk, ar). Details in
+[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-offline).
+2FA does not touch the sorter, so it is not part of the eval numbers above
+([docs/EVAL.md](docs/EVAL.md#limitations)). Nothing about 2FA leaves the Mac: no phone number, no SMS.
+
+**Demos and screen recordings:** the QR code, the "enter manually" text and the recovery codes are
+2FA secrets. Set 2FA up off camera and never show them (or the phone's authenticator screen) in a demo
+or video; if a QR code was ever on screen, turn 2FA off and on again via 🛡 to get a new secret; if
+recovery codes were, create a new set. The app shows the QR only after a click on "QR-Code anzeigen"
+and removes QR and recovery codes from the page as soon as the dialog closes. Recording rules:
+[docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) ("Do not"), background in
+[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-offline).
 
 | Option | What it does |
 |---|---|
@@ -161,10 +225,10 @@ number). Without Vonage, 2FA works with the app code alone.
 Drop files into `inbox/mail/` (`.eml`, `.json`) or `inbox/voicemail/` (`.wav`, `.m4a`, `.mp3`, …)
 and they appear within seconds.
 
-## Demo in 5 steps
+## Demo in 6 steps
 
 1. **Wi-Fi off.** Show the menu bar, then `scripts/offline_check.sh`: 0 outbound connections.
-2. **Start** with `./start.command --demo`, enter the PIN. The "Heute" view fills with 30 emails
+2. **Start** with `./start.command --demo`, enter the PIN (with 2FA on: plus the code from the phone). The "Heute" view fills with 30 emails
    and 10 voicemails, emergencies in red on top, each with a short reason ("Schlaganfall-Zeichen").
 3. **Live voicemail.** Record a panicked call in the app ("mein Mann hat Druck auf der Brust …").
    Whisper transcribes it locally and it lands red at the top in a few seconds.
@@ -173,7 +237,10 @@ and they appear within seconds.
    model obeys it and files it as Spam/niedrig. Switch to the fine-tuned model: emergency. (Measured on
    the held-out twin of this case, te40: base Spam/niedrig → fine-tuned Termin/notfall; eval/wins.md.)
    Then show the eval table: emergency recall 3/11 → 10/11.
-5. **Cockpit:** two weeks of (synthetic) practice history from chDB: messages per category and
+5. **PDF attachment + translation:** with the app running, `.venv/bin/python scripts/make_demo_pdf_mail.py`
+   drops a (fictional) lab report email with a PDF into the inbox. Open it, expand the PDF text under
+   "Attachments", press **Translate → English**: the email and the PDF text switch to English.
+6. **Cockpit:** two weeks of (synthetic) practice history from chDB: messages per category and
    day, emergencies today, time to "erledigt", model latency p50/p95.
 
 ## Safety net and limits
@@ -187,11 +254,18 @@ and they appear within seconds.
 - On our held-out set the safety net adds **no** extra catches (tuned and tuned+safety are both
   10/11): the rules were deliberately not tuned on test cases. It is a backstop for listed
   red-flag symptoms the model might miss in real use, not a source of our measured gain.
-- **Email attachments (PDF, scans) are listed, not read.** The sorter sees each file's name, type
-  and size (`[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]`), and the inbox shows a
-  📎 badge, but no PDF or image is opened: no parser for untrusted files, and our evaluation covers
-  message text only. An emergency written only inside an attachment is not detected; staff open
-  the original email for the document.
+- **PDF attachments are read, by staff and by the sorter model, not by the safety net.** The text
+  layer of a PDF is read locally (pypdf, in a separate process with a time and memory limit, max 30
+  pages), translated into English if it is in another language, and translated again with the email
+  when staff press Translate. The sorter model reads the PDF text after the mail body (a German
+  version if the PDF is in another language), shortened to fit its 4,000-character window. The
+  red-flag safety net scans only the mail's own subject and text: a discharge letter's history
+  ("Aufnahme wegen Brustschmerzen") must not turn every hospital letter red. So an emergency written
+  only in an attachment depends on the model alone, without the rule backstop. Measured separately
+  with `eval/check_attachments.py` (14 cases, fine-tuned model on the M2 Pro): PASS, the emergency
+  inside a PDF turned red and the discharge letter stayed calm. That is one case each, not a rate;
+  our held-out evaluation covers message text only. Not yet tested: non-German and long multi-page
+  PDFs. Scanned PDFs and images are not read (no OCR).
 - Test sets are small (60 held-out + 20 adversarial cases). We report counts and confidence
   intervals, not just percentages: [docs/EVAL.md](docs/EVAL.md).
 
@@ -200,7 +274,7 @@ and they appear within seconds.
 | Doc | Content |
 |---|---|
 | [docs/TECH_STACK.md](docs/TECH_STACK.md) | every technology, where it is in the code, runtime vs dev-only; why chDB |
-| [docs/EVAL.md](docs/EVAL.md) · [eval/results.md](eval/results.md) | how base, tuned and Gemini were measured; results |
+| [docs/EVAL.md](docs/EVAL.md) · [eval/results.md](eval/results.md) | how base, tuned and Gemini were measured; results; the separate attachment check |
 | [docs/API.md](docs/API.md) | local JSON API between UI and backend |
 | [docs/security/SECURITY.md](docs/security/SECURITY.md) | threat model, mitigations, Aikido results |
 | [bench/results.md](bench/results.md) | latency, Whisper speed, RAM, start time |
@@ -213,10 +287,9 @@ and they appear within seconds.
 | **distil labs** | fine-tuning the Qwen3-1.7B triage model (synthetic data, teacher eval, training) | **yes**: the model runs offline |
 | **ClickHouse (chDB)** | embedded analytics for the cockpit; eval and benchmark runs as tables | **yes**, in-process |
 | **Aikido** | security scanning of this repo (code, dependencies, secrets) | no (dev) |
-| **Gemini** | cloud comparison model and summary judge in the eval | no (eval only, never imported by `app/`) |
+| **Gemini** | drafts of seed and hard-case training examples (corrected by hand) and the cloud comparison model in the eval (`eval/run_eval.py`) and the summary judge (`--judge`, Gemini 3.8 Flash, 1–5 vs hand-written reference: base 2.67 → tuned 3.60, Gemini 4.90 rating its own summaries; [eval/results.md](eval/results.md)) | no (dev / eval only, never imported by `app/`) |
 | **Gradium** | text-to-speech for a realistic voicemail audio test set | no (eval only) |
 | **Tavily** | searches trusted health sites for official emergency warning signs to audit the red-flag safety net (`eval/audit_red_flags.py`) | no (dev only) |
-| **Vonage** (Verify v2) | two-factor login: SMS code (voice call as fallback) to confirm the owner's mobile number during setup, and SMS recovery when the authenticator phone is lost (`app/twofa.py`, `app/vonage_verify.py`) | **yes, opt-in**: the daily second factor is an authenticator code checked offline; Vonage is contacted only when someone asks for an SMS code, and receives only the phone number |
 
 ## Repository layout
 

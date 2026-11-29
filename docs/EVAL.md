@@ -127,8 +127,10 @@ so it is held to the same parser. Base and tuned are quantized the same way.
   Gemini: measured tokens × the list price, which is set explicitly via env vars and never
   guessed.
 - **Data leaves the device**: yes or no.
-- **Summary quality** (optional `--judge`): Gemini rates each summary from 1 to 5 against the
-  hand-written reference.
+- **Summary quality** (`--judge`): Gemini 3.8 Flash rates each summary from 1 to 5 against the
+  hand-written reference (plain prompt, answer must be a single digit). Run on 2026-11-29 over
+  the cached runs, 60 held-out cases per model. Gemini also rates its own summaries
+  (self-preference risk), so the Gemini row is an upper bound, not a fair comparison.
 - Confusion matrices for priority and category, and `eval/wins.md` with every case where base
   was wrong and tuned was right.
 
@@ -147,6 +149,27 @@ hallucinated the text "[Aufregung]". End-to-end emergency recall: base 3/5, Gemi
 model is added once it is trained. Full table: `eval/results_audio.md`. Synthetic speech is cleaner
 than real callers, so real-world WER will be higher.
 
+### Attachment check (separate from the held-out set)
+
+`eval/check_attachments.py` tests the one input form the app adds and the model was not trained on:
+emails with attachments. It builds 14 `.eml` files, parses them with the app's own code
+(`parse_mail_bytes` + `sorter_view`, so the real attachment block and the real PDF reader) and
+classifies each twice with the fine-tuned model: **without** the attachments and **with** them. The
+safety net gets subject + body only, as in the app (`safety_text`). Cases: 8 routine mails with a
+listed attachment (lab report, discharge letter, referral photo, medication plan, pharma flyer, KV
+notice, zip spam), 3 emergencies with an attachment (one with a prompt injection in the file name),
+and 3 with a **real PDF text layer**: a normal lab report (at12), a discharge letter that mentions
+past chest pain (at13, must not become an emergency) and a care-home report whose emergency is
+written **only inside the PDF** (at14, body: "Siehe Anhang."). Pass = every emergency is `notfall`
+with the attachments, and no case loses its expected category because of them.
+
+Result (demo Mac M2 Pro, commit `4e2c57d`, fine-tuned iteration 2; `review/from_B.md` G5):
+**PASS, 14/14, 0 failures**, 1 case changed by the attachments: at14 goes from `Befund/mittel`
+(without the PDF) to `Befund/notfall` (with it). at13 stays `Befund/mittel`: no false alarm from
+the old history. These are single hand-built cases, not a rate: we do not claim "catches
+emergencies in attachments" in general. Not tested: non-German PDFs (they need the chat model for
+the German version), long multi-page PDFs near the 4,000-character window, scans (not read).
+
 ## Reproduce
 
 ```bash
@@ -155,8 +178,12 @@ than real callers, so real-world WER will be higher.
 .venv/bin/python eval/run_eval.py predict --name tuned --gguf models/offlinic-1.7b-Q4_K_M.gguf
 .venv/bin/python eval/run_eval.py predict --name gemini --gemini     # GEMINI_API_KEY in .env
 .venv/bin/python eval/run_eval.py predict --name rules --rules
-.venv/bin/python eval/run_eval.py score --judge
+GEMINI_JUDGE_MODEL=gemini-3.8-flash .venv/bin/python eval/run_eval.py score --judge
+.venv/bin/python eval/check_attachments.py            # attachment check, fine-tuned sorter only
 ```
+
+`gemini-2.5-flash` (the code default) is no longer available to new API keys, so the judge was
+run with `GEMINI_JUDGE_MODEL=gemini-3.8-flash`, the same model as the cloud comparison run.
 
 **Gemini cost row.** Gemini 3.8 Flash standard paid tier, list price read on 2026-11-28 from Google's
 pricing page: $0.75 per 1M input and $3.75 per 1M output tokens (thinking tokens count as output),
@@ -193,6 +220,11 @@ Adversarial subset (n=20, includes prompt injection, other languages): emergency
 emergency recall base 3/5, tuned 5/5. Platform test (distil labs judge, 198 rows): base 0.503 →
 tuned 0.875 (iteration 2, the shipped model; iteration 1: 0.857), teacher 0.931. Emergencies on that split: 40/40 found, 1 false alarm.
 
+**Summary quality (Gemini 3.8 Flash as judge, 1–5 vs hand-written reference, n=60 each):**
+base 2.67 · tuned **3.60** · Gemini 4.90 (Gemini judging itself; self-preference likely). All 180
+judge answers were a valid single digit. Fine-tuning improves summaries, but they remain the
+model's weakest output: a reading aid, not a basis for decisions (see Limitations).
+
 **Confusion matrix (priority, tuned, all held-out):** see `eval/results.md`. The only
 emergency error is `notfall → hoch`; no routine message is ever raised to `notfall` except
 `ad12` (a truncated call, one false alarm in the adversarial set, acceptable by design).
@@ -225,17 +257,31 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
   real Whisper) checks this.
 - **One reference label per case.** Some cases are borderline (`hoch` vs `mittel`, which date
   counts as `frist`). Accuracy on those is partly a judgement call.
-- **Summaries can be wrong even when the priority is right.** We score `zusammenfassung` only
-  with the Gemini judge (1–5), not for factual accuracy per case. Example (demo voicemail 08, not a
+- **Summaries can be wrong even when the priority is right.** `zusammenfassung` is scored
+  only by an LLM judge (mean 3.60/5 for tuned vs 4.90 for Gemini), not checked by hand for
+  factual accuracy per case. Example (demo voicemail 08, not a
   held-out case): the tuned model sets `notfall` correctly but summarizes "seine Frau ist
   Insulinlos", while the caller says he does not know whether she injected insulin *twice*
   (possible overdose). The base summary is accurate there. Staff must read the transcript; the
   summary is a reading aid, never the basis for a decision.
 - **One known held-out emergency miss.** `te04` (heavy bleeding on Marcumar) gets `hoch`, and the
   rule safety net does not catch it either. It still sorts high in the inbox, but not red.
-- **Attachments are out of scope.** All eval cases are message text. For emails with attachments,
-  the sorter sees only a line per file (name, type, size) after the body; this input form was not
-  in training or in any eval set, and attachment contents are never read.
+- **Attachments are not in the held-out numbers.** All eval cases are message text. Since 29 Nov
+  the sorter also reads the text of PDF attachments: after the body, each read PDF comes as
+  `[Anhang: … – Inhalt:]` + text + `[Ende Anhang]` (non-German PDFs as a German translation), other
+  files as one line (name, type, size). This input form was not in training or in the held-out set.
+  `eval/check_attachments.py` is a separate check on the real sorter (14 cases, 3 with PDF text:
+  a normal lab report, a discharge letter with past chest pain, an emergency written only in a PDF);
+  it reports pass/fail per case, not a rate, and is not part of the numbers above (result: PASS
+  14/14 on the M2 Pro, see "Attachment check" above). The rule safety
+  net does not read attachment text (only subject + body), so an emergency written only in a PDF
+  depends on the model alone. Scanned PDFs and images are not read (no OCR).
+- **Login and 2FA are not part of this eval.** This document measures the sorter only. The PIN
+  login, the two-factor login (authenticator code + one-time recovery codes) and its first-start
+  onboarding do not touch the model or its inputs, and the eval scripts call the models directly,
+  without the app's login. Their checks (unit tests, browser runs of the onboarding and of removing the
+  QR code when the dialog closes) are documented in
+  [docs/security/SECURITY.md](security/SECURITY.md#two-factor-login-offline), not here.
 - **Not a medical device.** Offlinic sorts an inbox and supports staff. It does not diagnose,
   and every message is still read by a human.
 

@@ -103,6 +103,25 @@ class GeminiBackend:
                 time.sleep(5 * (attempt + 1))
         raise RuntimeError("unreachable")
 
+    def judge(self, prompt: str) -> str:
+        """Plain prompt WITHOUT the triage system prompt / build_prompt wrapper (used by --judge)."""
+        cfg = self.types.GenerateContentConfig(temperature=0.0, seed=42, max_output_tokens=2048)
+        for attempt in range(4):
+            try:
+                return self.client.models.generate_content(model=self.model, contents=prompt, config=cfg).text or ""
+            except Exception as e:
+                if attempt == 3:
+                    raise
+                print(f"  gemini judge retry {attempt + 1}: {e}", file=sys.stderr)
+                time.sleep(5 * (attempt + 1))
+        raise RuntimeError("unreachable")
+
+
+def parse_judge_score(raw: str) -> int | None:
+    """The judge must answer with one digit 1-5. Anything else (e.g. triage JSON) is not a score."""
+    s = raw.strip().strip("*`. ")
+    return int(s) if s in {"1", "2", "3", "4", "5"} else None
+
 
 class RulesBackend:
     """Regex safety net alone (app/safety.py): the 'why not just rules?' baseline for priority."""
@@ -252,11 +271,11 @@ def judge_summaries(cases: list[dict], runs: dict) -> dict:
             prompt = (f"Nachricht:\n{build_prompt(c)}\n\nReferenz-Zusammenfassung: {c['zusammenfassung']}\n"
                       f"Kandidat: {r['triage']['zusammenfassung']}\n\nBewerte den Kandidaten von 1 (falsch/leer) bis 5 "
                       "(trifft das Anliegen vollständig, nichts erfunden). Antworte nur mit der Zahl.")
-            raw, _ = gem({"kanal": "mail", "absender": "judge", "betreff": "judge", "text": prompt, "eingang": c["eingang"]})
-            digits = [ch for ch in raw if ch in "12345"]
-            if digits:
-                vals.append(int(digits[0]))
-        scores[name] = {"mean": round(statistics.mean(vals), 2) if vals else None, "n": len(vals)}
+            score = parse_judge_score(gem.judge(prompt))
+            if score is not None:
+                vals.append(score)
+        scores[name] = {"mean": round(statistics.mean(vals), 2) if vals else None, "n": len(vals),
+                        "unparsed": sum(1 for c in cases if runs[name].get(c["id"])) - len(vals)}
     return scores
 
 
@@ -299,9 +318,10 @@ def score(a) -> None:
     if a.judge:
         res["summary_judge"] = judge_summaries(splits["all held-out"], runs)
         md.append("\n## Summary quality (Gemini as judge, 1–5, vs hand-written reference)\n")
-        md.append("| model | mean | n |\n|---|---|---|")
+        md.append("Note: Gemini also rates its own summaries (possible self-preference).\n")
+        md.append("| model | mean | n | judge answer not a single digit |\n|---|---|---|---|")
         for n, s in res["summary_judge"].items():
-            md.append(f"| {n} | {s['mean']} | {s['n']} |")
+            md.append(f"| {n} | {s['mean']} | {s['n']} | {s['unparsed']} |")
     for n in ("tuned", "base"):
         if n in runs:
             md.append(f"\n## Confusion matrix – priority, {n}, all held-out\n")

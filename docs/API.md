@@ -14,11 +14,13 @@ Run the backend without models for UI work:
 ## Rules for the UI (security contract)
 
 1. **Login first.** On load call `GET /api/status`. If `pin_gesetzt` is false show "PIN festlegen"
-   (`POST /api/pin`), else show "PIN eingeben" (`POST /api/login`). Both return `{"token": "..."}`.
+   (`POST /api/pin`), else show "PIN eingeben" (`POST /api/login`). Both return `{"token": "..."}`,
+   except `/api/login` with 2FA on: then it returns a `ticket` and the UI asks for the code (below).
+   Right after `POST /api/pin` succeeded, offer the 2FA setup (onboarding, see "Two-factor settings").
 2. **Send the token on every other call** as header `X-Offlinic-Token: <token>`. Keep it in a JS
    variable only (not localStorage). A `401` means: show the PIN screen again.
 3. **Never use `innerHTML` with message data.** Sender, subject, text, summary, transcript, search
-   snippets and chat answers are untrusted. Use `textContent` / `createElement`. Search snippets mark
+   snippets, chat answers and **attachment names and PDF texts** are untrusted. Use `textContent` / `createElement`. Search snippets mark
    hits with `«` and `»` as plain characters: split on them and wrap in `<mark>` via `createElement`.
 4. **Only local assets.** No CDN, no web fonts, no external images. The CSP blocks them anyway:
    `default-src 'self'; script-src 'self'` (no inline `<script>`; put JS in files),
@@ -69,11 +71,18 @@ async function api(path, opts = {}) {
   "erledigt_am": null,
   "audio": true,                        // voicemail audio available
   "sprache": "de",                      // spoken language of a voicemail (whisper detection); "de" for emails
-  "anhaenge": [                         // .eml attachments from the inbox folder, [] otherwise. Listed only:
-    {"name": "Laborbefund.pdf",         // the contents (PDF, images) are never parsed; the sorter sees
-     "typ": "application/pdf",          // "[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]"
-     "bytes": 245760}                   // after the body, "text" stays the sender's own words
-  ]
+  "anhaenge": [                         // .eml attachments from the inbox folder, [] otherwise. The sorter
+    {"name": "Laborbefund.pdf",         // model reads, after the body: "[Anhang: Laborbefund.pdf
+     "typ": "application/pdf",          // (PDF, 240 KB, 2 Seiten) – Inhalt:]" + PDF text + "[Ende Anhang]"
+                                        // (other files: "… – Inhalt nicht gelesen]"); "text" stays the
+                                        // sender's own words. The safety net scans subject +
+                                        // "text" only, never attachment text.
+     "bytes": 245760,
+     // PDFs only (images, Word, zip: the three keys above only):
+     "hat_text": true,                  // a text layer was read (false: scan or unreadable)
+     "seiten": 2, "gekuerzt": false,    // gekuerzt: more than 30 pages / 20,000 chars, rest not read
+     "sprache": "de"}                   // guessed language of the PDF ("?" = unknown)
+  ]                                     // the texts themselves: only in GET /api/nachricht/{id}
 }
 ```
 
@@ -130,27 +139,50 @@ not installed yet and "tuned" currently uses base weights.
 Request `{"pin": "4711"}` (4–8 digits). Response `{"token": "..."}`.
 `POST /api/pin` additionally requires `"enroll": "<code>"`, the one-time first-run code the launcher
 passes to the native window in the URL fragment (`#enroll=<code>`; headless: `OFFLINIC_ENROLL_CODE=` on stdout).
-Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN already set / not set yet · `429` locked for 30 s after 5 wrong PINs.
+Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN already set / not set yet · `429` locked after 5 wrong PINs (30 s, doubling per round, max 1 h; wrong 2FA codes count too).
 
 **With two-factor login on**, a correct PIN returns no token but
-`{"zweiter_faktor": "totp", "ticket": "...", "gueltig_s": 120, "wiederherstellung_sms": true, "an": "+49 … 678"}`.
-Then (public endpoints, ticket instead of token):
+`{"zweiter_faktor": "totp", "ticket": "...", "gueltig_s": 120, "wiederherstellung": true}`
+(`wiederherstellung`: unused recovery codes exist). Then (public endpoints, ticket instead of token):
 
 | Endpoint | Body | Response |
 |---|---|---|
-| `POST /api/login/2fa` | `{"ticket", "code"}` (authenticator, offline) | `{"token"}` |
-| `POST /api/login/2fa/sms` | `{"ticket"}` | sends a Vonage SMS to the verified number: `{"gesendet": true, "an"}` |
-| `POST /api/login/2fa/sms/pruefen` | `{"ticket", "code"}` | `{"token"}` |
+| `POST /api/login/2fa` | `{"ticket", "code"}` (authenticator code) | `{"token"}` |
+| `POST /api/login/2fa/wiederherstellung` | `{"ticket", "code"}` (one-time recovery code, e.g. `abcde-fghjk`) | `{"token"}`; the code is used up |
 
 Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start over) · `429` lockout
-(shared with wrong PINs) · `502` no connection to Vonage · `503` Vonage not set up.
+(shared with wrong PINs). Everything is checked locally: no endpoint opens a connection.
 
 ### Two-factor settings (token required)
 
-`GET /api/2fa` → `{"aktiv", "telefon", "telefon_bestaetigt_am", "vonage_verfuegbar", …}` ·
-`POST /api/2fa/telefon {"telefon"}` (Vonage SMS) · `POST /api/2fa/telefon/bestaetigen {"code"}` ·
+`GET /api/2fa` → `{"aktiv", "offline_code": "totp", "wiederherstellungscodes_uebrig"}` ·
 `POST /api/2fa/einrichten {"pin"}` → `{"secret", "otpauth", "qr_svg"}` (show `qr_svg` only as an
-`<img>` data URL) · `POST /api/2fa/aktivieren {"code"}` · `POST /api/2fa/deaktivieren {"pin", "code"}`.
+`<img>` data URL; `secret`, `otpauth` and the QR *are* the TOTP secret: render them only after the
+user clicked "QR-Code anzeigen", never log them, and remove them from the DOM (not just hide them)
+whenever the dialog closes: button, Escape or after `aktivieren` (`tfaClearSecret` on the dialog's
+`close` event in `app/ui/app.js`), so the dialog can be shown in a demo without exposing them; recording rules in
+[docs/VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) "Do not") · `POST /api/2fa/aktivieren {"code"}` → info +
+`"wiederherstellungscodes": [10 codes]` (shown once; removed from the DOM like the QR when the dialog
+closes) · `POST /api/2fa/wiederherstellungscodes {"pin", "code"}` → new set, old set void ·
+`POST /api/2fa/deaktivieren {"pin", "code"}`.
+
+**Onboarding (first start).** There is no separate endpoint: the token returned by `POST /api/pin`
+(first PIN, protected by the one-time enrollment code) is a normal session token, so the UI uses the
+endpoints above right away. Order used by `app/ui/app.js` (`openTfa(true)`):
+
+1. `POST /api/2fa/einrichten {"pin"}` → show the QR → `POST /api/2fa/aktivieren {"code"}`.
+2. Show the returned `wiederherstellungscodes` once (print / write down) → "Habe ich gesichert" closes the dialog.
+
+The user may skip it ("Später"); nothing is stored then, and 2FA stays off until set up via 🛡.
+
+**Data leaving the Mac.** None. No endpoint, 2FA included, opens an outbound connection
+(`scripts/offline_check.sh`).
+`401` from `/api/2fa/*` means a wrong PIN or code here, not an expired session: show the message, do
+not return to the PIN screen.
+
+The eval scripts (`eval/run_eval.py`, `eval/run_eval_audio.py`) do not use this API: they load the
+models directly, so login and 2FA never apply to them and do not affect the eval numbers
+([docs/EVAL.md](EVAL.md#limitations)).
 
 ### GET /api/heute[?alle=true]
 
@@ -191,11 +223,25 @@ NachrichtKurz plus:
   "audio_dauer_s": 18.4,
   "backend": "llama.cpp", "parse_status": "valid",   // valid | repaired | fallback
   "latenz_ms": 412.0, "transkript_ms": 2310.5,
-  "erstellt_am": "2026-11-29T08:14:06"
+  "erstellt_am": "2026-11-29T08:14:06",
+  "anhaenge": [                    // as in NachrichtKurz, but PDFs carry their texts instead of "hat_text":
+    {"name": "Laborbefund.pdf", "typ": "application/pdf", "bytes": 245760, "seiten": 2, "gekuerzt": false,
+     "sprache": "de",
+     "text": "Laborbefund für …",       // text layer, read locally in a time-limited child process
+                                        // (pypdf; max 30 pages / 20,000 chars). "" = scan or unreadable
+     "text_en": "Lab report for …",     // English version, made at ingest by the local chat model;
+     "text_en_gekuerzt": false,         // absent if the PDF is English already or no chat model loaded
+     "text_de": "…"}                    // German version of the part the sorter reads (non-German PDFs
+  ]                                     // only; absent without the chat model)
 }
 ```
 
 `404` if the id does not exist.
+
+**Attachment texts are untrusted** like the body (rule 3): render `text`, `text_en` and translated
+texts with `textContent` only. Show `text` by default, offer `text_en` as "English" when present,
+and say "kein lesbarer Text (Scan?)" when `text` is `""`. A PDF without `text` key is not a PDF
+(listed by name only).
 
 ### POST /api/nachricht/{id}/erledigt · /offen
 
@@ -234,6 +280,9 @@ Response:
 For the toggle show the **model's own** `prioritaet` / `kategorie` side by side for base and tuned
 (that is the comparison); show `final_prioritaet` only as the safety-net line.
 
+With `{"id": …}` the model gets the same input as in the inbox: body plus the attachment block (PDF
+text), and the safety net scans subject + body only. New text via `nachricht` has no attachments.
+
 ### POST /api/voicemail (multipart/form-data)
 
 Fields: `datei` (audio file), `absender` (optional caller, default "Anrufbeantworter").
@@ -256,7 +305,8 @@ Errors: `415` not audio / wrong type · `413` too large.
 
 ### POST /api/mail
 
-Body = the `nachricht` object above. Response `202`, same job shape (`art: "mail"`).
+Body = the `nachricht` object above. Response `202`, same job shape (`art: "mail"`). No attachments
+through the API: emails with PDFs come in as `.eml` files via `inbox/mail/` (or the `--demo` replay).
 
 ### GET /api/job/{job_id}
 
@@ -279,14 +329,26 @@ instructions like "write a call-back note" do not drift into the patient's langu
 
 Request `{"id": 17, "sprache": "en"}`. `sprache` ∈ `en de tr ar uk ru pl fr es it fa`
 (same list as `TARGETS` in `app/ui/i18n.js`). Runs on the local chat model, offline; results are
-cached per message and language until the app restarts. `de` returns the original unchanged.
+cached per message and language until the app restarts. `de` returns the original mail unchanged.
 
 ```json
 {"id": 17, "sprache": "en", "betreff": "My father", "text": "Hello, I am currently with my father …",
- "gekuerzt": false, "latenz_ms": 2480.3, "modell": "chat-4b.gguf", "cache": false}
+ "gekuerzt": false,
+ "anhaenge": [{"index": 0, "name": "Laborbefund.pdf", "text": "Lab report for …", "gekuerzt": false,
+               "backend": "ingest"}],
+ "latenz_ms": 2480.3, "modell": "chat-4b.gguf", "cache": false}
 ```
 
 `gekuerzt: true` = body longer than 6,000 characters; only the first 6,000 were translated.
+
+`anhaenge`: the read PDF attachments, translated with the message, one entry per attachment that has
+text: `{"index": 0, "name": "Laborbefund.pdf", "text": "…", "gekuerzt": false, "backend": "llama.cpp"}`
+(`index` = position in the message's `anhaenge`). Translated from the stored English version when
+there is one; `backend: "original"` = the PDF is already in that language, `"ingest"` = the stored
+English version itself. Also done for `de`, since a PDF can be in another language than the mail.
+`modell` names the chat model if it translated the mail or any attachment. Attachments add time:
+each PDF is translated in chunks (at most 6,000 characters), so the first call on a mail with long
+PDFs can take noticeably longer than the mail alone; repeated calls come from the cache.
 Errors: `400` unsupported language · `404` unknown id · `422` malformed `sprache`.
 
 **Label it as machine translation** ("Maschinelle Übersetzung, nur zur Orientierung"). Measured on

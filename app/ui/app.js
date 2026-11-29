@@ -36,6 +36,7 @@ const S = {
   recBlob: null, addMode: "voice",
   // translation: cache "<id>:<lang>" -> {betreff, text, note}; view "orig" | "trans"
   tr: {cache: new Map(), view: "orig", target: null, busy: false, noEndpoint: false},
+  attachEn: new Set(), attachOpen: new Set(),   // "<id>:<index>" of PDF texts shown in English / expanded
 };
 
 // ------------------------------------------------------------------ DOM helpers (safe)
@@ -210,11 +211,15 @@ function showPin(keepInput) {
   const code = !!(S.tfa && S.tfa.ticket);  // second step of a 2FA login
   $("pin-input").hidden = code; $("pin-input").required = !code;
   $("code-input").hidden = !code; $("code-input").required = code; $("code-links").hidden = !code;
-  $("code-sms").hidden = !(code && S.tfa.sms && S.tfa.mode !== "sms");
+  $("code-rec").hidden = !(code && S.tfa.rec && S.tfa.mode !== "rec");
   if (code) {
-    const sms = S.tfa.mode === "sms";
-    $("pin-title").textContent = t(sms ? "tfa.login.titleSms" : "tfa.login.title");
-    $("pin-hint").textContent = sms ? t("tfa.login.hintSms", {an: S.tfa.an || ""}) : t("tfa.login.hint");
+    const rec = S.tfa.mode === "rec";  // recovery code: letters + dash, not the 6-digit app code
+    $("code-input").inputMode = rec ? "text" : "numeric";
+    $("code-input").maxLength = rec ? 12 : 10;
+    if (rec) $("code-input").removeAttribute("pattern"); else $("code-input").setAttribute("pattern", "[0-9]{4,10}");
+    $("code-input").setAttribute("aria-label", t(rec ? "tfa.rec.code" : "tfa.code"));
+    $("pin-title").textContent = t(rec ? "tfa.login.titleRec" : "tfa.login.title");
+    $("pin-hint").textContent = t(rec ? "tfa.login.hintRec" : "tfa.login.hint");
     $("pin-submit").textContent = t("tfa.confirm");
     if (!keepInput) { $("code-input").value = ""; setTimeout(() => $("code-input").focus(), 50); }
     return;
@@ -232,10 +237,10 @@ async function loggedIn(token) {
 }
 $("pin-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  if (S.tfa && S.tfa.ticket) {  // step 2: authenticator code (offline) or Vonage SMS code
+  if (S.tfa && S.tfa.ticket) {  // step 2: authenticator code or one-time recovery code (both offline)
     const code = $("code-input").value.trim();
     try {
-      const path = S.tfa.mode === "sms" ? "/api/login/2fa/sms/pruefen" : "/api/login/2fa";
+      const path = S.tfa.mode === "rec" ? "/api/login/2fa/wiederherstellung" : "/api/login/2fa";
       const r = await api(path, {json: {ticket: S.tfa.ticket, code}});
       $("pin-error").textContent = "";
       await loggedIn(r.token);
@@ -252,7 +257,7 @@ $("pin-form").addEventListener("submit", async (ev) => {
     const enroll = (new URLSearchParams(location.hash.replace(/^#/, ""))).get("enroll") || "";
     const r = await api(first ? "/api/pin" : "/api/login", {json: first ? {pin, enroll} : {pin}});
     if (r.zweiter_faktor) {
-      S.tfa = {ticket: r.ticket, sms: r.wiederherstellung_sms, an: r.an, mode: "app"};
+      S.tfa = {ticket: r.ticket, rec: r.wiederherstellung, mode: "app"};
       $("pin-error").textContent = "";
       showPin();
       return;
@@ -263,13 +268,10 @@ $("pin-form").addEventListener("submit", async (ev) => {
     $("pin-error").textContent = e.message; $("pin-input").select();
   }
 });
-$("code-sms").addEventListener("click", async () => {
-  try {
-    const r = await api("/api/login/2fa/sms", {json: {ticket: S.tfa.ticket}});
-    S.tfa.mode = "sms"; S.tfa.an = r.an || S.tfa.an;
-    $("pin-error").textContent = "";
-    showPin();
-  } catch (e) { $("pin-error").textContent = e.message; }
+$("code-rec").addEventListener("click", () => {
+  S.tfa.mode = "rec";
+  $("pin-error").textContent = "";
+  showPin();
 });
 $("code-back").addEventListener("click", () => { S.tfa = null; showPin(); });
 
@@ -281,17 +283,15 @@ async function tfaRefresh() {
   S.tfaInfo = st;
   $("tfa-badge").textContent = t(st.aktiv ? "tfa.on" : "tfa.offState");
   $("tfa-badge").className = "badge " + (st.aktiv ? "badge--ok" : "badge--warn");
-  $("tfa-phone-state").textContent = st.telefon ? t("tfa.phone.done", {an: st.telefon})
-    : (st.vonage_verfuegbar ? "" : t("tfa.phone.noVonage"));
-  $("tfa-phone-send").disabled = !st.vonage_verfuegbar;
+  $("tfa-rec-state").textContent = st.aktiv ? t("tfa.rec.left", {n: st.wiederherstellungscodes_uebrig}) : "";
   $("tfa-app").hidden = st.aktiv; $("tfa-off").hidden = !st.aktiv;
-  $("tfa-phone").hidden = st.aktiv && !!st.telefon;
+  $("tfa-rec").hidden = !st.aktiv || !$("tfa-rec-block").hidden;
 }
 // onboarding = true right after the first PIN was set: same dialog, framed as a setup step with "Later".
 async function openTfa(onboarding) {
   const dlg = $("dlg-2fa");
-  $("tfa-qr-block").hidden = true; $("tfa-phone-code-row").hidden = true;
-  for (const id of ["tfa-pin", "tfa-app-code", "tfa-phone-code", "tfa-off-pin", "tfa-off-code"]) $(id).value = "";
+  tfaClearSecret(); hideRecoveryCodes();
+  for (const id of ["tfa-pin", "tfa-app-code", "tfa-off-pin", "tfa-off-code", "tfa-rec-pin", "tfa-rec-totp"]) $(id).value = "";
   $("tfa-onboard").hidden = !onboarding;
   $("tfa-close").textContent = t(onboarding ? "tfa.later" : "add.close");
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
@@ -299,20 +299,40 @@ async function openTfa(onboarding) {
 }
 $("btn-2fa").addEventListener("click", () => openTfa(false));
 $("tfa-close").addEventListener("click", () => $("dlg-2fa").close());
+// The QR code and the manual text ARE the TOTP secret (docs/API.md): remove them from the page whenever
+// the dialog closes (button, Escape, activation), not just hide them.
+function tfaClearSecret() {
+  $("tfa-qr-block").hidden = true; $("tfa-qr").removeAttribute("src"); $("tfa-secret").textContent = "";
+  $("tfa-app-code").value = "";
+}
+$("dlg-2fa").addEventListener("close", () => { tfaClearSecret(); hideRecoveryCodes(); });
 async function tfaDo(fn) {
   $("tfa-error").textContent = "";
   try { await fn(); } catch (e) { $("tfa-error").textContent = e.message; }
 }
-$("tfa-phone-send").addEventListener("click", () => tfaDo(async () => {
-  const r = await api("/api/2fa/telefon", {json: {telefon: $("tfa-phone-input").value.trim()}});
-  $("tfa-phone-code-row").hidden = false; $("tfa-phone-code").focus();
-  toast(t("tfa.sms.sent", {an: r.an}));
-}));
-$("tfa-phone-confirm").addEventListener("click", () => tfaDo(async () => {
-  await api("/api/2fa/telefon/bestaetigen", {json: {code: $("tfa-phone-code").value.trim()}});
-  $("tfa-phone-code-row").hidden = true;
-  toast(t("tfa.phone.ok"));
+// Recovery codes are shown exactly once (after turning 2FA on, or after "New codes").
+function showRecoveryCodes(codes) {
+  const list = $("tfa-rec-list");
+  list.replaceChildren(...codes.map((c) => h("li", {text: c})));
+  $("tfa-rec-block").hidden = false; $("tfa-rec").hidden = true;
+  $("tfa-rec-saved").focus();
+}
+function hideRecoveryCodes() { $("tfa-rec-list").replaceChildren(); $("tfa-rec-block").hidden = true; }
+$("tfa-rec-print").addEventListener("click", () => {
+  document.body.classList.add("print-codes");
+  window.print();
+  document.body.classList.remove("print-codes");
+});
+$("tfa-rec-saved").addEventListener("click", () => tfaDo(async () => {
+  hideRecoveryCodes();
+  if (!$("tfa-onboard").hidden) { $("dlg-2fa").close(); return; }  // onboarding done
   await tfaRefresh();
+}));
+$("tfa-rec-new").addEventListener("click", () => tfaDo(async () => {
+  const r = await api("/api/2fa/wiederherstellungscodes", {json: {pin: $("tfa-rec-pin").value.trim(), code: $("tfa-rec-totp").value.trim()}});
+  $("tfa-rec-pin").value = ""; $("tfa-rec-totp").value = "";
+  toast(t("tfa.rec.newDone"));
+  showRecoveryCodes(r.wiederherstellungscodes);
 }));
 $("tfa-app-begin").addEventListener("click", () => tfaDo(async () => {
   const r = await api("/api/2fa/einrichten", {json: {pin: $("tfa-pin").value.trim()}});
@@ -325,10 +345,10 @@ $("tfa-app-begin").addEventListener("click", () => tfaDo(async () => {
 }));
 $("tfa-app-activate").addEventListener("click", () => tfaDo(async () => {
   const r = await api("/api/2fa/aktivieren", {json: {code: $("tfa-app-code").value.trim()}});
-  $("tfa-qr-block").hidden = true; $("tfa-qr").removeAttribute("src"); $("tfa-secret").textContent = "";
-  toast(t(r.ohne_wiederherstellung ? "tfa.app.onNoRecovery" : "tfa.app.on"), 6000);
-  if (!$("tfa-onboard").hidden) { $("dlg-2fa").close(); return; }  // onboarding done
+  tfaClearSecret();
+  toast(t("tfa.app.on"), 6000);
   await tfaRefresh();
+  showRecoveryCodes(r.wiederherstellungscodes);  // onboarding closes after "I have saved them"
 }));
 $("tfa-off-btn").addEventListener("click", () => tfaDo(async () => {
   await api("/api/2fa/deaktivieren", {json: {pin: $("tfa-off-pin").value.trim(), code: $("tfa-off-code").value.trim()}});
@@ -464,12 +484,38 @@ function attachChip(list) {
   return h("span", {class: "attach-chip", title: label, "aria-label": label}, icon("clip", 14), String(n));
 }
 function fmtBytes(b) { return b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((b || 0) / 1024))} KB`; }
+// PDF text (read locally at ingest). Shown: the translation when the message view is translated,
+// else the original, with an "English" switch when a non-English PDF was translated at ingest.
 function renderAttachments() {
-  const list = (S.detail && S.detail.anhaenge) || [];
+  const m = S.detail;
+  const list = (m && m.anhaenge) || [];
   $("d-anhaenge").hidden = list.length === 0;
-  $("d-anhaenge-list").replaceChildren(...list.map((a) => h("li", {},
-    icon("clip", 14), h("span", {class: "attach-name", dir: "auto", text: a.name}),
-    h("span", {class: "muted", text: fmtBytes(a.bytes)}))));
+  const tr = m && S.tr.view === "trans" ? S.tr.cache.get(`${m.id}:${$("tr-target").value}`) : null;
+  const trByIndex = new Map(((tr && tr.anhaenge) || []).map((x) => [x.index, x]));
+  $("d-anhaenge-list").replaceChildren(...list.map((a, i) => {
+    const head = h("div", {class: "attach-head"}, icon("clip", 14),
+      h("span", {class: "attach-name", dir: "auto", text: a.name}),
+      h("span", {class: "muted", text: fmtBytes(a.bytes)}));
+    if (a.text === undefined) return h("li", {}, head);  // not a PDF: listed by name only
+    if (!a.text) return h("li", {}, head, h("span", {class: "ofl-caption muted", text: t("attach.noText")}));
+    const key = `${m.id}:${i}`;
+    const trA = trByIndex.get(i);
+    const trDone = trA && (trA.backend === "llama.cpp" || trA.backend === "ingest");  // not mock / already in that language
+    const canEn = Boolean(a.text_en) && !trA;
+    const showEn = canEn && S.attachEn.has(key);
+    const body = trA ? trA.text : (showEn ? a.text_en : a.text);
+    const cut = trA ? trA.gekuerzt : (showEn ? a.text_en_gekuerzt : a.gekuerzt);
+    const label = [t("attach.text", {p: a.seiten || "?"}), (a.sprache && a.sprache !== "?") ? a.sprache.toUpperCase() : null,
+      trDone ? `${t("attach.tr")} → ${String($("tr-target").value).toUpperCase()}` : (showEn ? `${t("attach.tr")} → EN` : null),
+      cut ? t("attach.cut") : null].filter(Boolean).join(" · ");
+    const det = h("details", {class: "attach-text"}, h("summary", {text: label}),
+      canEn ? h("button", {type: "button", class: "ofl-btn ofl-btn--ghost ofl-btn--sm", text: t(showEn ? "attach.orig" : "attach.en"),
+        onclick: () => { S.attachEn.has(key) ? S.attachEn.delete(key) : S.attachEn.add(key); S.attachOpen.add(key); renderAttachments(); }}) : null,
+      h("p", {class: "ofl-body message-text", dir: "auto", text: body}));
+    if (S.attachOpen.has(key)) det.open = true;
+    det.addEventListener("toggle", () => { det.open ? S.attachOpen.add(key) : S.attachOpen.delete(key); });
+    return h("li", {}, head, det);
+  }));
 }
 function snippetEl(s) {
   // "… Rezept für «Ramipril» 5 mg …" -> text nodes + <mark>, never innerHTML.
@@ -532,7 +578,6 @@ function renderDetail() {
   renderFacts();
   $("d-text-label").textContent = m.kanal === "voicemail" ? `${t("detail.text.vm")} · ${t("detail.vm.hint")}` : t("detail.text.mail");
   renderText();
-  renderAttachments();
   $("d-audio-block").hidden = !(m.kanal === "voicemail" && m.audio_url);
   $("d-audio-info").textContent = m.audio_dauer_s ? `${Math.round(m.audio_dauer_s)} s` : "";
   $("d-chat-suggest").replaceChildren(...["chat.s1", "chat.s2", "chat.s3"].map((k) =>
@@ -595,6 +640,7 @@ function renderText() {
   }
   $("tr-note").textContent = showTr ? tr.note : "";
   $("tr-run").disabled = S.tr.busy;
+  renderAttachments();  // PDF texts follow the original/translated view
 }
 async function translateCurrent() {
   const m = S.detail; if (!m) return;
@@ -607,7 +653,7 @@ async function translateCurrent() {
     if (!S.tr.noEndpoint) {
       try {
         const r = await api("/api/translate", {json: {id: m.id, sprache: lang}});
-        res = {betreff: r.betreff || "", text: r.text || "",
+        res = {betreff: r.betreff || "", text: r.text || "", anhaenge: r.anhaenge || [],
           note: t("tr.done", {model: r.modell || t("chat.local"), ms: ms(r.latenz_ms)})};
       } catch (e) {
         if (e.status === 404 || e.status === 405) S.tr.noEndpoint = true; else throw e;

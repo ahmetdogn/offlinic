@@ -218,6 +218,12 @@ pre { margin: 0; padding: var(--space-2); max-height: 200px; overflow: auto; whi
 .tfa__step p { margin: 0 0 var(--space-2); }
 .tfa__row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-top: var(--space-2); }
 .tfa__row .input { flex: 1 1 140px; min-width: 0; }
+.tfa__codes { columns: 2; margin: var(--space-2) 0; padding-left: 1.6em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1rem; line-height: 1.8; user-select: all; }
+@media print {
+  body.print-codes * { visibility: hidden; }
+  body.print-codes #tfa-rec-list, body.print-codes #tfa-rec-list * { visibility: visible; }
+  body.print-codes #tfa-rec-list { position: fixed; top: 0; left: 0; color: #000; }
+}
 .tfa__qr { display: block; width: 180px; height: 180px; margin: var(--space-2) 0; background: #fff; border-radius: 8px; }
 .tfa code { font-size: .85em; word-break: break-all; user-select: all; }
 .tfa__onboard { margin: 0 0 var(--space-2); padding: var(--space-3); border-radius: 8px; background: var(--prio-niedrig-soft); }

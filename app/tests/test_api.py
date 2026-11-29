@@ -129,9 +129,9 @@ def test_engine_always_receives_eingang(offlinic, client):
     seen = []
     orig = offlinic.engine.classify
 
-    def spy(mail, model="tuned"):
+    def spy(mail, model="tuned", **kw):
         seen.append(mail.get("eingang"))
-        return orig(mail, model)
+        return orig(mail, model, **kw)
 
     offlinic.engine.classify = spy
     try:

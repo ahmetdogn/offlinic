@@ -79,7 +79,6 @@ def db_key(data_dir: Path) -> tuple[str, str]:
 # --------------------------------------------------------------------------- small secrets (2FA)
 # Same rules as the database key: Keychain in production, a mode-600 file only for tests/CI.
 SECRET_SERVICE = "Offlinic secret"
-VONAGE_SERVICE = "Offlinic Vonage"  # account "vonage", password "<api_key>:<api_secret>"
 
 
 def _file_secrets_allowed() -> bool:
@@ -125,23 +124,3 @@ def secret_delete(data_dir: Path, name: str) -> None:
         return
     subprocess.run(["security", "delete-generic-password", "-s", f"{SECRET_SERVICE}: {name}",
                     "-a", _account(data_dir)], capture_output=True, text=True, timeout=10)
-
-
-def vonage_credentials() -> tuple[str, str] | None:
-    """(api_key, api_secret) from VONAGE_API_KEY/VONAGE_API_SECRET, else the Keychain item that
-    scripts/vonage_setup.sh writes. None if Vonage is not set up (TOTP login still works)."""
-    key, sec = os.environ.get("VONAGE_API_KEY", ""), os.environ.get("VONAGE_API_SECRET", "")
-    if key and sec:
-        return key, sec
-    if os.environ.get("OFFLINIC_KEYCHAIN", "1") == "0":
-        return None
-    try:
-        r = subprocess.run(["security", "find-generic-password", "-s", VONAGE_SERVICE, "-a", "vonage", "-w"],
-                           capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    val = r.stdout.strip()
-    if r.returncode != 0 or ":" not in val:
-        return None
-    k, s = val.split(":", 1)
-    return (k, s) if k and s else None

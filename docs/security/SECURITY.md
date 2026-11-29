@@ -9,7 +9,7 @@ read it through Offlinic. All data in this repository is synthetic.
 
 ```
  answering machine / mail client           ┌──────────────── Offlinic process (one Mac) ───────────────┐
- inbox/mail/*.eml|*.json ──────────────────▶ ingest (path checks) ─┐                                   │
+ inbox/mail/*.eml|*.json ──────────────────▶ ingest (path checks) ─┤ PDF → pypdf child (20 s, 1 GB)   │
  inbox/voicemail/*.wav ... ────────────────▶ magic-byte sniff ─────┤   ffmpeg → whisper.cpp (Metal)    │
  UI microphone (MediaRecorder) ──POST──────▶ FastAPI 127.0.0.1 ────┼─▶ llama.cpp sorter tuned / base   │
                                            │   PIN + token + Host  │   rule safety net (raise only)    │
@@ -18,19 +18,65 @@ read it through Offlinic. All data in this repository is synthetic.
                                            └────────────── no outbound sockets (lsof-verified) ───────┘
 ```
 
-## Two-factor login (Vonage)
+## Two-factor login (offline)
+
+**When it is set up: first-start onboarding.** The only first-run credential is the PIN, and it can only
+be claimed with the one-time enrollment code handed to the app window (#9/#10 below). Right after that
+PIN is saved, the UI opens the 2FA dialog as an onboarding step ("Praxis-Postfach absichern"), using the
+session token that this enrollment just issued. Reasons:
+
+- It is the moment with the fewest unknowns: the person who installed the app is at the Mac.
+- Security that has to be found in a settings menu is rarely switched on; offering it at the start is
+  the usual pattern.
+- It stays **optional** ("Später"): 2FA is off until someone activates it, so the offline demo and
+  testers are not blocked. 🛡 in the top bar opens the same dialog later. Off by default is a
+  deliberate trade-off, and stated here so nobody assumes otherwise.
+
+The dialog suggests scanning the same QR code with several phones (practice phone, staff). That is a
+shared secret, so every phone holding it is a valid second factor. We accept this because a front desk
+is staffed by several people; turning 2FA off and on again issues a new secret and invalidates all of them.
+
+**No network in any step.** An earlier draft used Vonage Verify (SMS) to confirm a recovery number and
+for recovery. We removed it on 29 Nov: it was the only outbound connection in the app, and "never
+online" must stay true without exceptions. Recovery codes give the same safety net offline.
 
 | Step | Network? | What happens |
 |---|---|---|
-| Set up recovery number | yes, once | `POST /api/2fa/telefon` → Vonage Verify v2 sends a 6-digit code by SMS (voice call after 120 s); `…/bestaetigen` checks it. Stored: number in `var/twofa.json` (600) |
-| Set up authenticator | no | PIN re-entered → random 160-bit TOTP secret, QR code rendered locally (segno) → first code confirms it → secret into the Keychain |
-| Daily login | **no** | `POST /api/login` with the correct PIN returns a 120 s ticket (not a session token); `POST /api/login/2fa` with the app code returns the token |
-| Recovery | yes, on demand | ticket (= correct PIN) + `POST /api/login/2fa/sms` → Vonage SMS to the verified number. Without the PIN nobody can trigger SMS to the owner's phone |
+| Set up authenticator | no | PIN re-entered → random 160-bit TOTP secret, QR code rendered locally (segno) → first code confirms it → secret into the Keychain, ten recovery codes shown once |
+| Daily login | no | `POST /api/login` with the correct PIN returns a 120 s ticket (not a session token); `POST /api/login/2fa` with the app code returns the token |
+| Recovery (phone lost) | no | ticket (= correct PIN) + `POST /api/login/2fa/wiederherstellung` with one recovery code → token; that code is deleted |
+| New recovery codes | no | `POST /api/2fa/wiederherstellungscodes` with PIN **and** current app code → new set, old set void |
 
-Data sent to Vonage (`api.nexmo.com`): the phone number, the brand "Offlinic", locale and code length.
-No message content, no patient data. Credentials: Keychain item "Offlinic Vonage" (or env
-`VONAGE_API_KEY`/`VONAGE_API_SECRET`). The runtime socket audit (`offline_check.sh`) runs with 2FA off,
-and the static scan allows exactly this one module, lazily imported by `app/twofa.py`.
+**Recovery codes.** 10 codes × 10 characters from a 31-letter alphabet without look-alikes (≈ 49 bits
+each). Stored as scrypt hashes (n=2¹⁴, r=8, p=1, random salt) in `var/twofa.json` (600), never in plain
+text; a used code is removed. Wrong codes share the PIN lockout, and each needs a ticket, so online
+guessing is capped; the scrypt cost makes guessing from a stolen state file slow as well. Minting new
+codes needs PIN + app code, so someone at an unlocked, logged-in Mac cannot create codes for themselves.
+
+**Tested:** `app/tests/test_twofa.py` (RFC 6238 vectors, replay, ticket limit, shared lockout, one-time
+recovery codes, no plain codes on disk, regeneration voids the old set and needs PIN + code, static
+check that `twofa.py` imports no network module). `scripts/offline_check.sh` now allows **no**
+exception and fails if any SMS provider shows up in `app/`. These are security and function checks, separate from
+the model evaluation: 2FA does not touch the sorter or its inputs, the eval scripts run the models
+without the app's login, and [docs/EVAL.md](../EVAL.md#limitations) states that login and 2FA are not
+part of the eval numbers.
+
+**Demo and video recording.** The QR code and the "enter manually" text *are* the TOTP secret, the recovery codes replace the phone, and
+the phone's authenticator screen shows valid codes. So the video script
+([docs/VIDEO_SCRIPT.md](../VIDEO_SCRIPT.md), "Do not") forbids filming them; 2FA is set up before
+recording, off camera, and the 2FA shot shows only the login step. If a secret was ever on screen or
+in a recording: turn 2FA off and on again via 🛡, which issues a new secret and invalidates the old one
+on every phone. The UI keeps the secret on screen as briefly as possible: the QR code and the manual
+text appear only after an explicit click on "QR-Code anzeigen", and they are removed from the page
+(not just hidden) whenever the dialog closes, by button, Escape or activation (fixed Sun 29 Nov, commit
+63bf4f7; before, closing without activating left them hidden in the page until reload). The server
+keeps an unconfirmed secret only in memory until the next setup attempt or restart; it is stored (in
+the Keychain) only after the first correct code. Recovery codes are removed from the page the same way when the dialog closes.
+
+**Known limitations**
+- Recovery codes are only as safe as the paper they are printed on. Keep them away from the Mac.
+- If both the phone and the recovery codes are lost, the way back is turning 2FA off from a logged-in
+  session (needs PIN + app code) or, without either, resetting `var/twofa.json` with admin access.
 
 ## Attack surface and mitigations
 
@@ -40,8 +86,8 @@ and the static scan allows exactly this one module, lazily imported by `app/twof
 | 2 | Other machines on the practice LAN | Server binds `127.0.0.1` only, random port | `app/config.py` `HOST`, `app/main.py` | `test_server_binds_localhost_only`, lsof LISTEN lines |
 | 3 | Malicious website in the user's browser calls the local API (CSRF) | Every `/api` call needs `X-Offlinic-Token` (from PIN login, kept in JS memory); no CORS headers, so cross-origin JS can neither read the token nor send the header; `Origin` must be our own | `app/server.py` `guard`, `app/security.py` | `test_api_requires_token`, `test_cross_site_post_rejected`, `test_no_cors_headers` |
 | 4 | DNS rebinding (`evil.com` resolving to 127.0.0.1) | `Host` header must be `127.0.0.1:<port>` / `localhost:<port>`, else 421 | `host_ok()` | `test_dns_rebinding_host_header_rejected` |
-| 5 | Someone at the unlocked front-desk Mac | Local PIN at app start (scrypt, 600 file); 5 wrong PINs → 30 s lockout | `app/security.py` `Auth` | `test_wrong_pin_and_lockout` |
-| 5b | PIN seen over the shoulder / written on a sticky note | **Optional two-factor login** (see below): PIN + TOTP code from an authenticator app, checked offline; Vonage Verify SMS for confirming the recovery number and for recovery. Wrong codes share the PIN's escalating lockout; login tickets expire after 120 s / 5 tries; codes cannot be replayed; TOTP secret in the Keychain | `app/twofa.py`, `app/vonage_verify.py` | `app/tests/test_twofa.py` (RFC 6238 vectors, replay, lockout, ticket limit, SMS recovery, Vonage request contract) |
+| 5 | Someone at the unlocked front-desk Mac | Local PIN at app start (scrypt, 600 file); 5 wrong PINs → escalating lockout (30 s, doubling, max 1 h; see #17/#18 below) | `app/security.py` `Auth` | `test_wrong_pin_and_lockout` |
+| 5b | PIN seen over the shoulder / written on a sticky note | **Optional two-factor login** (see above): PIN + TOTP code from an authenticator app, checked offline; ten one-time recovery codes (scrypt-hashed) for a lost phone, also offline. Wrong codes share the PIN's escalating lockout; login tickets expire after 120 s / 5 tries; codes cannot be replayed; TOTP secret in the Keychain; new recovery codes need PIN + current app code | `app/twofa.py`; onboarding in `app/ui/app.js` (`openTfa`) | `app/tests/test_twofa.py` (RFC 6238 vectors, replay, lockout, ticket limit, one-time recovery codes, no network imports); browser run of the onboarding |
 | 6 | Data at rest on a lost/stolen Mac, copied backups | **SQLite encrypted with SQLCipher 4 (AES-256)**, FTS5 included; random 256-bit key in the **macOS login Keychain** (not derived from the 4-digit PIN, which would be brute-forced offline); `var/` mode 700, files 600; `secure_delete`; recommended: FileVault on | `app/store.py`, `app/keystore.py` | `test_database_encrypted_at_rest` (no plaintext in file, plain sqlite3 cannot open it), `test_files_are_owner_only` |
 | 7 | Malicious upload (exe renamed .wav, 500 MB, traversal filename) | Extension allow-list + **magic-byte sniffing**; 25 MB cap enforced while streaming; client filename ignored (random UUID name); ffmpeg decode with 5 min cap | `app/server.py` `voicemail`, `sniff_audio()` | `test_exe_renamed_to_wav_rejected`, `test_oversize_rejected`, `test_path_traversal_filename_ignored` |
 | 8 | Inbox folder tricks (symlink to `~/.ssh`, `../`) | Only regular, non-symlink files whose real parent IS the inbox folder; oversize/invalid → `inbox/abgelehnt/` | `safe_inbox_file()`, `app/ingest.py` | `test_inbox_symlink_and_traversal_rejected` |
@@ -52,10 +98,15 @@ and the static scan allows exactly this one module, lazily imported by `app/twof
 | 13 | Supply chain | Every dependency pinned in `requirements.lock`; every model file pinned by sha256 in `scripts/models.sha256` (setup refuses mismatches); preflight fails on drift; Aikido dependency scan | `requirements.lock`, `scripts/preflight.sh` | preflight `deps:` lines, Aikido report |
 | 14 | Secrets in the repo | Only `.env` (git-ignored); history scanned for keys on every gate | `.gitignore`, `scripts/preflight.sh` | preflight `secrets:` lines |
 | 15 | Untraceable actions | Local audit log (`audit_log` table: login, status changes, uploads; no message content) | `app/store.py` | — |
+| 16 | Malicious PDF attachment (parser bug, decompression bomb, endless loop, disguised file) | PDF text is read in a separate `python -I` child process (no app code, no cwd on `sys.path`) with a 20 s timeout and a 1 GB address-space limit (where macOS honours it); max 30 pages, 20,000 characters, 5 PDFs per mail; only files that start with `%PDF` are parsed; any failure gives empty text and the mail is still sorted. No OCR, no images, no Office files | `app/pdftext.py`, `app/ingest.py` `_attachments` | `test_broken_pdf_never_breaks_the_mail`, `test_non_pdf_and_disguised_files_are_not_parsed` |
+| 17 | Prompt injection or forged structure via PDF text; false emergencies from old findings | PDF text goes to the sorter inside an `[Anhang: …]` … `[Ende Anhang]` block; square brackets in it become round ones, so it cannot close the block or fake `[Kanal: …]`; ChatML markers are neutralised as for the body; the block is cut to fit the 4,000-character window, the mail body first. The rule safety net scans **only** subject + body: a discharge letter's history cannot raise an emergency, and an injection in a PDF cannot touch the net's verdict on the mail itself | `app/ingest.py` `sorter_view`, `safety_text`; `app/engine.py` `classify(safety_text=…)` | `test_pdf_text_cannot_forge_markers`, `test_sorter_view_fits_the_window_and_keeps_the_body`, `test_safety_net_ignores_pdf_history_but_not_the_mail` |
 
 **Residual risks (honest list).** A local attacker with the user's macOS account can read `var/`
 and the Keychain (same as any desktop app; mitigated by FileVault + screen lock). Voicemail audio files in `var/uploads/` are protected by file mode only, not encrypted. The model can still misclassify;
-the safety net only covers listed red flags. Model files are pinned by sha256 (`scripts/models.sha256`); setup refuses mismatching downloads
+the safety net only covers listed red flags, and only in the mail's own text: an emergency written
+only inside a PDF attachment has no rule backstop (the model reads it; `eval/check_attachments.py`
+case at14). PDF text and its translations are stored in the encrypted database, but the original
+`.eml` (with the PDF) in `inbox/verarbeitet/` is not encrypted (file mode only, as for all inbox originals). Model files are pinned by sha256 (`scripts/models.sha256`); setup refuses mismatching downloads
 and preflight re-checks the installed files.
 
 ## Retention and deletion
@@ -119,10 +170,50 @@ emergency can cost a life. Regression tests now pin this decision:
 `test_injection_that_makes_the_model_say_spam_is_still_raised`,
 `test_forwarded_and_quoted_emergencies_are_scanned` (both fail on the #4 code, pass after the revert).
 
+## Final local rescan (2026-11-29, commit `f15207f`)
+
+A local Aikido SAST + secrets + IaC scan (Aikido MCP) of 77 tracked source, script, config and doc
+files (audio, SVG and result files excluded) found **0 secrets** and 6 SAST pattern matches. We checked
+each one against the code. All 6 are false positives, and none needed a code change.
+
+| Finding (Aikido score) | Location | Why it is not exploitable |
+|---|---|---|
+| SQL injection via f-string (85) | `app/store.py:180` | Column names come from a fixed dict in code; all values are bound as `?` parameters |
+| SQL injection via f-string (85) | `app/analytics.py:384` | Table name is sanitised and matched against `_SAFE_NAME`; the temp path is quoted with `_q()`; eval/bench analytics only |
+| File inclusion (50) | `app/analytics.py:380` | Writes to a temp file whose name we build ourselves; no user path |
+| File inclusion (50) | `app/server.py:339` | Only the basename is used, the path is resolved and must have the uploads dir as parent |
+| SSRF (60) | `app/vonage_verify.py:56` | Resolved by removal: the Vonage SMS module was deleted on 29 Nov (2FA is fully offline now) |
+| SSRF (60) | `scripts/smoke.py:72` | Test client: fixed `127.0.0.1` origin, any path that is not `/api/…` is rejected |
+
+**PDF attachments and this rescan.** The PDF reader (`app/pdftext.py`, threat 16) and the sorter's
+attachment block were already in `f15207f`, so they were scanned: no finding in `app/pdftext.py`
+(the `subprocess.run` call has a fixed argument list, no shell, and gets the PDF only on stdin).
+Changed **after** this rescan and **not yet rescanned**: the safety net reading only subject + body
+(`782331d`: `app/engine.py`, `app/ingest.py`, `app/server.py`), the list view without attachment
+texts (`app/store.py`), and `scripts/make_demo_pdf_mail.py`. None adds a parser, network call, shell
+or file path from input; rescan them with the command below before calling the scan final.
+
+**Follow-up rescan (2026-11-29, commit `845dd0d`): done, scan is final.** A local Aikido SAST + secrets +
+IaC scan (Aikido MCP `aikido_scan_paths`) of the 28 code files changed since `b71c748`, which includes every
+file listed above (`app/engine.py`, `app/ingest.py`, `app/server.py`, `app/store.py`,
+`scripts/make_demo_pdf_mail.py`) plus `app/tests/test_attachments.py`, `app/ui/app.js` and
+`eval/check_attachments.py`: **0 secrets, 0 new findings.** It found 3 matches, all already in the table
+above and re-checked against the current code. `app/store.py` moved the f-string `INSERT` to line 180. (The third
+match, in `app/vonage_verify.py`, is gone: that module was deleted with the Vonage removal.) **Code changed
+after `845dd0d`:** the Vonage removal (offline recovery codes) touched `app/twofa.py`, `app/server.py`,
+`app/keystore.py`, `app/security.py` and the 2FA UI, so these files need one more local Aikido scan before
+the result holds for the submitted build. Not covered: the Aikido repo feed (GitHub app scans incl. dependencies and licenses), because MCP
+feed access is disabled for the workspace. Check it in the Aikido dashboard.
+
 ## How to verify yourself
 
 ```bash
 scripts/preflight.sh            # all checks, PASS/FAIL per line
 scripts/offline_check.sh        # offline proof; lsof log saved in docs/security/evidence/
 .venv/bin/python -m pytest app/tests/test_security.py -v
+.venv/bin/python -m pytest app/tests/test_attachments.py -v   # threats 16–17: broken PDFs, markers, safety net
+.venv/bin/python eval/check_attachments.py                    # real sorter on 14 attachment cases
 ```
+
+Aikido rescan of the files changed since `f15207f` (Aikido MCP, `aikido_scan_paths`): `app/engine.py`,
+`app/ingest.py`, `app/server.py`, `app/store.py`, `app/pdftext.py`, `scripts/make_demo_pdf_mail.py`.

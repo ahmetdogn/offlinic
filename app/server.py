@@ -31,8 +31,8 @@ from app.security import (
 log = logging.getLogger("offlinic.server")
 
 API_VERSION = "1"
-PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/login/2fa", "/api/login/2fa/sms",
-              "/api/login/2fa/sms/pruefen"}
+PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/login/2fa",
+              "/api/login/2fa/wiederherstellung"}
 
 
 class MailIn(BaseModel):
@@ -71,10 +71,6 @@ class TicketIn(BaseModel):
 
 class TicketCodeIn(TicketIn):
     code: str = Field(..., min_length=4, max_length=12)
-
-
-class PhoneIn(BaseModel):
-    telefon: str = Field(..., min_length=5, max_length=30)
 
 
 class CodeIn(BaseModel):
@@ -269,26 +265,19 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
     def login_2fa(body: TicketCodeIn):
         return {"token": _2fa(twofa and twofa.login_totp, body.ticket, body.code, audit="login_2fa_app")}
 
-    @app.post("/api/login/2fa/sms")
-    def login_2fa_sms(body: TicketIn):
-        return _2fa(twofa and twofa.recovery_start, body.ticket, audit="login_2fa_sms_gesendet")
-
-    @app.post("/api/login/2fa/sms/pruefen")
-    def login_2fa_sms_check(body: TicketCodeIn):
-        return {"token": _2fa(twofa and twofa.recovery_check, body.ticket, body.code,
-                              audit="login_2fa_sms")}
+    @app.post("/api/login/2fa/wiederherstellung")
+    def login_2fa_recovery(body: TicketCodeIn):
+        return {"token": _2fa(twofa and twofa.login_recovery, body.ticket, body.code,
+                              audit="login_2fa_wiederherstellungscode")}
 
     @app.get("/api/2fa")
     def twofa_info():
         return _2fa(twofa and twofa.info)
 
-    @app.post("/api/2fa/telefon")
-    def twofa_phone(body: PhoneIn):
-        return _2fa(twofa and twofa.phone_start, body.telefon, audit="2fa_telefon_sms")
-
-    @app.post("/api/2fa/telefon/bestaetigen")
-    def twofa_phone_confirm(body: CodeIn):
-        return _2fa(twofa and twofa.phone_confirm, body.code, audit="2fa_telefon_bestaetigt")
+    @app.post("/api/2fa/wiederherstellungscodes")
+    def twofa_recovery_codes(body: PinCodeIn):
+        return _2fa(twofa and twofa.recovery_regenerate, body.pin, body.code,
+                    audit="2fa_wiederherstellungscodes_neu")
 
     @app.post("/api/2fa/einrichten")
     def twofa_begin(body: PinIn):
@@ -364,14 +353,17 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
             m = store.get(body.id)
             if m is None:
                 raise HTTPException(404, "Nachricht nicht gefunden")
-            mail = {k: m[k] for k in ("kanal", "absender", "betreff", "text", "eingang")}
+            mail = {k: m[k] for k in ("kanal", "absender", "betreff", "text", "eingang", "anhaenge")}
         elif body.nachricht is not None:
             mail = body.nachricht.model_dump()
             # The arrival time anchors relative deadlines ("bis Freitag"): set it BEFORE classifying.
             mail["eingang"] = mail.get("eingang") or dt.datetime.now().replace(microsecond=0).isoformat()
         else:
             raise HTTPException(400, "id oder nachricht angeben")
-        result = engine.classify(mail, model)
+        from app.ingest import safety_text, sorter_view
+
+        # Same input as the inbox: the model reads attachments, the safety net only the mail itself.
+        result = engine.classify(sorter_view(mail), model, safety_text=safety_text(mail))
         out = {"id": body.id, **result}
         if body.speichern and body.id is None and model == "tuned":
             out["id"] = store.insert(mail, result, quelle="api")
@@ -467,14 +459,18 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
             return {**_tr_cache[key], "cache": True}
         import time
         t0 = time.perf_counter()
-        if body.sprache == "de":  # messages are German already
+        if body.sprache == "de":  # messages are German already (attachments may not be)
             res = {"betreff": m.get("betreff") or "", "text": m.get("text") or "", "gekuerzt": False,
                    "backend": "original"}
         else:
             res = engine.translate(m, body.sprache)
+        # Read PDF attachments are translated with the mail, so the whole message is in one language.
+        anh = engine.translate_attachments(m.get("anhaenge") or [], body.sprache)
+        backends = {res["backend"], *(a["backend"] for a in anh)}
         out = {"id": body.id, "sprache": body.sprache, "betreff": res["betreff"], "text": res["text"],
-               "gekuerzt": res["gekuerzt"], "latenz_ms": round((time.perf_counter() - t0) * 1000, 1),
-               "modell": engine.paths.chat.name if res["backend"] == "llama.cpp" else res["backend"],
+               "gekuerzt": res["gekuerzt"], "anhaenge": anh,
+               "latenz_ms": round((time.perf_counter() - t0) * 1000, 1),
+               "modell": engine.paths.chat.name if "llama.cpp" in backends else res["backend"],
                "cache": False}
         if len(_tr_cache) > 200:
             _tr_cache.clear()

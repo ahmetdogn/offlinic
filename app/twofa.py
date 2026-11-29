@@ -1,21 +1,17 @@
-"""Two-factor login: PIN + authenticator code (offline), recovery and phone check via Vonage Verify.
+"""Two-factor login: PIN + authenticator code, with one-time recovery codes. Fully offline.
 
 Design (why it looks like this):
-- The daily second factor is a **TOTP code** (RFC 6238, 6 digits, 30 s) from an authenticator app
-  on the practice owner's phone. It is checked locally with HMAC-SHA1: works with Wi-Fi off, so the
-  "no outbound connection at runtime" guarantee of Offlinic still holds for every normal login.
-- **Vonage Verify (v2)** is used for the two steps where a phone channel is the right tool and an
-  internet connection is acceptable, exactly like `scripts/setup.sh` needs the internet once:
-    1. Setup: the owner's mobile number is proven by an SMS code (voice call as fallback), so the
-       recovery channel is known to reach the right person before 2FA is switched on.
-    2. Recovery: authenticator lost or phone reset -> PIN + an SMS code to the verified number.
-  Only the phone number and the brand name "Offlinic" are sent to Vonage. Never patient data.
-  `app/vonage_verify.py` is imported lazily by these two flows only, never by classify/transcribe.
-- Every wrong code (TOTP or SMS) counts against the same escalating PIN lockout (`Auth.note_failure`).
+- The second factor is a **TOTP code** (RFC 6238, 6 digits, 30 s) from an authenticator app on the
+  practice owner's phone. It is checked locally with HMAC-SHA1: works with Wi-Fi off, so the
+  "no outbound connection at runtime" guarantee of Offlinic holds for every login, including recovery.
+- **Recovery codes**: when 2FA is switched on, ten one-time codes are shown once (to print or write
+  down). Authenticator lost or phone reset -> PIN + one recovery code. Each code works once. Only a
+  scrypt hash of each code is stored (`var/twofa.json`); a new set (PIN + app code) voids the old one.
+- Every wrong code (TOTP or recovery) counts against the same escalating PIN lockout (`Auth.note_failure`).
 - A login ticket (after the correct PIN) lives 2 minutes and allows 5 code attempts; TOTP codes
   cannot be replayed (the last accepted time step is stored).
 - The TOTP secret is stored like the database key: macOS Keychain (`app/keystore.py`), file only
-  in tests. The state file `var/twofa.json` (mode 600) holds no secret.
+  in tests. The state file `var/twofa.json` (mode 600) holds no secret, only recovery-code hashes.
 """
 
 from __future__ import annotations
@@ -33,16 +29,15 @@ import threading
 import time
 import urllib.parse
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Optional
 
 from app import keystore
 
 ISSUER = "Offlinic"
 STEP_S, DIGITS, WINDOW = 30, 6, 1
 TICKET_TTL_S, TICKET_MAX_TRIES = 120, 5
-SMS_TTL_S = 600  # a Vonage request we keep waiting for (Vonage itself expires it earlier)
-CODE_RE = re.compile(r"^\d{4,10}$")
-PHONE_RE = re.compile(r"^[1-9]\d{6,14}$")  # E.164 without "+"
+RECOVERY_N, RECOVERY_LEN = 10, 10
+RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # no 0/o, 1/l/i: easy to read off paper
 
 
 # --------------------------------------------------------------------------- TOTP (RFC 6238)
@@ -102,27 +97,19 @@ def qr_svg(data: str) -> Optional[str]:
     return buf.getvalue().decode()
 
 
-# --------------------------------------------------------------------------- phone numbers
+# --------------------------------------------------------------------------- recovery codes
 
-def normalize_phone(raw: str) -> str:
-    """'+49 (0)151 2345-678' / '0049151…' / '0151…' -> '491512345678'. Raises ValueError."""
-    s = re.sub(r"[\s\-/().]", "", raw or "")
-    s = s.replace("+49(0)", "+49").replace("+490", "+49")
-    if s.startswith("+"):
-        s = s[1:]
-    elif s.startswith("00"):
-        s = s[2:]
-    elif s.startswith("0"):
-        s = "49" + s[1:]  # German national format: the practices are in Germany
-    if not PHONE_RE.match(s):
-        raise ValueError("Bitte eine gültige Mobilnummer angeben, z. B. +49 151 2345678")
-    return s
+def new_recovery_code() -> str:
+    raw = "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(RECOVERY_LEN))  # ~49.5 bits
+    return f"{raw[:5]}-{raw[5:]}"
 
 
-def mask_phone(e164: Optional[str]) -> Optional[str]:
-    if not e164:
-        return None
-    return f"+{e164[:2]} … {e164[-3:]}"
+def normalize_recovery(code: str) -> str:
+    return re.sub(r"[\s\-]", "", (code or "").lower())
+
+
+def _recovery_hash(code: str, salt: bytes) -> str:
+    return hashlib.scrypt(normalize_recovery(code).encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32).hex()
 
 
 # --------------------------------------------------------------------------- state
@@ -136,16 +123,13 @@ class TwoFactorError(Exception):
 
 
 class TwoFactor:
-    def __init__(self, data_dir: Path, auth, vonage_factory: Optional[Callable[[], object]] = None):
+    def __init__(self, data_dir: Path, auth):
         self.data_dir = Path(data_dir)
         self.state_file = self.data_dir / "twofa.json"
         self.auth = auth
-        self._vonage_factory = vonage_factory
         self._lock = threading.RLock()
         self._tickets: dict[str, dict] = {}
         self._pending_secret: Optional[str] = None  # enrollment: shown as QR, not yet confirmed
-        self._sms: dict[str, dict] = {}  # purpose -> {"request_id", "to", "t"}
-        self._phone_candidate: Optional[str] = None
 
     # ------------------------------------------------------------ persistence
     def _state(self) -> dict:
@@ -170,76 +154,58 @@ class TwoFactor:
     def aktiv(self) -> bool:
         return bool(self._state().get("aktiv"))
 
-    def _vonage(self):
-        if self._vonage_factory is not None:
-            v = self._vonage_factory()
-        else:
-            from app.vonage_verify import from_credentials  # lazy: the only network-capable module
-
-            v = from_credentials()
-        if v is None:
-            raise TwoFactorError(503, "Vonage ist nicht eingerichtet (scripts/vonage_setup.sh). "
-                                      "Die Anmeldung mit der Authenticator-App funktioniert trotzdem.")
-        return v
-
-    def vonage_configured(self) -> bool:
-        if self._vonage_factory is not None:
-            return self._vonage_factory() is not None
-        return keystore.vonage_credentials() is not None
-
     def info(self) -> dict:
         st = self._state()
-        return {"aktiv": bool(st.get("aktiv")), "telefon": mask_phone(st.get("telefon")),
-                "telefon_bestaetigt_am": st.get("telefon_bestaetigt_am"),
-                "telefon_kandidat": mask_phone(self._phone_candidate),
-                "vonage_verfuegbar": self.vonage_configured(), "offline_code": "totp"}
+        return {"aktiv": bool(st.get("aktiv")), "offline_code": "totp",
+                "wiederherstellungscodes_uebrig": len(st.get("recovery", {}).get("hashes", []))}
 
-    # ------------------------------------------------------------ Vonage helpers
-    def _sms_start(self, purpose: str, to: str) -> dict:
-        v = self._vonage()
-        with self._lock:
-            old = self._sms.pop(purpose, None)
-        if old:
-            try:
-                v.cancel(old["request_id"])
-            except Exception:
-                pass
-        rid = v.start(to)
-        with self._lock:
-            self._sms[purpose] = {"request_id": rid, "to": to, "t": time.time()}
-        return {"gesendet": True, "an": mask_phone(to), "kanal": "sms, danach Anruf"}
+    # ------------------------------------------------------------ recovery codes
+    def _new_recovery(self, st: dict) -> list[str]:
+        """Put a fresh set of recovery-code hashes into `st` (caller saves) and return the codes."""
+        codes = [new_recovery_code() for _ in range(RECOVERY_N)]
+        salt = secrets.token_bytes(16)
+        st["recovery"] = {"salt": salt.hex(), "hashes": [_recovery_hash(c, salt) for c in codes],
+                          "erstellt_am": dt.datetime.now().replace(microsecond=0).isoformat()}
+        return codes
 
-    def _sms_check(self, purpose: str, code: str) -> str:
-        """Return the verified number or raise. A wrong code counts as a login failure."""
-        if not CODE_RE.match((code or "").strip()):
-            raise TwoFactorError(400, "Code fehlt oder hat ein falsches Format")
+    def _use_recovery(self, code: str) -> bool:
+        norm = normalize_recovery(code)
+        if len(norm) != RECOVERY_LEN or any(ch not in RECOVERY_ALPHABET for ch in norm):
+            return False
         with self._lock:
-            req = self._sms.get(purpose)
-        if not req or time.time() - req["t"] > SMS_TTL_S:
-            raise TwoFactorError(410, "Kein gültiger SMS-Code angefordert. Bitte neu anfordern.")
-        ok = self._vonage().check(req["request_id"], code.strip())
-        if not ok:
+            st = self._state()
+            rec = st.get("recovery") or {}
+            if not rec.get("hashes"):
+                return False
+            h = _recovery_hash(norm, bytes.fromhex(rec["salt"]))
+            hit = None
+            for stored in rec["hashes"]:  # compare against every hash: constant work
+                if hmac.compare_digest(stored, h):
+                    hit = stored
+            if hit is None:
+                return False
+            rec["hashes"].remove(hit)  # one-time
+            self._save(st)
+            return True
+
+    def recovery_regenerate(self, pin: str, code: str) -> dict:
+        """New set of recovery codes (old ones stop working). Needs PIN + current app code."""
+        if not self.aktiv:
+            raise TwoFactorError(409, "2FA ist nicht aktiv")
+        if not self.auth.verify_pin(pin):
+            raise TwoFactorError(401, "PIN falsch")
+        if not self._totp_ok(code):
             self.auth.note_failure()
-            raise TwoFactorError(401, "SMS-Code falsch")
+            raise TwoFactorError(401, "Code aus der App stimmt nicht")
         with self._lock:
-            self._sms.pop(purpose, None)
-        return req["to"]
+            st = self._state()
+            codes = self._new_recovery(st)
+            self._save(st)
+        out = self.info()
+        out["wiederherstellungscodes"] = codes
+        return out
 
     # ------------------------------------------------------------ enrollment (logged in)
-    def phone_start(self, raw: str) -> dict:
-        to = normalize_phone(raw)
-        self._phone_candidate = to
-        return self._sms_start("telefon", to)
-
-    def phone_confirm(self, code: str) -> dict:
-        to = self._sms_check("telefon", code)
-        st = self._state()
-        st["telefon"] = to
-        st["telefon_bestaetigt_am"] = dt.datetime.now().replace(microsecond=0).isoformat()
-        self._save(st)
-        self._phone_candidate = None
-        return self.info()
-
     def totp_begin(self, pin: str) -> dict:
         if not self.auth.verify_pin(pin):
             raise TwoFactorError(401, "PIN falsch")
@@ -260,14 +226,15 @@ class TwoFactor:
             self.auth.note_failure()
             raise TwoFactorError(401, "Code aus der App stimmt nicht. Uhrzeit von Mac und Handy prüfen.")
         keystore.secret_put(self.data_dir, "totp", secret)
-        st = self._state()
-        st.update({"aktiv": True, "last_step": step,
-                   "aktiviert_am": dt.datetime.now().replace(microsecond=0).isoformat()})
-        self._save(st)
         with self._lock:
+            st = self._state()
+            st.update({"aktiv": True, "last_step": step,
+                       "aktiviert_am": dt.datetime.now().replace(microsecond=0).isoformat()})
+            codes = self._new_recovery(st)
+            self._save(st)
             self._pending_secret = None
         out = self.info()
-        out["ohne_wiederherstellung"] = not st.get("telefon")
+        out["wiederherstellungscodes"] = codes  # shown once, never again
         return out
 
     def disable(self, pin: str, code: str) -> dict:
@@ -279,6 +246,7 @@ class TwoFactor:
         st = self._state()
         st["aktiv"] = False
         st.pop("last_step", None)
+        st.pop("recovery", None)
         self._save(st)
         keystore.secret_delete(self.data_dir, "totp")
         return self.info()
@@ -303,9 +271,8 @@ class TwoFactor:
             now = time.time()
             self._tickets = {k: v for k, v in self._tickets.items() if now - v["t"] < TICKET_TTL_S}
             self._tickets[tk] = {"t": now, "tries": 0}
-        st = self._state()
         return {"zweiter_faktor": "totp", "ticket": tk, "gueltig_s": TICKET_TTL_S,
-                "wiederherstellung_sms": bool(st.get("telefon")), "an": mask_phone(st.get("telefon"))}
+                "wiederherstellung": self.info()["wiederherstellungscodes_uebrig"] > 0}
 
     def _use_ticket(self, ticket: str) -> None:
         with self._lock:
@@ -331,18 +298,11 @@ class TwoFactor:
             raise TwoFactorError(401, "Code falsch")
         return self._finish(ticket)
 
-    def recovery_start(self, ticket: str) -> dict:
-        self.auth.raise_if_locked()
-        with self._lock:
-            if ticket not in self._tickets:
-                raise TwoFactorError(401, "Anmeldung abgelaufen. Bitte PIN erneut eingeben.")
-        to = self._state().get("telefon")
-        if not to:
-            raise TwoFactorError(409, "Keine bestätigte Mobilnummer hinterlegt")
-        return self._sms_start(f"login:{ticket}", to)
-
-    def recovery_check(self, ticket: str, code: str) -> str:
+    def login_recovery(self, ticket: str, code: str) -> str:
+        """Second step with a one-time recovery code instead of the app (phone lost)."""
         self.auth.raise_if_locked()
         self._use_ticket(ticket)
-        self._sms_check(f"login:{ticket}", code)
+        if not self._use_recovery(code):
+            self.auth.note_failure()
+            raise TwoFactorError(401, "Wiederherstellungscode falsch oder schon benutzt")
         return self._finish(ticket)

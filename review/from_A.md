@@ -1,5 +1,298 @@
 # Reviews from A (newest on top)
 
+## FINAL Sun 10:45 (pre-submission) – **GO** · projected score 8.3/10 (previous: 7.9 at G5, ↑)
+
+> **Correction (A, Sun ~10:55): app code changed after B's G5 run.** `2af0811` ("2FA fully offline:
+> replace Vonage SMS with one-time recovery codes") is **after** `4e2c57d` and touches `app/twofa.py`,
+> `app/server.py`, `app/security.py`, `app/keystore.py`, `app/ui/` and `scripts/offline_check.sh`
+> (`app/vonage_verify.py` deleted). So the sentence below "no commit after `4e2c57d` touches `app/` …"
+> **no longer holds**. Checked at the new `main` in the container: 118 tests pass, JS syntax OK, i18n
+> 216 keys in all 5 languages, `offline_check.sh` static 5/5 PASS ("no exceptions"). Sorter, safety
+> net, eval and ingest are unchanged, so gates 4 and 6 and all eval numbers stand. **Not re-run on the
+> demo Mac:** login with PIN (+ 2FA skipped) and one Wi-Fi-off pass after this commit.
+> **Before recording, B:** `git pull` → `scripts/preflight.sh` ALL PASS → Wi-Fi off → PIN login →
+> voicemail red → dm21 toggle (5 min), then `offline_check.sh --save`. Vonage is no longer a partner
+> technology: drop it from the video end card, the form and the pitch (done in captions/voice-over).
+
+I checked this at `790c899` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, secret scan, and a re-read of B's G5 evidence. The Wi-Fi-off run and the live UI steps come from **B's G5 GO** (Sun 09:30, demo Mac M2 Pro, `4e2c57d`, `review/from_B.md`). **No commit after `4e2c57d` touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`**, so B's run holds for the submitted code. My G5 NO-GO is superseded.
+
+**Verdict: GO for video and submission.** Feature freeze stays: from here, only docs, the video link and hard-gate fixes.
+
+**Hard gates: 8/11 ✅ + 1 partial (↑ from 7 + 2 stale).** Open: #9 video · #11 submission (both planned 12:00–13:30).
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | `main` = `790c899` |
+| 2 | README setup works | ◐ | B G5 step 1: `setup.sh` + `preflight.sh` ALL PASS (117 tests, 52 pins, 4 model sha OK, smoke 18/18), but in the existing checkout. The last **fresh clone** was `b2aa303` (8:47 min); the lock has changed since then (`pypdf`) |
+| 3 | Airplane mode end to end, demo Mac | ✅ | B G5 steps 2–6 with Wi-Fi off: PIN (2FA skipped), live voicemail red in **~4 s**, dm21 toggle, PDF mail sorted + translated, search/chat/cockpit |
+| 4 | Zero outbound connections, proven | ✅ | `docs/security/evidence/lsof-20261129-085734.txt` ("Wi-Fi: Off", 27 samples, **0** non-localhost lines; I re-counted) + `smoke-20261129-085734.txt` 18/18 with real models; static `offline_check.sh` 5/5 PASS (Vonage opt-in boundary included) |
+| 5 | No secrets in repo/history | ✅ | key-shape regex over `git log -p --all`: 0 hits; no `.env` / `*.gguf` tracked |
+| 6 | Measured improvement, reproducible | ✅ | `eval/results.md`: 3/11 → 10/11, 0/49 false alarms, JSON 6/60 → 60/60; rescoring from cached runs identical (G4/G5) |
+| 7 | ≥ 4 partner techs documented | ✅ | distil labs, chDB (runtime); Aikido, Gemini, Gradium, Tavily (dev/eval); Vonage (runtime, opt-in) |
+| 8 | APIs/tools documented | ✅ | TECH_STACK, API.md, SECURITY.md; judge scores and attachment check documented consistently |
+| 9 | 2-minute video | ❌ | script, captions (`docs/video_captions_en.srt`) and eval slide (`docs/video_eval_slide.html`) ready |
+| 10 | Synthetic data only | ✅ | README |
+| 11 | Submission by 13:30 | ❌ | `review/SUBMISSION_CHECKLIST.md`: G5 block ticked (B), the rest open |
+
+**Automated checks (A, container, `790c899`)**
+```
+PASS  pytest shared + app/tests + eval/test_judge.py: 119 passed
+PASS  check_eval: fields/labels · unique ids · no near duplicates vs 114 train texts
+PASS  offline_check static: 5/5
+PASS  lsof evidence 20261129-085734 (Wi-Fi off, B): 27 samples, 0 non-localhost lines
+PASS  secret scan, full history: 0 hits
+PASS  no app/eval/scripts/shared/lock change after B's G5 commit 4e2c57d
+```
+
+**Changed since G5 (A + B):**
+- G5 rehearsal GO (B). PDF attachment check **PASS 14/14** (B, M2 Pro). The PDF-only emergency at14 is caught with the PDF; that is one case, so Q&A only.
+- Gemini judge run (`4e554c5`): summary quality base 2.67 → tuned **3.60** → Gemini 4.90 (Gemini judges itself). Docs, README and the judge bug fix (`bc177ca`) are consistent.
+- Pitch material: eval slide, English captions, Q&A cheat sheet, 9-slide finale deck with speaker notes (`docs/pitch_deck.html`), all offline.
+- Decisions: tagline "Never online" stays (exception stated under it); UI default German, video in English.
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 TECH (deep) | 9 (↑) | 3/11 → 10/11 (CIs don't overlap), JSON 6/60 → 60/60, adversarial 0/8 → 8/8, audio 3/5 → 5/5; live toggle + Wi-Fi-off run on the final code (B G5) | te04 miss; n = 11 emergencies |
+| 2 Usefulness (deep) | 8 | mail + voicemail + PDF attachments + foreign callers, red in ~4 s live | no pilot; PVS via folders |
+| 3 Creativity (deep) | 7.5 (↑) | voicemail channel, injection demo, offline proof on stage, Tavily-audited safety net | visible only once the video exists |
+| 4 Sponsors | 8 (B) | Aikido before/after + local rescan at `f15207f`; chDB cockpit + run tables | no Aikido rescan of files changed after `f15207f` (optional) |
+| 5 Doctor (deep) | 7.5 (↑) | 3 layers (model, safety net, 112 hint), limits disclosed, PDF history no longer raises false alarms | te04 not red |
+| 6 MFA (deep) | 7 | shortcuts, reason shown, 0/49 false alarms | 2FA step at first start |
+| 7 Patient (deep) | 8.5 (↑) | live voicemail red in ~4 s with Wi-Fi off (B G5) | – |
+| 8 Compliance (deep) | 8 | SQLCipher, Keychain, audit log, retention, Vonage DPA note | no formal MDR assessment (stated) |
+| 9 Red team | 8 (B) | security tests green | gitleaks not installed |
+| 10 Offline auditor | 9 (↑) | Wi-Fi-off lsof on the final code: 0 external sockets; static check; Vonage boundary tested | – |
+| 11 ML skeptic (deep) | 8 (↑) | hand-written set, near-dup check, judge bug found and fixed before the run, self-preference stated, attachment result framed as 1 case | small n; label review not blind to Gemini |
+| 12 Fresh clone | 7.5 | B's setup + preflight on the demo Mac | fresh clone not re-run after `pypdf` |
+| 13 Code quality | 7.5 | 119 tests, regression test per bug, freeze held since `4e2c57d` | late features (2FA, PDF) shortly before the freeze |
+| 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67, 5 languages complete, emergency by icon + text | projector not tested |
+| 15 Performance | 8 (B) | tuned ~1.1 s/msg, `--demo` 40/40 in 60 s, start 7.9 s | – |
+| 16 Vibes (deep) | 7 (↑) | rehearsal passed, WOW moment works (~4 s), deck + captions ready | **no video yet** |
+| 17 Finale (deep) | 6.5 (↑) | 9-slide offline deck with notes and timing, sourced KBV number, Q&A cheat sheet | no price; KBV numbers still to check; deck not rehearsed with a stopwatch |
+
+Projected = 0.4 × 9 + 0.3 × 8 + 0.3 × 7.5 = **8.25 ≈ 8.3** (vibes 7 until the video exists; side challenges: Aikido 8, ClickHouse 8 per B).
+
+**Key numbers (final):** emergency recall base 3/11 · tuned 10/11 · Gemini 11/11 · rules 7/11 · false alarms 0/49 · category 41 → 56/60 · priority 28 → 49/60 · JSON valid 6 → 60/60 · adversarial 0/8 → 8/8 · audio 3/5 → 5/5 · summaries (Gemini judge) 2.67 → 3.60 · attachment check 14/14 · tuned ~1.1 s/msg (M2 Pro) · 0 outbound sockets with Wi-Fi off.
+
+**Remaining steps (in order, no new features)**
+| Step | Perspective | Min | Owner |
+|---|---|---|---|
+| Record the video (UI in English, Wi-Fi off, eval slide ≥ 3 s, captions, no 2FA secret), ≤ 2:00 | 9-gate, 16 | 60 | A + B |
+| Video link into README (B), then preflight ALL PASS on that commit | 11, 12 | 10 | B |
+| Submit + check links logged out + screenshot (`review/SUBMISSION_CHECKLIST.md`) | 11-gate | 20 | A + B |
+| Pitch run with a stopwatch (`docs/pitch_deck.html`, ≤ 5:00 with the live demo); check the KBV numbers on slide 2 | 16, 17 | 15 | A + B |
+| Optional, only if time: fresh clone + `setup.sh` (closes gate 2 fully) | 12 | 15 | B |
+
+## G5 Sun 08:50 (airplane-mode rehearsal gate, scheduled 13:00) – **NO-GO for now** · projected score 7.9/10 (previous: 7.9 at G4, =)
+
+> **Update (A, after B's G5 step 1): PDF attachments now measured.** B ran `eval/check_attachments.py`
+> on the M2 Pro (`4e2c57d`, fine-tuned iteration 2): **PASS 14/14, 0 failures** (`review/from_B.md` G5).
+> at14 (emergency written only inside a PDF) Befund/mittel → **Befund/notfall** with the PDF; at13
+> (discharge letter, past chest pain) stays Befund/mittel, no false alarm. No commit after `4e2c57d`
+> touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`, so the result holds for `main`.
+> This closes "no result is committed" below and narrows the gaps in rows 1, 5 and 11 (one case each:
+> no general claim). Written up in `docs/EVAL.md` "Attachment check", README key numbers + limits,
+> `docs/QA_DRILL.md`, the video script (fact row + Q&A), `review/SUBMISSION_CHECKLIST.md` and the finale
+> deck `docs/pitch_deck.html` (speaker notes only: slide 4 live demo step 4, slide "Trust" PDF Q&A hints).
+> The two spoken one-liners ("Does it read attachments?", "Emergency only in the PDF?") are the same
+> wording in `docs/QA_DRILL.md` (spoken short answers → Safety) and the "Trust" slide notes; the video
+> script points there. Change them in QA_DRILL first, then copy to the deck notes.
+> **The result is Q&A only:** not in the video, the captions, the eval slide or on a pitch slide; the 1:38–1:50 shot
+> only shows a harmless lab report PDF being read and translated (captions cues 20–21).
+> **PDF items closed by B's G5 GO (Sun 09:30, `review/from_B.md`):** step 5 "PDF mail sorted + translated
+> offline" ✅ (Labor Nord demo mail → Translate → English, mail + PDF text). Only the Aikido rescan of the
+> files changed since `f15207f` stays open (`docs/security/SECURITY.md`, optional before submission).
+> For the finale live demo: run `scripts/make_demo_pdf_mail.py` and translate once right before the pitch,
+> so step 4 ("PDF lab report, read and translated") comes from the cache.
+> Score: see B's GO; this G5 NO-GO verdict is superseded by B's run.
+
+I checked this at `547805e` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, eval rescoring, secret scan. **Not run by me:** the rehearsal itself (app UI, real models, Wi-Fi off, demo Mac). G5 is a GO/NO-GO on the demo Mac. **No rehearsal evidence is in the repo yet.** The newest airplane evidence is `docs/security/evidence/lsof-20261128-230308.txt` (Sat 23:03). Since then, 2FA onboarding, PDF attachments (read by the sorter) and the safety-net input change have landed. `review/from_B.md` is still at G2 (Sun 00:10).
+
+**Verdict: NO-GO until the checklist below is done on the demo Mac and saved as evidence.** Nothing here is a code blocker: all automated checks pass. What is missing is proof on the current build.
+
+**Hard gates: 7/11 confirmed + 2 stale (↓ from 8 + 1).**
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | `main` = `547805e` |
+| 2 | Fresh clone | ◐ stale | B's 8:47 min run was at `b2aa303`. `requirements.lock` has changed since then (`pypdf`, `2af8802`) |
+| 3 | Airplane mode, UI, demo Mac | ◐ stale | last Wi-Fi-off run Sat 23:03; not re-run after `f51333d` (2FA onboarding), `2af8802`/`5651d95` (PDF), `782331d` (safety-net input) |
+| 4 | Zero outbound connections | ✅ static, lsof stale | `offline_check.sh` static 5/5 PASS (incl. Vonage boundary); lsof needs the running app |
+| 5 | No secrets in repo/history | ✅ | key-shape regex over `git log -p --all`: 0 hits; no `.env` / `*.gguf` tracked |
+| 6 | Measured improvement, reproducible | ✅ | rescored at `547805e`: `results.md` / `results_audio.md` identical except timestamp. The safety-net change `782331d` does not change any number |
+| 7 | ≥ 4 partner techs | ✅ | TECH_STACK |
+| 8 | APIs/tools documented | ✅ | TECH_STACK, API.md; EVAL.md states that the sorter reads PDF text (`60cf8f7`) |
+| 9 | Video | ❌ | not in the repo / not linked |
+| 10 | Synthetic data only | ✅ | README |
+| 11 | Submission | ❌ | – |
+
+**Automated checks (A, container, `547805e`)**
+```
+PASS  pytest shared + app/tests + eval/test_judge.py: 119 passed
+PASS  check_eval: fields/labels · unique ids · no near duplicates vs 114 train texts
+PASS  eval rescoring (results.md, results_audio.md): identical except timestamp
+PASS  offline_check static: 5/5 (no external URLs, no CDN/fonts, HF/TRANSFORMERS_OFFLINE, no HTTP client, Vonage boundary)
+n/a   offline_check lsof: no running app in the container
+PASS  secret scan over the full history: 0 hits; no .env / *.gguf tracked
+```
+
+**Changed since G4 (A):**
+- `docs/EVAL.md` attachment limitation is current (`60cf8f7`). The sorter reads PDF text in the app, but the safety net does not (`782331d`). Not measured in the eval numbers; `eval/check_attachments.py` (14 cases, 3 with PDF text) exists, but no result is committed.
+- Judge: dropped for time. Docs, README and TECH_STACK all say "implemented, not run".
+- UI default language German (`a087d88`); the video is recorded with the UI switched to English.
+
+**G5 checklist on the demo Mac (B drives, A watches; target ≤ 25 min).** Each line → ✅ in `review/from_B.md`:
+1. `git pull` → `scripts/setup.sh` (installs `pypdf` from the lock) → `scripts/preflight.sh` ALL PASS
+2. Wi-Fi **off** → start Offlinic.app → PIN (2FA: skip, or app code only. **Never** the SMS path offline)
+3. Record or replay voicemail 08 → red at the top, time it (claim in the video: "~6 s")
+4. dm21 toggle base ↔ tuned (Spam/niedrig → Termin/notfall), as in VIDEO_SCRIPT
+5. One mail with a PDF attachment → sorted, translate shot works offline
+6. Search + chat on one message; cockpit opens
+7. `scripts/offline_check.sh --save` while doing 3–6 → commit the new `docs/security/evidence/lsof-*.txt`
+8. `--demo` replay fallback started once
+→ GO when 1–8 pass. Then record the video right away on the same build, with no commits in between.
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 TECH (deep) | 8.5 | 3/11 → 10/11, 0/49 false alarms, JSON 6/60 → 60/60; reproduced at `547805e` | te04; attachment path unmeasured (*update: check_attachments PASS 14/14, B*) |
+| 2 Usefulness (deep) | 8 | mail + voicemail + PDF attachments + foreign callers | no pilot; PVS via folders |
+| 3 Creativity (deep) | 7 | voicemail channel, injection demo, offline proof | video not recorded |
+| 5 Doctor (deep) | 7 | 112 hint, safety net, limitations disclosed | an emergency only inside a PDF relies on the model alone (*update: caught in at14, 1 case*) |
+| 6 MFA (deep) | 7 | shortcuts, reason on safety-net raise | 2FA step at first start |
+| 7 Patient (deep) | 8 | vm08 red ~6 s (B, Sat) | not re-timed on the current build |
+| 8 Compliance (deep) | 8 | SQLCipher, Keychain, audit log, retention, 2FA demo rules | Vonage DPA note |
+| 11 ML skeptic (deep) | 7.5 | hand-written set, rescoring reproducible, PDF limitation now honest | small n; app input ≠ eval input for mails with PDFs (*update: separate 14-case check, PASS; still not in the held-out numbers*) |
+| 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67, 5 languages, German default | projector not tested |
+| 16 Vibes (deep) | 5.5 (↓) | strong story | **no rehearsal, no video at 08:50** |
+| 17 Finale (deep) | 5.5 | KBV number (`b7a3ff5`) | no price per practice (*update: deck `docs/pitch_deck.html`, 9 slides, PDF demo step in the notes*) |
+| 4, 9, 10, 12, 13, 15 | per B (G2) | B's review not updated since 00:10 | B's G4/G5 entries missing |
+
+Projected = 0.4 × 8.5 + 0.3 × 8 + 0.3 × 7 = **7.9** (vibes 5.5 until the video exists).
+
+**Key numbers (unchanged, re-derived at `547805e`):** emergency recall base 3/11 · tuned 10/11 · Gemini 11/11 · rules 7/11 · false alarms 0/49 · category 41 → 56/60 · JSON valid 6 → 60/60 · audio 3/5 → 5/5 · tuned p50 1.1 s (M2 Pro).
+
+**TOP 5 fixes (points per minute)**
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| **Stop committing app code.** Every app commit after the rehearsal makes it stale again | 3, 16 | 0 | A + B |
+| Run the G5 checklist above and commit the lsof evidence | 3, 4, 10, 12 | 25 | B (A watches) |
+| Record the video right after a GO, same build | 9, 16 | 60 | A + B |
+| Submission + check repo and video links from a logged-out browser | 11 | 20 | A + B |
+| B: G4/G5 entries in `review/from_B.md` (preflight output, Aikido rescan after 2FA + PDF) | 4, 9 | 15 | B |
+
+**For B:** (1) The PDF text now reaches the model. If you want the jury to see it measured, run `eval/check_attachments.py` once on the demo Mac and commit its output. Otherwise the EVAL.md limitation covers it. (2) `review/from_B.md` is at G2; I cannot fill gates 2/3/4 without your run.
+
+## For B, Sun morning: open items before the video (12:00)
+
+Everything below is on `main`. Please tick them off in `review/from_B.md`.
+
+1. **Re-test on the M2 Pro (~15 min):** `git pull` → `scripts/setup.sh` (new dependency `pypdf`) →
+   `scripts/preflight.sh`. Your last ALL PASS (`d129b00`) predates 2FA, PDF attachments and two
+   safety-net changes (new patterns for demo voicemails 07/08; the net no longer scans PDF text, `782331d`).
+2. **Airplane rehearsal on current `main` (~15 min):** Wi-Fi off, log in with PIN + authenticator code
+   (the 0:22–0:30 2FA shot; never film the QR code), one PDF mail, the dm21 toggle, then
+   `scripts/offline_check.sh --save`. The newest file in `docs/security/evidence/` is from Sat 23:03,
+   so gate #3 stays stale until a new one is committed.
+3. **Toggle shot is dm21, not vm08** (top of `docs/VIDEO_SCRIPT.md`): base **Spam / niedrig** → tuned
+   **Termin / NOTFALL**. Toggle it twice to confirm; frame the toggle panel's category/priority rows
+   (list and banner are red for both models). Switch the UI to **English** first; the app starts in German.
+4. ~~Aikido rescan~~ **already done**: "Final local rescan" at `f15207f` (after 2FA and PDF) in
+   `docs/security/SECURITY.md`, 0 secrets, 6 pattern matches all checked as false positives.
+5. **PDF attachments on the real models (~10 min, new since G4).** What changed: PDF text is read
+   (`2af8802`, pypdf in a time-limited child process), non-English PDFs get an English version and are
+   translated with the email; the **sorter model reads the PDF text** (`5651d95`); the **safety net
+   does not**, only subject + body (`782331d`). On the M2 Pro:
+   - ✅ **Done by B** (`review/from_B.md` G5, `4e2c57d`): PASS 14/14, at14 red, at13 calm.
+     ~~`.venv/bin/python eval/check_attachments.py` → must print PASS. Paste the table here.~~ Watch
+     **at14** (emergency written only inside a PDF: now the model's call alone, no rule backstop) and
+     **at13** (discharge letter with past chest pain: should stay Befund, not notfall). If at14 fails,
+     the video and Q&A must not mention emergencies in attachments (`docs/VIDEO_SCRIPT.md` setup list).
+   - ✅ **Done by B** (G5 step 5, Sun 09:30): translate shot dry run: `scripts/make_demo_pdf_mail.py` with the app running → open the Labor Nord
+     mail → expand the PDF text → **Translate → English**: mail **and** PDF text in English. The
+     1:38–1:50 shot now uses this mail (`e57b065`). Note the time of the first translation; it is cached
+     afterwards, so do the dry run in the session you record in.
+   - Docs already updated (README, API, EVAL, TECH_STACK, SECURITY rows 16–17, QA_DRILL, video script):
+     nothing to write, only the evidence above.
+
+Done, no action needed: Vonage sentence + data processing agreement note (README, SECURITY.md), README
+Gemini row, PDF test skip, retention table incl. the `inbox/` archives, KBV market number in QA_DRILL.
+
+## G4 Sun ~02:00 (pulled forward from Sun 12:00 feature freeze) – projected score 7.9/10 (previous: 7.8 at G3, ↑)
+
+I checked this at `6771484` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, eval rescoring from the cached runs, i18n parity. **Not run by me:** the app UI, real models, Metal, airplane mode, the M2 Pro. Those items rely on B's G2 evidence (`d129b00`), which is **older than** the 2FA onboarding (`f51333d`…`4969bf0`) and PDF attachments (`2af8802`).
+
+**Hard gates: 8/11 confirmed + 1 stale (↓ from 9).** #3 airplane mode is ◐: proven at `d129b00`, but the first start now offers 2FA setup and mails can carry PDFs. Neither was run with Wi-Fi off. Still open: #9 video · #11 submission.
+
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | `main` = `6771484` |
+| 2 | Fresh clone | ✅ (B) | B G2: 8:47 min, preflight ALL PASS. `pypdf` is new in `requirements.txt` + `.lock` (`2af8802`), so the fresh clone needs a re-run |
+| 3 | Airplane mode, UI, demo Mac | ◐ stale | B's evidence predates 2FA onboarding + PDF; re-run at G5 |
+| 4 | Zero outbound connections | ✅ with 1 documented exception | `offline_check.sh` static: 5/5 PASS. Exception: opt-in Vonage SMS (`app/vonage_verify.py` → api.nexmo.com, lazily imported). The lsof part needs the running app (0 samples here) |
+| 5 | No secrets in repo/history | ✅ | key-shape regex over `git log -p --all`: 0 hits; `.env` never committed |
+| 6 | Measured improvement, reproducible | ✅ | `run_eval.py score` with the price vars from `docs/EVAL.md` → identical `eval/results.md` (only timestamp); `run_eval_audio.py score` identical; both runs = it2 |
+| 7 | ≥ 4 partner techs | ✅ | distil labs, chDB (runtime); Aikido, Gemini, Gradium, Tavily (dev); Vonage (runtime, opt-in) |
+| 8 | APIs/tools documented | ✅ | TECH_STACK: 19 rows incl. Vonage, Tavily, SQLCipher |
+| 9 | Video | ❌ | – |
+| 10 | Synthetic data only | ✅ | README |
+| 11 | Submission | ❌ | – |
+
+**Automated checks (A, container, `6771484`)**
+```
+PASS  pytest shared + app/tests + eval/test_judge.py: 114 passed
+      (4 attachment tests FAIL without pypdf: install from requirements.lock, i.e. re-run setup.sh on the M3)
+PASS  check_eval: 80 test cases have all fields and valid labels
+PASS  check_eval: test ids are unique
+PASS  check_eval: no near duplicates test vs 114 train texts (seeds + training/offlinic-v1/train.jsonl)
+PASS  eval reproducible: results.md / results_audio.md identical after rescoring (timestamp only)
+PASS  offline_check static: no external URLs, no CDN/fonts, HF/TRANSFORMERS_OFFLINE, no HTTP client, Vonage boundary
+n/a   offline_check lsof: no running app in the container
+PASS  UI: no innerHTML with message data (2 hits = comments), JS syntax OK
+PASS  i18n: en/de/tr/uk/ar all 218 keys
+PASS  no *.gguf / .env tracked; largest tracked file 660 KB
+```
+
+**Changed since G3 (A):**
+- **Bug fixed (`bc177ca`):** `--judge` sent the judge prompt through `build_prompt()` under the triage system prompt. Gemini would have answered with triage JSON, and the first digit 1–5 in it (e.g. the "2" of `"frist": "2026-…"`) counted as the score. It now uses a plain prompt and accepts a bare digit only. Regression test: `eval/test_judge.py`. The judge has **never been run**, so `docs/EVAL.md` and `docs/TECH_STACK.md` no longer claim that summaries are scored.
+- i18n: tr/uk/ar were missing the two cockpit tooltips.
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 TECH (deep) | 8.5 | 3/11 → 10/11, 0/49 false alarms, JSON 6/60 → 60/60, reproduced today from cached runs | te04; summaries unscored (judge not run) |
+| 2 Usefulness (deep) | 8 (↑) | PDF attachments read locally + translated for staff (`2af8802`); mail + voicemail + foreign callers | PVS only via folders; no pilot |
+| 3 Creativity (deep) | 7 | voicemail channel, injection demo, offline proof, Tavily audit | only visible once the video exists |
+| 4 Sponsors | 8 (B) | Aikido before/after, chDB cockpit + run tables | no Aikido rescan after 2FA + PDF code |
+| 5 Doctor (deep) | 7 | 112 hint, safety net, te04 + summary errors disclosed | te04 not red |
+| 6 MFA (deep) | 7 | J/K/E shortcuts, reason shown on safety-net raise | 2FA onboarding adds a step at first start |
+| 7 Patient (deep) | 8 | vm08 red in ~6 s (B) | – |
+| 8 Compliance (deep) | 8 (↓) | SQLCipher, Keychain, audit log, retention section | Vonage receives the owner's phone number: a third-party processor, so a DPA is needed. Say so in SECURITY.md |
+| 9 Red team | 8 (B) | security tests green in my run | gitleaks not installed |
+| 10 Offline auditor | 8 (↓ from B's 9) | static checks PASS, Wi-Fi-off lsof evidence | "Never online" tagline vs. the opt-in Vonage call: a judge will ask |
+| 11 ML skeptic (deep) | 7.5 | hand-written test set, near-dup check, label fixes documented, rescoring reproducible | small n; label review not blind to Gemini |
+| 12 Fresh clone | 7 (↓) | B's 8:47 min run | new dependency `pypdf` since then, not re-run |
+| 13 Code quality | 7.5 | typed interfaces, 114 tests, regression test per bug | big features added after midnight shortly before the freeze |
+| 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67 (G3), 5 languages complete | projector not tested. Language decided: default German (`a087d88`), video in English for the international jury |
+| 15 Performance | 8 (B) | tuned 1.1 s p50 on M2 Pro | PDF extraction latency not benchmarked |
+| 16 Vibes (deep) | 6 | demo works end to end (B) | no video, `--demo` not rehearsed |
+| 17 Finale (deep) | 5.5 (↑) | roadmap + sourced market number in QA_DRILL (~56,000 GPs, KBV end of 2025, `b7a3ff5`; check the KBV link once) | no price per practice |
+
+Projected = 0.4 × 8.5 + 0.3 × 8 + 0.3 × 7 = **7.9**.
+
+**Key numbers (unchanged, re-derived today):** emergency recall base 3/11 · tuned 10/11 · Gemini 11/11 · rules 7/11 · false alarms 0/49 · category 41 → 56/60 · JSON valid 6 → 60/60 · audio end-to-end 3/5 → 5/5 · tuned p50 1.1 s (M2 Pro).
+
+**TOP 5 fixes (points per minute)**
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| **Feature freeze now.** No new features; only gate failures and demo-breaking bugs | 13, 16 | 0 | A + B |
+| Re-run `setup.sh` (pypdf) + G5 airplane rehearsal on current `main`: first start with 2FA **skipped**, a PDF mail, vm08 toggle, `offline_check.sh --save` | 3, 10, 12 | 25 | B |
+| ~~Default language~~ done: German by default (`a087d88`). Video in **English**: pick "English" in the language menu before recording (VIDEO_SCRIPT checklist), German messages stay visible | 14, 16 | 0 | A |
+| Record the video (Wi-Fi off, vm08/dm21 toggle, eval table ≥ 3 s, no SMS on screen) | 9, 3, 16 | 60 | A + B |
+| One sentence in README/pitch: "offline by default; the only optional online step is SMS recovery for 2FA, phone number only" + DPA note in SECURITY.md | 8, 10 | 5 | B |
+
+**For B:** (1) `README.md:250` (was :235) still says Gemini is the "summary judge in the eval". The judge never ran (`bc177ca`). Replace the whole row with this, ready to paste:
+```
+| **Gemini** | drafts of seed and hard-case training examples (corrected by hand) and the cloud comparison model in the eval (`eval/run_eval.py`); an optional summary judge (`--judge`) is implemented but was not run for the published results | no (dev / eval only, never imported by `app/`) |
+```
+(2) `app/tests/test_attachments.py` fails with KeyErrors instead of a clear skip when `pypdf` is missing. A `pytest.importorskip("pypdf")` or an assert in preflight would make that obvious. (3) Aikido rescan after `d28a68a` (2FA) and `2af8802` (PDF parsing = new attack surface).
+
 ## G3 Sat 23:00 (pulled forward from Sun 10:30) – projected score 7.8/10 (previous: 7.6 at G2, ↑)
 
 I checked this on the M1 at `d0d020e` plus my uncommitted doc/UI-text changes. **Not run by me:** app UI, airplane mode, the M2 Pro.

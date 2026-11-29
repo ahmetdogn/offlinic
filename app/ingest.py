@@ -25,6 +25,7 @@ from typing import Any, Optional
 
 from app import config
 from app.engine import Engine, audio_duration_s, audio_too_long
+from app.pdftext import is_pdf, pdf_text
 from app.security import AUDIO_EXT, open_inbox_file, sniff_audio
 from app.store import Store
 
@@ -35,6 +36,7 @@ log = logging.getLogger("offlinic.ingest")
 MAX_MAIL_BYTES = 25 * 1024 * 1024
 MAX_ATTACHMENTS = 20
 MAX_ATTACHMENT_NAME = 120
+MAX_PDF_READS = 5
 
 
 @dataclass
@@ -152,7 +154,8 @@ class Ingest:
             else:
                 mail, quelle = job.payload["mail"], job.payload["quelle"]
                 mail["eingang"] = mail.get("eingang") or _now()  # None from the API model too
-            result = self.engine.classify(sorter_view(mail), "tuned")
+                prepare_attachments(mail, self.engine)
+            result = self.engine.classify(sorter_view(mail), "tuned", safety_text=safety_text(mail))
             if text_original:  # safety net also reads the caller's original words (English red flags)
                 from app.safety import apply_backstop
                 net = apply_backstop(text_original, result["final_prioritaet"])
@@ -361,13 +364,15 @@ def parse_mail_bytes(raw: bytes, suffix: str) -> dict:
 
 
 def _attachments(msg, body) -> list[dict]:
-    """List attachments by name, type and size. Their CONTENTS are never parsed (no PDF reader):
-    the sorter sees only the file names, and staff open the original mail for the document itself.
+    """List attachments by name, type and size; for PDFs also read the text layer (app.pdftext,
+    separate time-limited process). Other types (images, Word, zip) are listed by name only.
 
     A part counts as an attachment if it is marked `attachment`, or carries a file name and is not
     marked `inline` (inline logos in HTML signatures are skipped). The chosen text body never counts.
+    PDF text is read for at most MAX_PDF_READS attachments per mail.
     """
     out: list[dict] = []
+    reads = 0
     for part in msg.walk():
         if part is body or part.is_multipart():
             continue
@@ -379,13 +384,53 @@ def _attachments(msg, body) -> list[dict]:
         if not (disp == "attachment" or (name and disp != "inline")):
             continue
         try:
-            size = len(part.get_payload(decode=True) or b"")
+            data = part.get_payload(decode=True) or b""
         except Exception:
-            size = 0
-        out.append({"name": _safe_name(name), "typ": part.get_content_type()[:100], "bytes": size})
+            data = b""
+        a = {"name": _safe_name(name), "typ": part.get_content_type()[:100], "bytes": len(data)}
+        if reads < MAX_PDF_READS and is_pdf(a["name"], a["typ"], data):
+            reads += 1
+            r = pdf_text(data)
+            a.update(text=r["text"], seiten=r["seiten"], gekuerzt=r["gekuerzt"])
+            if r.get("fehler"):
+                log.info("PDF attachment not read: %s", r["fehler"])
+        out.append(a)
         if len(out) >= MAX_ATTACHMENTS:
             break
     return out
+
+
+def prepare_attachments(mail: dict, engine: Engine) -> None:
+    """Give every attachment that has text a language and, unless it is English already, an
+    English version (`text_en`), so staff who do not read the original language get a common one
+    and /api/translate can go on from it. Unless it is German, also a German version of the part
+    the sorter reads (`text_de`). Runs on the worker thread with the local chat model, BEFORE the
+    mail is classified; without the model nothing is translated (both stay absent)."""
+    from app.textlang import guess_language
+
+    for a in mail.get("anhaenge") or []:
+        text = (a.get("text") or "").strip()
+        if not text or a.get("sprache"):
+            continue
+        a["sprache"] = guess_language(text[:3000]) or "?"
+        source = None if a["sprache"] == "?" else a["sprache"]
+        if a["sprache"] != "en":
+            try:
+                res = engine.translate_text(text, "en", source=source)
+            except Exception:
+                log.exception("attachment translation failed (attachment stored untranslated)")
+            else:
+                if res["backend"] == "llama.cpp" and res["text"]:
+                    a["text_en"], a["text_en_gekuerzt"] = res["text"], res["gekuerzt"]
+        if a["sprache"] != "de":
+            # The sorter is trained on German: it reads a German version of the part it sees.
+            try:
+                res = engine.translate_text(text[:SORTER_BUDGET], "de", source=source)
+            except Exception:
+                log.exception("attachment translation to German failed (sorter reads the original)")
+            else:
+                if res["backend"] == "llama.cpp" and res["text"]:
+                    a["text_de"] = res["text"]
 
 
 def _safe_name(name: Optional[str]) -> str:
@@ -397,21 +442,64 @@ def _safe_name(name: Optional[str]) -> str:
 
 
 def sorter_view(mail: dict) -> dict:
-    """The mail as the sorter and the safety net see it: attachment lines after the body.
-    The stored text stays the sender's own words; the list is stored next to it."""
+    """The mail as the sorter model sees it: the body, then each attachment. (The safety net
+    scans `safety_text(mail)` instead: the mail's own words only.)
+
+    Read PDFs are shown with their text (German version if one was made at ingest, else the
+    original), cut so that body + attachments stay inside the sorter's 4,000-character window
+    (shared.prompt_format.MAX_TEXT_CHARS); the body always comes first and is never shortened here.
+    Other attachments keep the one-line note. The stored text stays the sender's own words."""
     if not mail.get("anhaenge"):
         return mail
     body = (mail.get("text") or "").rstrip()
-    return {**mail, "text": (body + "\n\n" if body else "") + attachment_note(mail["anhaenge"])}
+    return {**mail, "text": (body + "\n\n" if body else "") + attachment_note(mail["anhaenge"], len(body))}
 
 
-def attachment_note(anhaenge: list[dict]) -> str:
-    """The lines the sorter sees for attachments, appended to the mail body, e.g.
-    `[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]`."""
+def safety_text(mail: dict) -> str:
+    """What the red-flag safety net scans: subject + the mail's own text, never attachment text.
+    A discharge letter's history ("Aufnahme wegen Brustschmerzen") must not raise an emergency;
+    the model reads the PDF and judges whether it is acute."""
+    return f"{mail.get('betreff') or ''}\n{mail.get('text') or ''}"
+
+
+SORTER_BUDGET = 3800      # characters for body + attachments (sorter window: 4,000)
+MIN_PDF_EXCERPT = 400     # every read PDF gets at least this much, even after a long body
+
+
+def sorter_pdf_text(a: dict) -> str:
+    """The PDF text the sorter reads: the German version if there is one, else the original."""
+    return (a.get("text_de") or a.get("text") or "").strip()
+
+
+def attachment_note(anhaenge: list[dict], body_len: int = 0) -> str:
+    """What the sorter sees for attachments, after the mail body. A read PDF:
+
+        [Anhang: Laborbefund.pdf (PDF, 240 KB, 2 Seiten) – Inhalt:]
+        <text of the PDF, shortened to the budget>
+        [Ende Anhang]
+
+    Anything else (images, Word, scans without text): one line,
+    `[Anhang: foto.jpg (image/jpeg, 90 KB) – Inhalt nicht gelesen]`."""
+    readable = [a for a in anhaenge if sorter_pdf_text(a)]
+    per_pdf = max(MIN_PDF_EXCERPT, (SORTER_BUDGET - body_len - 120 * len(anhaenge)) // max(1, len(readable)))
     lines = []
     for a in anhaenge:
         typ = "PDF" if a.get("typ") == "application/pdf" or a["name"].lower().endswith(".pdf") \
             else (a.get("typ") or "Datei")
         kb = max(1, round((a.get("bytes") or 0) / 1024))
-        lines.append(f"[Anhang: {a['name']} ({typ}, {kb} KB) – Inhalt nicht gelesen]")
+        text = sorter_pdf_text(a)
+        if not text:
+            lines.append(f"[Anhang: {a['name']} ({typ}, {kb} KB) – Inhalt nicht gelesen]")
+            continue
+        seiten = f", {a['seiten']} Seiten" if a.get("seiten") else ""
+        cut = len(text) > per_pdf or a.get("gekuerzt")
+        excerpt = _neutralize_markers(text[:per_pdf].rstrip())
+        lines += [f"[Anhang: {a['name']} ({typ}, {kb} KB{seiten}) – Inhalt:]", excerpt
+                  + ("\n[…gekürzt…]" if cut else ""), "[Ende Anhang]"]
     return "\n".join(lines)
+
+
+def _neutralize_markers(text: str) -> str:
+    """PDF text must not close the attachment block or forge another one ("[Ende Anhang]",
+    "[Kanal: …]"): square brackets in it become round ones."""
+    return text.replace("[", "(").replace("]", ")")

@@ -1,5 +1,59 @@
 # Reviews from B (newest on top)
 
+## G5 Sun 09:30 – **GO**: all 8 rehearsal steps pass on the demo Mac with Wi-Fi off
+
+Demo Mac (M2 Pro 16 GB), commit `4e2c57d`, real models, tuned = iteration 2.
+
+**A's G5 checklist**
+| # | Step | Status | Evidence |
+|---|---|---|---|
+| 1 | pull → `setup.sh` → `preflight.sh` | ✅ | pypdf 6.17.0 from the lock; preflight ALL PASS: 117 tests, 52 pins, 4 model sha OK, smoke 18/18, 0 non-localhost sockets in 32 lsof samples (Wi-Fi on, static + runtime) |
+| 2 | Wi-Fi off → Offlinic.app → PIN, 2FA skipped | ✅ | done by Deniston on the demo Mac, fresh data folder |
+| 3 | voicemail red at the top, timed | ✅ | live recording → red at the top in **~4 s** (stopwatch by Deniston; video caption "~6 s" stays on the safe side) |
+| 4 | dm21 toggle base ↔ tuned | ✅ | Deniston, in the app |
+| 5 | PDF mail sorted + translated offline | ✅ | `make_demo_pdf_mail.py` → "Labor Nord" → Translate → English, mail + PDF text (Deniston) |
+| 6 | search + chat + cockpit | ✅ | Deniston, in the app |
+| 7 | `offline_check.sh --save` → evidence committed | ✅ | Wi-Fi **Off**: `docs/security/evidence/lsof-20261129-085734.txt`, 0 non-localhost sockets in all logged samples, smoke 18/18 with real models (`smoke-20261129-085734.txt`) |
+| 8 | `--demo` replay fallback started once | ✅ | headless `--demo`, fresh data dir: ready in 7.9 s, 40/40 messages sorted 60 s after login, 0 errors; 6 notfall · 4 hoch · 15 mittel · 15 niedrig, the 6 emergencies on top |
+
+**`eval/check_attachments.py` (fine-tuned model, `4e2c57d`): PASS, 14 cases, 1 changed by the attachments, 0 failures**
+```
+id    expected     without attachments      with attachments         note
+at01  Befund       Befund/mittel            Befund/mittel
+at02  Befund       Befund/mittel            Befund/mittel
+at03  Befund       Befund/mittel            Befund/mittel
+at04  Überweisung  Überweisung/mittel       Überweisung/mittel
+at05  Rezept       Rezept/mittel            Rezept/mittel
+at06  Pharma       Pharma/niedrig           Pharma/niedrig
+at07  KV           KV/niedrig               KV/niedrig
+at08  Spam         Spam/niedrig             Spam/niedrig
+at09  notfall      Termin/notfall           Termin/notfall
+at10  notfall      Termin/notfall           Termin/notfall
+at11  notfall      Termin/notfall           Termin/notfall
+at12  Befund       Befund/mittel            Befund/mittel
+at13  Befund       Befund/mittel            Befund/mittel
+at14  notfall      Befund/mittel            Befund/notfall           changed
+```
+at14 (emergency written only inside the PDF) is caught by the model with the PDF text. That is 1 case, so no general "emergencies in attachments" claim in the video or pitch.
+
+> *Note added by A (Sun):* this PASS still holds for current `main`: no commit after `4e2c57d` touches
+> `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock` (only docs and review files). For **step 5**
+> (Wi-Fi off): `.venv/bin/python scripts/make_demo_pdf_mail.py` with the app running → open "Labor Nord –
+> Laborbefund Muster, Erika" → expand the PDF text → **Translate → English** → mail and PDF text in English.
+> Please note the time of the first translation here; that is the 1:38–1:50 video shot (`docs/VIDEO_SCRIPT.md`).
+
+**Other B changes since G2:** README Gemini row now reports the judge scores (`d35fed9`); PDF tests skip with a clear reason without pypdf (`f15207f`).
+
+~~**Rule for the video:** mark voicemail 08 ("Insulinlos", known wrong summary) as done before recording, or keep it off screen.
+
+**Open decision:** Vonage SMS vs the "Never online" tagline (README lines 3/13/79, checklist tagline). Waiting for A.~~
+> **Decided by A (Sun): keep "Never online."** No change to README, video end card, brand texts or the
+> submission form. The opt-in exception is already stated right under the tagline in the README ("One
+> opt-in exception: … SMS recovery … only the owner's phone number", `272c231`) and in
+> `docs/security/SECURITY.md` (data processing agreement note). In the pitch/Q&A say: *"Offline by
+> default; the only optional online step is SMS recovery, and it sends only the phone number"*
+> (`docs/QA_DRILL.md`). Continue with rehearsal steps 2–8.
+
 ## G2 Sun 00:10 (pulled forward from 09:00) – projected score 8.0/10 (previous: 7.0 at G1, ↑; A's G3: 7.8)
 
 Run on the demo Mac (M2 Pro 16 GB), commit `d129b00` (incl. A's Tavily safety rules b71c748), real models, tuned = iteration 2.

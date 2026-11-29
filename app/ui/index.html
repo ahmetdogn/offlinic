@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,7 +29,7 @@
       <p id="pin-error" class="form-error" role="alert"></p>
       <button class="ofl-btn ofl-btn--primary" type="submit" id="pin-submit" data-i18n="pin.submit.enter"></button>
       <div class="tfa-login-links" id="code-links" hidden>
-        <button type="button" class="ofl-btn ofl-btn--ghost ofl-btn--sm" id="code-sms" data-i18n="tfa.login.sms"></button>
+        <button type="button" class="ofl-btn ofl-btn--ghost ofl-btn--sm" id="code-rec" data-i18n="tfa.login.rec"></button>
         <button type="button" class="ofl-btn ofl-btn--ghost ofl-btn--sm" id="code-back" data-i18n="tfa.login.back"></button>
       </div>
       <p class="ofl-caption muted"><span data-icon="lock"></span> <span data-i18n="pin.local"></span></p>
@@ -254,27 +254,14 @@
     </form>
   </dialog>
 
-  <!-- Two-factor login settings (app/twofa.py). Authenticator code works offline; Vonage SMS only
-       for confirming the recovery number and for recovery itself. -->
+  <!-- Two-factor login settings (app/twofa.py). Authenticator code and recovery codes are both
+       checked on this Mac: no connection, ever. -->
   <dialog id="dlg-2fa" class="dialog">
     <form method="dialog" class="dialog__card tfa" id="tfa-form">
       <div class="dialog__head"><h2 class="ofl-title" data-i18n="tfa.title"></h2>
         <span class="badge" id="tfa-badge"></span></div>
       <p class="tfa__onboard" id="tfa-onboard" hidden><strong data-i18n="tfa.onboard.title"></strong> <span data-i18n="tfa.onboard.text"></span></p>
       <p class="ofl-body muted" data-i18n="tfa.intro"></p>
-
-      <section class="tfa__step" id="tfa-phone">
-        <h3 class="ofl-heading"><span data-i18n="tfa.phone.title"></span> <span class="muted ofl-caption" id="tfa-phone-state"></span></h3>
-        <p class="ofl-caption muted" data-i18n="tfa.phone.desc"></p>
-        <div class="tfa__row">
-          <input class="input" id="tfa-phone-input" type="tel" maxlength="30" placeholder="+49 151 …" data-i18n-aria="tfa.phone.label">
-          <button type="button" class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="tfa-phone-send" data-i18n="tfa.phone.send"></button>
-        </div>
-        <div class="tfa__row" id="tfa-phone-code-row" hidden>
-          <input class="input" id="tfa-phone-code" inputmode="numeric" maxlength="10" autocomplete="one-time-code" data-i18n-placeholder="tfa.sms.code">
-          <button type="button" class="ofl-btn ofl-btn--primary ofl-btn--sm" id="tfa-phone-confirm" data-i18n="tfa.confirm"></button>
-        </div>
-      </section>
 
       <section class="tfa__step" id="tfa-app">
         <h3 class="ofl-heading" data-i18n="tfa.app.title"></h3>
@@ -290,6 +277,26 @@
             <input class="input" id="tfa-app-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-i18n-placeholder="tfa.code">
             <button type="button" class="ofl-btn ofl-btn--primary ofl-btn--sm" id="tfa-app-activate" data-i18n="tfa.app.activate"></button>
           </div>
+        </div>
+      </section>
+
+      <section class="tfa__step" id="tfa-rec-block" hidden>
+        <h3 class="ofl-heading" data-i18n="tfa.rec.title"></h3>
+        <p class="ofl-caption muted" data-i18n="tfa.rec.desc"></p>
+        <ol class="tfa__codes" id="tfa-rec-list"></ol>
+        <div class="tfa__row">
+          <button type="button" class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="tfa-rec-print" data-i18n="tfa.rec.print"></button>
+          <button type="button" class="ofl-btn ofl-btn--primary ofl-btn--sm" id="tfa-rec-saved" data-i18n="tfa.rec.saved"></button>
+        </div>
+      </section>
+
+      <section class="tfa__step" id="tfa-rec" hidden>
+        <h3 class="ofl-heading"><span data-i18n="tfa.rec.title"></span> <span class="muted ofl-caption" id="tfa-rec-state"></span></h3>
+        <p class="ofl-caption muted" data-i18n="tfa.rec.newDesc"></p>
+        <div class="tfa__row">
+          <input class="input" id="tfa-rec-pin" type="password" inputmode="numeric" maxlength="8" data-i18n-placeholder="tfa.pin">
+          <input class="input" id="tfa-rec-totp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-i18n-placeholder="tfa.code">
+          <button type="button" class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="tfa-rec-new" data-i18n="tfa.rec.new"></button>
         </div>
       </section>
 

@@ -1,7 +1,4 @@
-"""Two-factor login: offline TOTP + Vonage Verify (phone check at setup, SMS recovery).
-
-Vonage is replaced by a fake transport: the tests never open a network connection.
-"""
+"""Two-factor login: offline TOTP + one-time recovery codes. Nothing here touches the network."""
 
 import base64
 import time
@@ -12,35 +9,8 @@ from fastapi.testclient import TestClient
 from app import twofa as tf
 from app.security import Auth
 from app.tests.conftest import PORT
-from app.vonage_verify import VonageError, VonageVerify
 
 PIN = "2468"
-
-
-class FakeVonage:
-    """Records the HTTP calls VonageVerify makes and answers like Verify v2."""
-
-    def __init__(self):
-        self.calls, self.codes, self.n = [], {}, 0
-
-    def __call__(self, method, url, body, headers):
-        self.calls.append((method, url, body, headers))
-        if method == "POST" and url.endswith("/v2/verify"):
-            self.n += 1
-            rid = f"aaaaaaaa-0000-0000-0000-{self.n:012d}"
-            self.codes[rid] = "135790"
-            return 202, {"request_id": rid}
-        if method == "POST" and "/v2/verify/" in url:
-            rid = url.rsplit("/", 1)[1]
-            if rid not in self.codes:
-                return 404, {"title": "Not Found"}
-            if body["code"] == self.codes[rid]:
-                del self.codes[rid]
-                return 200, {"request_id": rid, "status": "completed"}
-            return 400, {"title": "Invalid Code"}
-        if method == "DELETE":
-            return 204, {}
-        return 500, {}
 
 
 # ---------------------------------------------------------------- TOTP primitives
@@ -65,33 +35,15 @@ def test_totp_window_and_replay():
     assert tf.totp_match(s, "12ab56", at=now) is None
 
 
-def test_phone_normalization():
-    assert tf.normalize_phone("+49 151 2345-678") == "491512345678"
-    assert tf.normalize_phone("0151 2345678") == "491512345678"
-    assert tf.normalize_phone("+49 (0)151 2345678") == "491512345678"
-    assert tf.normalize_phone("0049 151 2345678") == "491512345678"
-    assert tf.mask_phone("491512345678") == "+49 … 678"
-    with pytest.raises(ValueError):
-        tf.normalize_phone("12")
-
-
-def test_vonage_client_contract():
-    fake = FakeVonage()
-    v = VonageVerify("key", "sec", transport=fake)
-    rid = v.start("491512345678")
-    method, url, body, headers = fake.calls[0]
-    assert (method, url) == ("POST", "https://api.nexmo.com/v2/verify")
-    assert headers["Authorization"] == "Basic " + base64.b64encode(b"key:sec").decode()
-    assert body["brand"] == "Offlinic" and body["locale"] == "de-de"
-    assert [w["channel"] for w in body["workflow"]] == ["sms", "voice"]
-    assert set(body) == {"brand", "locale", "code_length", "channel_timeout", "workflow"}  # no patient data
-    assert v.check(rid, "000000") is False
-    bad = VonageVerify("key", "sec", transport=lambda *a: (422, {"title": "Invalid params"}))
-    assert bad.check(rid, "") is False  # an empty code is "wrong code", not "number rejected"
-    assert v.check(rid, "135790") is True
-    with pytest.raises(VonageError) as e:
-        v.check(rid, "135790")  # already used -> 404 -> expired
-    assert e.value.status == 410
+def test_recovery_code_format_and_normalization():
+    codes = {tf.new_recovery_code() for _ in range(50)}
+    assert len(codes) == 50  # random, no repeats
+    for c in codes:
+        assert len(c) == 11 and c[5] == "-"
+        assert all(ch in tf.RECOVERY_ALPHABET for ch in c.replace("-", ""))
+    assert tf.normalize_recovery(" ABCDE-fghjk ") == "abcdefghjk"
+    salt = b"s" * 16
+    assert tf._recovery_hash("abcde-fghjk", salt) == tf._recovery_hash("ABCDE FGHJK", salt)
 
 
 # ---------------------------------------------------------------- API end to end
@@ -102,22 +54,16 @@ def env(tmp_path, offlinic):
 
     auth = Auth(tmp_path / "pin.json")
     auth.set_pin(PIN)
-    fake = FakeVonage()
-    two = tf.TwoFactor(tmp_path, auth, vonage_factory=lambda: VonageVerify("k", "s", transport=fake))
+    two = tf.TwoFactor(tmp_path, auth)
     api = create_app(offlinic.engine, offlinic.store, offlinic.analytics, offlinic.ingest, auth, PORT,
                      twofa=two)
     c = TestClient(api, base_url=f"http://127.0.0.1:{PORT}")
     c.headers["X-Offlinic-Token"] = c.post("/api/login", json={"pin": PIN}).json()["token"]
-    return c, two, fake, tmp_path
+    return c, two, tmp_path
 
 
-def _enable(c, two, fake, with_phone=True):
-    if with_phone:
-        r = c.post("/api/2fa/telefon", json={"telefon": "+49 151 2345678"})
-        assert r.status_code == 200, r.text
-        assert r.json()["an"] == "+49 … 678"
-        assert c.post("/api/2fa/telefon/bestaetigen", json={"code": "999999"}).status_code == 401
-        assert c.post("/api/2fa/telefon/bestaetigen", json={"code": "135790"}).status_code == 200
+def _enable(c):
+    """Turn 2FA on; return (TOTP secret, the recovery codes shown once)."""
     r = c.post("/api/2fa/einrichten", json={"pin": PIN})
     assert r.status_code == 200
     data = r.json()
@@ -125,18 +71,20 @@ def _enable(c, two, fake, with_phone=True):
     secret = data["secret"].replace(" ", "")
     r = c.post("/api/2fa/aktivieren", json={"code": tf.totp(secret)})
     assert r.status_code == 200, r.text
-    assert r.json()["aktiv"] is True
-    return secret
+    out = r.json()
+    assert out["aktiv"] is True and out["wiederherstellungscodes_uebrig"] == tf.RECOVERY_N
+    assert len(out["wiederherstellungscodes"]) == tf.RECOVERY_N
+    return secret, out["wiederherstellungscodes"]
 
 
 def test_login_requires_second_factor_when_enabled(env):
-    c, two, fake, tmp = env
-    secret = _enable(c, two, fake)
+    c, two, tmp = env
+    secret, codes = _enable(c)
     anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
     r = anon.post("/api/login", json={"pin": PIN})
     assert r.status_code == 200
     body = r.json()
-    assert "token" not in body and body["zweiter_faktor"] == "totp" and body["wiederherstellung_sms"]
+    assert "token" not in body and body["zweiter_faktor"] == "totp" and body["wiederherstellung"]
     # the ticket is not a session token
     assert anon.get("/api/heute", headers={"X-Offlinic-Token": body["ticket"]}).status_code == 401
     assert anon.post("/api/login/2fa", json={"ticket": body["ticket"], "code": "000000"}).status_code == 401
@@ -149,30 +97,65 @@ def test_login_requires_second_factor_when_enabled(env):
     assert anon.post("/api/login/2fa", json={"ticket": body["ticket"], "code": code}).status_code == 401
     t2 = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
     assert anon.post("/api/login/2fa", json={"ticket": t2, "code": code}).status_code == 401
-    # secret is not in the state file
-    assert secret not in (tmp / "twofa.json").read_text()
+    # neither the secret nor any recovery code is in the state file (only scrypt hashes)
+    state = (tmp / "twofa.json").read_text()
+    assert secret not in state
+    assert not any(code in state or code.replace("-", "") in state for code in codes)
     assert oct((tmp / "twofa.json").stat().st_mode & 0o777) == "0o600"
 
 
-def test_sms_recovery_via_vonage(env):
-    c, two, fake, _ = env
-    _enable(c, two, fake)
+def test_recovery_code_login_is_one_time(env):
+    c, two, _ = env
+    _, codes = _enable(c)
     anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
     ticket = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
-    n = len(fake.calls)
-    r = anon.post("/api/login/2fa/sms", json={"ticket": ticket})
-    assert r.status_code == 200 and r.json()["an"] == "+49 … 678"
-    assert fake.calls[n][2]["workflow"][0]["to"] == "491512345678"
-    assert anon.post("/api/login/2fa/sms/pruefen", json={"ticket": ticket, "code": "111111"}).status_code == 401
-    r = anon.post("/api/login/2fa/sms/pruefen", json={"ticket": ticket, "code": "135790"})
+    path = "/api/login/2fa/wiederherstellung"
+    assert anon.post(path, json={"ticket": ticket, "code": "zzzzz-zzzzz"}).status_code == 401
+    r = anon.post(path, json={"ticket": ticket, "code": codes[0].upper()})  # case and dash do not matter
     assert r.status_code == 200 and r.json()["token"]
-    # without PIN (no ticket) no SMS can be triggered: nobody can spam the owner's phone
-    assert anon.post("/api/login/2fa/sms", json={"ticket": "x" * 20}).status_code == 401
+    assert anon.get("/api/heute", headers={"X-Offlinic-Token": r.json()["token"]}).status_code == 200
+    # the same code never works twice; the others still do
+    t2 = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
+    assert anon.post(path, json={"ticket": t2, "code": codes[0]}).status_code == 401
+    assert anon.post(path, json={"ticket": t2, "code": codes[1]}).status_code == 200
+    assert c.get("/api/2fa").json()["wiederherstellungscodes_uebrig"] == tf.RECOVERY_N - 2
+    # without the PIN (no ticket) a recovery code is useless
+    assert anon.post(path, json={"ticket": "x" * 20, "code": codes[2]}).status_code == 401
+
+
+def test_new_recovery_codes_need_pin_and_code_and_void_the_old_ones(env):
+    """Someone at an unlocked, logged-in Mac must not mint fresh recovery codes for themselves."""
+    c, two, _ = env
+    secret, old = _enable(c)
+    path = "/api/2fa/wiederherstellungscodes"
+    assert c.post(path, json={"pin": PIN, "code": "000000"}).status_code == 401
+    assert c.post(path, json={"pin": "0000", "code": tf.totp(secret, at=time.time() + 30)}).status_code == 401
+    r = c.post(path, json={"pin": PIN, "code": tf.totp(secret, at=time.time() + 30)})
+    assert r.status_code == 200, r.text
+    new = r.json()["wiederherstellungscodes"]
+    assert len(new) == tf.RECOVERY_N and not set(new) & set(old)
+    anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
+    ticket = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
+    assert anon.post("/api/login/2fa/wiederherstellung", json={"ticket": ticket, "code": old[0]}).status_code == 401
+    assert anon.post("/api/login/2fa/wiederherstellung", json={"ticket": ticket, "code": new[0]}).status_code == 200
+
+
+def test_wrong_recovery_codes_count_against_the_lockout(env):
+    c, two, _ = env
+    _enable(c)
+    anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
+    tries = 0
+    while tries < 5:
+        ticket = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
+        for _ in range(2):
+            anon.post("/api/login/2fa/wiederherstellung", json={"ticket": ticket, "code": "zzzzz-zzzzz"})
+            tries += 1
+    assert anon.post("/api/login", json={"pin": PIN}).status_code == 429
 
 
 def test_wrong_codes_share_the_pin_lockout(env):
-    c, two, fake, _ = env
-    _enable(c, two, fake, with_phone=False)
+    c, two, _ = env
+    _enable(c)
     anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
     codes = 0
     while codes < 5:
@@ -185,8 +168,8 @@ def test_wrong_codes_share_the_pin_lockout(env):
 
 
 def test_ticket_attempt_limit(env):
-    c, two, fake, _ = env
-    _enable(c, two, fake, with_phone=False)
+    c, two, _ = env
+    _enable(c)
     two.auth.note_failure = lambda: None  # isolate the per-ticket limit from the global lockout
     anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
     ticket = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
@@ -204,11 +187,12 @@ def two_secret(two):
 
 
 def test_disable_needs_pin_and_code(env):
-    c, two, fake, _ = env
-    secret = _enable(c, two, fake, with_phone=False)
+    c, two, tmp = env
+    secret, _ = _enable(c)
     assert c.post("/api/2fa/deaktivieren", json={"pin": "0000", "code": "123456"}).status_code == 401
     r = c.post("/api/2fa/deaktivieren", json={"pin": PIN, "code": tf.totp(secret, at=time.time() + 30)})
     assert r.status_code == 200 and r.json()["aktiv"] is False
+    assert "recovery" not in (tmp / "twofa.json").read_text()  # recovery codes go with it
     assert "token" in TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}").post(
         "/api/login", json={"pin": PIN}).json()
 
@@ -216,40 +200,22 @@ def test_disable_needs_pin_and_code(env):
 def test_2fa_settings_require_session(env):
     c, *_ = env
     anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
-    for path, body in (("/api/2fa/telefon", {"telefon": "+491512345678"}), ("/api/2fa/einrichten", {"pin": PIN}),
-                       ("/api/2fa/aktivieren", {"code": "123456"})):
+    for path, body in (("/api/2fa/einrichten", {"pin": PIN}), ("/api/2fa/aktivieren", {"code": "123456"}),
+                       ("/api/2fa/wiederherstellungscodes", {"pin": PIN, "code": "123456"})):
         assert anon.post(path, json=body).status_code == 401
     assert anon.get("/api/2fa").status_code == 401
 
 
-def test_without_vonage_totp_still_works_and_phone_step_says_why(tmp_path, offlinic):
-    from app.server import create_app
-
-    auth = Auth(tmp_path / "pin.json")
-    auth.set_pin(PIN)
-    two = tf.TwoFactor(tmp_path, auth, vonage_factory=lambda: None)
-    c = TestClient(create_app(offlinic.engine, offlinic.store, offlinic.analytics, offlinic.ingest, auth,
-                              PORT, twofa=two), base_url=f"http://127.0.0.1:{PORT}")
-    c.headers["X-Offlinic-Token"] = c.post("/api/login", json={"pin": PIN}).json()["token"]
-    assert c.get("/api/2fa").json()["vonage_verfuegbar"] is False
-    r = c.post("/api/2fa/telefon", json={"telefon": "+491512345678"})
-    assert r.status_code == 503 and "Authenticator" in r.json()["fehler"]
-    secret = c.post("/api/2fa/einrichten", json={"pin": PIN}).json()["secret"].replace(" ", "")
-    r = c.post("/api/2fa/aktivieren", json={"code": tf.totp(secret)})
-    assert r.json()["aktiv"] and r.json()["ohne_wiederherstellung"]
-
-
-def test_vonage_module_not_loaded_by_the_app_hot_path():
+def test_twofa_is_fully_offline():
+    """2FA (incl. recovery) uses no network: no HTTP client, no socket, no SMS provider."""
     import ast
     from pathlib import Path
 
     app_dir = Path(__file__).resolve().parents[1]
-    for f in app_dir.glob("*.py"):
-        if f.name in ("twofa.py", "vonage_verify.py"):
-            continue
-        tree = ast.parse(f.read_text())
-        mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
-               {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
-        assert "app.vonage_verify" not in mods, f.name
+    assert not (app_dir / "vonage_verify.py").exists()
     src = (app_dir / "twofa.py").read_text()
-    assert "\nfrom app.vonage_verify" not in src and "\nimport urllib.request" not in src
+    tree = ast.parse(src)
+    mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)} | \
+           {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    assert not mods & {"socket", "urllib.request", "http.client", "requests", "httpx", "ssl"}
+    assert not any(w in src.lower() for w in ("vonage", "nexmo", "twilio", "sms"))
