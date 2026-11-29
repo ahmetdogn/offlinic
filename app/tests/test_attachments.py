@@ -1,9 +1,17 @@
 """Emails with attachments (PDF lab reports, scans): listed by name; PDF text read, translated, sorted."""
 
+import importlib.util
 import time
 from email.message import EmailMessage
 
+import pytest
+
 from app.ingest import MAX_ATTACHMENT_NAME, attachment_note, parse_mail_bytes
+
+# PDF text extraction needs pypdf (requirements.lock). Without it these tests skip with this
+# reason instead of failing with confusing asserts; preflight's lock check still flags the missing pin.
+needs_pypdf = pytest.mark.skipif(importlib.util.find_spec("pypdf") is None,
+                                 reason="pypdf not installed: re-run scripts/setup.sh (pip install -r requirements.lock)")
 
 PDF = b"%PDF-1.4\n%fake pdf for tests\n" + b"0" * 4000
 
@@ -155,6 +163,7 @@ REPORT_EN = ["Discharge letter for Mr Peter Example", "The patient was treated f
              "doing well. Please check the blood count in one week."]
 
 
+@needs_pypdf
 def test_pdf_text_is_read():
     mail = parse_mail_bytes(_eml("Anbei der Befund.", [("Befund.pdf", make_pdf(BEFUND_DE), "application/pdf")]), ".eml")
     a = mail["anhaenge"][0]
@@ -177,6 +186,7 @@ def test_broken_pdf_never_breaks_the_mail():
         assert isinstance(r["text"], str) and set(r) >= {"text", "seiten", "gekuerzt"}
 
 
+@needs_pypdf
 def test_sorter_reads_the_pdf_text():
     from app.ingest import sorter_view
 
@@ -219,6 +229,7 @@ def test_sorter_prefers_the_german_version():
     assert "Brustschmerzen seit heute." in view and "Chest pain" not in view
 
 
+@needs_pypdf
 def test_emergency_only_inside_the_pdf_is_red(offlinic, client):
     """The mail body is harmless; the attached letter says the patient has chest pain right now."""
     from app.tests.conftest import wait_job
@@ -243,6 +254,7 @@ class _FakeEngine:
         return {"text": f"[{source}->{sprache}] {text}", "gekuerzt": False, "backend": "llama.cpp"}
 
 
+@needs_pypdf
 def test_non_english_pdf_gets_an_english_version_at_ingest():
     from app.ingest import prepare_attachments
 
@@ -257,6 +269,7 @@ def test_non_english_pdf_gets_an_english_version_at_ingest():
     assert eng.calls == [("en", "de"), ("de", "en")]
 
 
+@needs_pypdf
 def test_without_chat_model_nothing_is_pretended(offlinic):
     from app.ingest import prepare_attachments
 
@@ -288,6 +301,7 @@ def test_translate_attachments_goes_from_english_version(offlinic):
     assert ("Potass", "tr", "en") in calls and ("Blood ", "de", "en") in calls
 
 
+@needs_pypdf
 def test_translate_endpoint_includes_attachments_and_lists_carry_no_text(offlinic, client):
     mail = parse_mail_bytes(_eml("Anbei der Befund.", [("Befund.pdf", make_pdf(BEFUND_DE), "application/pdf")]), ".eml")
     from app.tests.conftest import wait_job
