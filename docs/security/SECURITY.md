@@ -187,7 +187,7 @@ each one against the code. All 6 are false positives, and none needed a code cha
 
 | Finding (Aikido score) | Location | Why it is not exploitable |
 |---|---|---|
-| SQL injection via f-string (85) | `app/store.py:176` | Column names come from a fixed dict in code; all values are bound as `?` parameters |
+| SQL injection via f-string (85) | `app/store.py:180` | Column names come from a fixed dict in code; all values are bound as `?` parameters |
 | SQL injection via f-string (85) | `app/analytics.py:384` | Table name is sanitised and matched against `_SAFE_NAME`; the temp path is quoted with `_q()`; eval/bench analytics only |
 | File inclusion (50) | `app/analytics.py:380` | Writes to a temp file whose name we build ourselves; no user path |
 | File inclusion (50) | `app/server.py:339` | Only the basename is used, the path is resolved and must have the uploads dir as parent |

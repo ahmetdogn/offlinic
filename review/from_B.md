@@ -1,5 +1,26 @@
 # Reviews from B (newest on top)
 
+## G5 Sun – Aikido rescan after 2FA (Vonage) + PDF attachments
+
+Local Aikido scan (MCP `aikido_scan_paths`: SAST, secrets, IaC) at `845dd0d` over every code file changed
+since the last scan (`b71c748..845dd0d`; no code change after that up to `bfa2238`, only docs): 28 files, among them `app/twofa.py`, `app/vonage_verify.py`,
+`app/keystore.py`, `app/pdftext.py`, `app/server.py`, `app/store.py`, `app/ui/*`, `scripts/vonage_setup.sh`,
+`eval/check_attachments.py`, `requirements.txt`, `requirements.lock`.
+
+**Result: 0 secrets, 0 new findings.** The 3 matches are the known false positives in
+`docs/security/SECURITY.md`, each re-checked against the current code:
+
+| Finding (Aikido score) | Location | Re-check |
+|---|---|---|
+| SQL injection via f-string (85) | `app/store.py:180` (was 176; line ref updated in SECURITY.md) | column names from a fixed dict, values bound as `?` |
+| File inclusion (50) | `app/server.py:339` | basename only, resolved path must have the uploads dir as parent |
+| SSRF (60) | `app/vonage_verify.py:56` | fixed `https://api.nexmo.com`; `request_id` in the path is checked against `_RID` before use |
+
+`app/pdftext.py` (new): no findings.
+
+**Not covered:** the Aikido repo feed (GitHub app scans, incl. dependency/SCA and license checks) could not be
+read: MCP feed access is disabled for the workspace. Check the dashboard once before the submission.
+
 ## G5 Sun 08:55 – rehearsal IN PROGRESS (steps 1 + attachment check done; Wi-Fi-off steps 2–8 next)
 
 Demo Mac (M2 Pro 16 GB), commit `4e2c57d`, real models, tuned = iteration 2.
