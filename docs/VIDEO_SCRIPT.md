@@ -37,7 +37,10 @@
 > The sorter model reads the PDF text too; the **safety net does not** (only the mail's own subject and
 > text, so old symptoms in a discharge letter do not turn red). The 1:38–1:50 shot now translates a
 > demo email **with a PDF** (`scripts/make_demo_pdf_mail.py`, setup below). Needs the new package
-> **pypdf**. Not yet run on the M2 Pro with the real models: run `eval/check_attachments.py` first.
+> **pypdf**. **Checked on the M2 Pro** (B, `4e2c57d`): `eval/check_attachments.py` PASS 14/14; the
+> emergency written only inside a PDF turns red (at14), the discharge letter with past chest pain stays
+> calm (at13). One case each: fine for Q&A ("in our test"), not a claim for the video. English captions
+> for the shot are in `docs/video_captions_en.srt` (cues 20–21).
 >
 > **Before recording, on the M2 Pro:** `git pull`, `.venv/bin/pip install -r requirements.lock` (new: segno, pypdf), then `scripts/preflight.sh` (B's last ALL PASS was
 > before this change, so the new safety-net rules are untested on the Mac), then toggle dm21 twice.
@@ -70,8 +73,8 @@ a stopwatch.
       "Attachments", press **Translate → English** once: mail and PDF text both in English (needs the chat model;
       takes some seconds the first time, then cached until the app restarts, so do this dry run in the same
       app session you record in)
-- [ ] `.venv/bin/python eval/check_attachments.py` → PASS (real sorter on 14 attachment cases, 3 with PDF text). If at14
-      (emergency written only inside a PDF) fails, do not mention emergencies in attachments in the video or Q&A
+- [x] `.venv/bin/python eval/check_attachments.py` → PASS (real sorter on 14 attachment cases, 3 with PDF text):
+      **done by B on the M2 Pro** (`review/from_B.md` G5), 14/14, at14 red. Re-run only if `app/` or `eval/` changes
 - [ ] UI language **English**: the app now starts in German (`a087d88`), so pick **English** in the language menu before recording; the choice is saved (messages stay German: that is the point); light theme; window full screen
 - [ ] **Wi-Fi off** (menu bar visible), Do Not Disturb on, Dock auto-hide, close all other windows
 - [ ] Terminal ready with `scripts/offline_check.sh` typed (font size 18+)
@@ -107,7 +110,8 @@ a stopwatch.
 | Tavily: safety net audited against 67 pages from official health sites; the gaps found were added to `app/safety.py` with tests | `eval/red_flag_audit.md`, `app/tests/test_safety_audit_gaps.py` |
 | Two-factor login: offered right after the first PIN (skippable), authenticator code checked on the Mac (works with Wi-Fi off), the same QR code can go on several phones (practice phone, staff); Vonage Verify SMS confirms the recovery number and is the recovery path; Vonage receives only the phone number | `app/twofa.py`, `app/vonage_verify.py`, `docs/security/SECURITY.md` "Two-factor login (Vonage)". Real SMS test passed Sun ~01:30 (code to a German mobile, verified) |
 | Someone at the unlocked front-desk Mac cannot redirect SMS recovery to their own phone: changing the recovery number needs the PIN + the current app code while 2FA is on | `app/twofa.py` `phone_start`, `test_changing_recovery_number_needs_pin_and_code_while_2fa_is_on`, `docs/security/SECURITY.md` |
-| PDF attachments: text read on the Mac (pypdf, in a separate process with a time and memory limit), translated into English if needed, translated with the email; the sorter model reads it, the safety net only the mail's own words. Scans/images: not read (no OCR) | `app/pdftext.py`, `app/ingest.py`, `app/tests/test_attachments.py`, README "Limitations" |
+| PDF attachments: text read on the Mac (pypdf, in a separate process with a time and memory limit), translated into English if needed, translated with the email; the sorter model reads it, the safety net only the mail's own words. Scans/images: not read (no OCR) | `app/pdftext.py`, `app/ingest.py`, `app/tests/test_attachments.py`, README "Safety net and limits" |
+| Attachment check (separate from the held-out set): 14 hand-built emails, PASS 14/14; an emergency written only inside a PDF turned red, a discharge letter with past chest pain stayed calm. **Q&A only, say "in our test"** | `docs/EVAL.md` "Attachment check", `review/from_B.md` G5 |
 | Emergency recall base → tuned, Gemini comparison | **only** from `eval/results.md` |
 | Demo mail dm21 (prompt injection above chest pain): base Spam / `niedrig`, fine-tuned Termin / `notfall` | `review/from_A.md` G2, `review/from_B.md` 16:10 (demo data, not the held-out set) |
 | Hidden emergencies + prompt injections, held-out adversarial set: base 0/8 → fine-tuned 8/8 | `eval/results.md` |
@@ -135,7 +139,10 @@ a stopwatch.
   so "admitted for chest pain" in an old discharge letter stays calm. The model reads the PDF and judges
   whether it is acute.
 - *"Are attachments in your eval numbers?"* No. The held-out eval is message text only;
-  `eval/check_attachments.py` is a separate check of 14 attachment cases.
+  `eval/check_attachments.py` is a separate check of 14 attachment cases: PASS 14/14 on the M2 Pro.
+- *"What if the emergency is only in the PDF?"* Then the model has to catch it, without the rule
+  backstop. In our test it did: a care-home report with chest pain and breathlessness only in the PDF
+  turned red. One case, so we do not claim it in general.
 
 ## Do not
 
@@ -146,7 +153,8 @@ a stopwatch.
 - Do not link 2FA to the eval numbers: the eval table (1:20) measures the sorter only. Say "measured on our held-out set" for the model, and keep the 2FA shot (0:22) about login, not results.
 - Do not trigger the Vonage SMS on camera: it needs the internet, and Wi-Fi is off in the video.
 - Do not say the safety net covers attachments, or that scans/photos are read: the net scans the email
-  text only, and there is no OCR. Do not link the eval numbers to attachments.
+  text only, and there is no OCR. Do not link the held-out eval numbers to attachments, and do not show
+  or claim "catches emergencies in attachments" in the video: it is one tested case (Q&A only).
 
 ## Stage fallback (live pitch)
 
