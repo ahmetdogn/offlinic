@@ -228,6 +228,11 @@ selection in `verbunden` is still returned. `regel_skript`: the Mail rule script
 `POST /api/mailkonten` `{"ids": ["151EF31E-…"]}` → `{"verbunden": [...]}`. Replaces the selection
 (max 50 Mail account ids, UUID format, else 400). An empty list disconnects all accounts.
 
+`POST /api/mailkonten/regel` (no body) → `{"regel_skript": true}`. Installs the Mail rule's action
+script (runs `scripts/install_apple_mail_rule.sh` for this install's `inbox/` and `var/`; nothing
+from the request reaches the command), so nobody needs Terminal. The rule itself is still added once
+in Mail → Settings → Rules. 503 when not on macOS or the install fails.
+
 `POST /api/mailkonten/import` (no body) → `{"importiert": 31, "bereits": 0, "zu_gross": 0, "konten": 1, "gekappt": false}`.
 Saves the inbox mail of the ticked accounts from the last 30 days into `inbox/mail/` (Mail rules
 only see new mail). Max 500 per call (`gekappt: true`: call again); Message-IDs in
@@ -238,6 +243,8 @@ closed.
 
 All open messages (any day) plus messages done today. Sorted: open first, then `notfall` → `niedrig`,
 then newest first. `alle=true` returns everything (max 500).
+Open `notfall` messages also carry `nummern` (same shape as in the detail), so the emergency banner
+can call back without opening the message.
 
 ```json
 {

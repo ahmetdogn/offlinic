@@ -333,7 +333,13 @@
       <div class="dialog__head"><h2 class="ofl-title" data-i18n="mk.title"></h2>
         <span class="badge" id="mk-badge"></span></div>
       <p class="ofl-body muted" data-i18n="mk.intro"></p>
-      <p class="tfa__onboard" id="mk-noscript" hidden><strong data-i18n="mk.noscript.title"></strong> <span data-i18n="mk.noscript.text"></span> <code>./scripts/install_apple_mail_rule.sh</code></p>
+      <div class="tfa__onboard" id="mk-noscript" hidden>
+        <p id="mk-noscript-msg"><strong data-i18n="mk.noscript.title"></strong> <span data-i18n="mk.noscript.text"></span></p>
+        <div class="tfa__row">
+          <button type="button" class="ofl-btn ofl-btn--primary ofl-btn--sm" id="mk-install" data-i18n="mk.noscript.btn"></button>
+          <span class="ofl-caption" id="mk-install-state" role="status"></span>
+        </div>
+      </div>
       <section class="tfa__step">
         <ul class="mk__list" id="mk-list"></ul>
         <p class="ofl-caption muted" id="mk-empty" hidden></p>

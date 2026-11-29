@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -110,6 +111,28 @@ def save_selected(ids: list[str]) -> list[str]:
 
 def rule_script_installed() -> bool:
     return RULE_SCRIPT.is_file()
+
+
+INSTALL_SCRIPT = config.ROOT / "scripts" / "install_apple_mail_rule.sh"
+
+
+def install_rule_script() -> Path:
+    """Run scripts/install_apple_mail_rule.sh for this install's inbox/var folders (the UI button).
+
+    Fixed script, fixed arguments: nothing from the request reaches the command. The rule itself
+    still has to be added in Mail's settings once: Mail ignores rules created via AppleScript."""
+    if sys.platform != "darwin":
+        raise MailUnavailable("Apple Mail ist nur auf macOS verfügbar")
+    env = {**os.environ, "OFFLINIC_INBOX_DIR": str(config.INBOX_DIR),
+           "OFFLINIC_DATA_DIR": str(config.DATA_DIR)}
+    try:
+        r = subprocess.run(["/bin/bash", str(INSTALL_SCRIPT)], capture_output=True, text=True,
+                           timeout=60, check=False, env=env)
+    except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+        raise MailUnavailable("Mail-Regel konnte nicht installiert werden") from e
+    if r.returncode != 0 or not rule_script_installed():
+        raise MailUnavailable("Mail-Regel konnte nicht installiert werden")
+    return RULE_SCRIPT
 
 
 # ---------------------------------------------------------------- import mail that is already in Mail

@@ -341,8 +341,12 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
     # ------------------------------------------------------------------ inbox
     @app.get("/api/heute")
     def heute(alle: bool = False):
+        msgs = store.today(include_all=alle)
+        for m in msgs:  # open emergencies carry their call-back numbers, so the banner can dial directly
+            if m["final_prioritaet"] == "notfall" and m["status"] != "erledigt":
+                m["nummern"] = _nummern(store.get(m["id"]) or m)
         return {"datum": dt.date.today().isoformat(), "zaehler": store.counts(),
-                "nachrichten": store.today(include_all=alle), "warteschlange": ingest.pending()}
+                "nachrichten": msgs, "warteschlange": ingest.pending()}
 
     @app.get("/api/suche")
     def suche(q: str = Query("", max_length=200), limit: int = Query(50, ge=1, le=200)):
@@ -566,6 +570,16 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
             raise HTTPException(400, str(e))
         store.audit("mailkonten", f"{len(ids)} verbunden")
         return {"verbunden": ids}
+
+    @app.post("/api/mailkonten/regel")
+    def mail_rule_install():
+        """Install the Mail rule's action script (scripts/install_apple_mail_rule.sh), no Terminal needed."""
+        try:
+            mailaccounts.install_rule_script()
+        except mailaccounts.MailUnavailable as e:
+            raise HTTPException(503, str(e))
+        store.audit("mailregel", "Skript installiert")
+        return {"regel_skript": True}
 
     @app.post("/api/mailkonten/import")
     def mail_accounts_import():

@@ -183,3 +183,53 @@ def test_api_import(client, monkeypatch, clean_inbox):
     _mail_inbox(monkeypatch, {}, running=False)
     r = client.post("/api/mailkonten/import")
     assert r.status_code == 503 and "nicht geöffnet" in r.json()["fehler"]
+
+
+# ---------------------------------------------------------------- install button (no Terminal needed)
+
+def _fake_installer(monkeypatch, tmp_path, rc=0, creates=True):
+    dest = tmp_path / "Offlinic.scpt"
+    monkeypatch.setattr(ma, "RULE_SCRIPT", dest)
+    monkeypatch.setattr(ma.sys, "platform", "darwin")
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append((cmd, kw["env"]))
+        if creates:
+            dest.write_text("compiled")
+        return subprocess.CompletedProcess(cmd, rc, stdout="", stderr="")
+    monkeypatch.setattr(ma.subprocess, "run", run)
+    return calls
+
+
+def test_install_runs_fixed_script_with_this_installs_folders(monkeypatch, tmp_path):
+    calls = _fake_installer(monkeypatch, tmp_path)
+    assert ma.install_rule_script() == tmp_path / "Offlinic.scpt" and ma.rule_script_installed()
+    (cmd, env), = calls
+    assert cmd == ["/bin/bash", str(ma.INSTALL_SCRIPT)] and ma.INSTALL_SCRIPT.is_file()
+    assert env["OFFLINIC_INBOX_DIR"] == str(ma.config.INBOX_DIR)
+    assert env["OFFLINIC_DATA_DIR"] == str(ma.config.DATA_DIR)
+
+
+@pytest.mark.parametrize("rc,creates", [(1, True), (0, False)])
+def test_install_failure_is_reported(monkeypatch, tmp_path, rc, creates):
+    _fake_installer(monkeypatch, tmp_path, rc=rc, creates=creates)
+    with pytest.raises(ma.MailUnavailable, match="nicht installiert"):
+        ma.install_rule_script()
+
+
+def test_install_only_on_macos(monkeypatch, tmp_path):
+    calls = _fake_installer(monkeypatch, tmp_path)
+    monkeypatch.setattr(ma.sys, "platform", "linux")
+    with pytest.raises(ma.MailUnavailable, match="macOS"):
+        ma.install_rule_script()
+    assert calls == []
+
+
+def test_api_install(client, anon, monkeypatch, tmp_path):
+    _fake_installer(monkeypatch, tmp_path)
+    assert anon.post("/api/mailkonten/regel").status_code == 401
+    r = client.post("/api/mailkonten/regel")
+    assert r.status_code == 200 and r.json() == {"regel_skript": True}
+    _fake_installer(monkeypatch, tmp_path, rc=1)
+    assert client.post("/api/mailkonten/regel").status_code == 503

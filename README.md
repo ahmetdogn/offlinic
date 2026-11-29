@@ -237,7 +237,8 @@ Offlinic never fetches mail itself. Apple Mail (IMAP: Gmail, IONOS, T-Online, �
 mail rule hands every new message to a small script. The script saves a message as an `.eml` into
 `inbox/mail/` **only if its account is ticked in Offlinic**. Offlinic only reads that folder.
 
-1. `./scripts/install_apple_mail_rule.sh` installs the action script into
+1. **Install mail rule** in Offlinic's **✉ Mail accounts** dialog (shown while it is missing), or
+   `./scripts/install_apple_mail_rule.sh` in Terminal, installs the action script into
    `~/Library/Application Scripts/com.apple.mail/Offlinic.scpt` (honours `OFFLINIC_INBOX_DIR`
    and `OFFLINIC_DATA_DIR`).
 2. Apple Mail → Settings → Rules → **Add Rule**: *If* `Every Message`, *perform*

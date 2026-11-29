@@ -338,10 +338,12 @@ $("tfa-close").addEventListener("click", () => $("dlg-2fa").close());
 
 // ------------------------------------------------------------------ Apple Mail accounts
 // Mail fetches; its rule saves only mail from the accounts ticked here (GET/POST /api/mailkonten).
+let mkJustInstalled = false;
 async function mkLoad() {
   $("mk-error").textContent = ""; $("mk-saved").textContent = "";
   const d = await api("/api/mailkonten");
-  $("mk-noscript").hidden = d.regel_skript;
+  // Right after the install button, keep the next step (add the rule in Mail) visible until the dialog closes.
+  $("mk-noscript").hidden = d.regel_skript && !mkJustInstalled;
   $("mk-badge").textContent = t("mk.count", {n: d.verbunden.length});
   const list = $("mk-list");
   list.replaceChildren();
@@ -367,10 +369,23 @@ async function mkDo(fn) {
 }
 $("btn-mail").addEventListener("click", () => {
   const dlg = $("dlg-mail");
+  mkJustInstalled = false;
+  $("mk-noscript-msg").hidden = false; $("mk-install").hidden = false; $("mk-install-state").textContent = "";
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
   mkDo(mkLoad);
 });
 $("mk-reload").addEventListener("click", () => mkDo(mkLoad));
+// Installs the rule's action script (POST /api/mailkonten/regel); the rule itself is added in Mail.
+$("mk-install").addEventListener("click", () => mkDo(async () => {
+  const btn = $("mk-install"), state = $("mk-install-state");
+  btn.disabled = true; state.textContent = t("mk.noscript.running");
+  try {
+    await api("/api/mailkonten/regel", {method: "POST"});
+    mkJustInstalled = true;
+    $("mk-noscript-msg").hidden = true; btn.hidden = true;
+    state.textContent = t("mk.noscript.done");
+  } catch (e) { state.textContent = ""; throw e; } finally { btn.disabled = false; }
+}));
 $("mk-save").addEventListener("click", () => mkDo(async () => {
   const ids = [...$("mk-list").querySelectorAll("input:checked")].map((b) => b.value);
   const r = await api("/api/mailkonten", {json: {ids}});
@@ -554,12 +569,17 @@ function renderHeute() {
   if (S.selectedId === null && msgs.length) openMessage(msgs[0].id);
 }
 function banner(m) {
+  const n = (m.nummern || [])[0];  // first call-back number (caller before numbers in the text)
   return h("div", {class: "ofl-banner", role: "alert", tabindex: "0", onclick: () => openMessage(m.id),
-      onkeydown: (e) => { if (e.key === "Enter") openMessage(m.id); }},
+      onkeydown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget) openMessage(m.id); }},
     icon("alert"),
     h("span", {}, h("span", {class: "ofl-banner__title", text: t("banner.title", {who: m.absender || t("row.unknown")})}),
       h("span", {class: "ofl-banner__text", dir: "auto", text: [m.grund, m.zusammenfassung].filter(Boolean).join(" · ")})),
-    h("button", {class: "ofl-btn ofl-btn--sm", text: t("banner.open"), onclick: (e) => { e.stopPropagation(); openMessage(m.id); }}));
+    h("span", {class: "ofl-banner__actions"},
+      n ? h("button", {class: "ofl-btn ofl-btn--sm ofl-banner__call", title: t("detail.callTip"),
+        onclick: (e) => { e.stopPropagation(); callBack(m.id, n, e.currentTarget); }},
+        icon("phone"), h("span", {dir: "ltr", text: t("detail.call", {n: n.anzeige})})) : null,
+      h("button", {class: "ofl-btn ofl-btn--sm", text: t("banner.open"), onclick: (e) => { e.stopPropagation(); openMessage(m.id); }})));
 }
 function row(m, snippet) {
   const p = prioOf(m);
