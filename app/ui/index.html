@@ -266,6 +266,11 @@
       <section class="tfa__step" id="tfa-phone">
         <h3 class="ofl-heading"><span data-i18n="tfa.phone.title"></span> <span class="muted ofl-caption" id="tfa-phone-state"></span></h3>
         <p class="ofl-caption muted" data-i18n="tfa.phone.desc"></p>
+        <p class="ofl-caption muted" id="tfa-phone-guard-hint" data-i18n="tfa.phone.guard" hidden></p>
+        <div class="tfa__row" id="tfa-phone-guard" hidden>
+          <input class="input" id="tfa-phone-pin" type="password" inputmode="numeric" maxlength="8" data-i18n-placeholder="tfa.pin">
+          <input class="input" id="tfa-phone-totp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-i18n-placeholder="tfa.code">
+        </div>
         <div class="tfa__row">
           <input class="input" id="tfa-phone-input" type="tel" maxlength="30" placeholder="+49 151 …" data-i18n-aria="tfa.phone.label">
           <button type="button" class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="tfa-phone-send" data-i18n="tfa.phone.send"></button>

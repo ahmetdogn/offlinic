@@ -253,3 +253,23 @@ def test_vonage_module_not_loaded_by_the_app_hot_path():
         assert "app.vonage_verify" not in mods, f.name
     src = (app_dir / "twofa.py").read_text()
     assert "\nfrom app.vonage_verify" not in src and "\nimport urllib.request" not in src
+
+
+def test_changing_recovery_number_needs_pin_and_code_while_2fa_is_on(env):
+    """Someone at an unlocked, logged-in Mac must not redirect SMS recovery to their own phone."""
+    c, two, fake, _ = env
+    secret = _enable(c, two, fake)  # 2FA on, number +49 … 678 verified
+    n = len(fake.calls)
+    attacker = {"telefon": "+49 170 9999999"}
+    assert c.post("/api/2fa/telefon", json=attacker).status_code == 401
+    assert c.post("/api/2fa/telefon", json={**attacker, "pin": PIN}).status_code == 401
+    assert c.post("/api/2fa/telefon", json={**attacker, "pin": PIN, "code": "000000"}).status_code == 401
+    assert c.post("/api/2fa/telefon", json={**attacker, "pin": "0000", "code": tf.totp(secret)}).status_code == 401
+    assert len(fake.calls) == n  # no SMS was sent to the new number
+    assert c.get("/api/2fa").json()["telefon"] == "+49 … 678"
+    # the owner, with PIN + current code, can change it (then proves the new phone by SMS)
+    r = c.post("/api/2fa/telefon", json={"telefon": "+49 170 1234567", "pin": PIN,
+                                         "code": tf.totp(secret, at=time.time() + 30)})
+    assert r.status_code == 200, r.text
+    assert c.post("/api/2fa/telefon/bestaetigen", json={"code": "135790"}).status_code == 200
+    assert c.get("/api/2fa").json()["telefon"] == "+49 … 567"

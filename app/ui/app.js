@@ -285,13 +285,14 @@ async function tfaRefresh() {
     : (st.vonage_verfuegbar ? "" : t("tfa.phone.noVonage"));
   $("tfa-phone-send").disabled = !st.vonage_verfuegbar;
   $("tfa-app").hidden = st.aktiv; $("tfa-off").hidden = !st.aktiv;
-  $("tfa-phone").hidden = st.aktiv && !!st.telefon;
+  // While 2FA is on, changing the recovery number needs PIN + current app code (app/twofa.py).
+  $("tfa-phone-guard").hidden = !st.aktiv; $("tfa-phone-guard-hint").hidden = !st.aktiv;
 }
 // onboarding = true right after the first PIN was set: same dialog, framed as a setup step with "Later".
 async function openTfa(onboarding) {
   const dlg = $("dlg-2fa");
   $("tfa-qr-block").hidden = true; $("tfa-phone-code-row").hidden = true;
-  for (const id of ["tfa-pin", "tfa-app-code", "tfa-phone-code", "tfa-off-pin", "tfa-off-code"]) $(id).value = "";
+  for (const id of ["tfa-pin", "tfa-app-code", "tfa-phone-code", "tfa-off-pin", "tfa-off-code", "tfa-phone-pin", "tfa-phone-totp"]) $(id).value = "";
   $("tfa-onboard").hidden = !onboarding;
   $("tfa-close").textContent = t(onboarding ? "tfa.later" : "add.close");
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
@@ -304,7 +305,10 @@ async function tfaDo(fn) {
   try { await fn(); } catch (e) { $("tfa-error").textContent = e.message; }
 }
 $("tfa-phone-send").addEventListener("click", () => tfaDo(async () => {
-  const r = await api("/api/2fa/telefon", {json: {telefon: $("tfa-phone-input").value.trim()}});
+  const body = {telefon: $("tfa-phone-input").value.trim()};
+  if (S.tfaInfo && S.tfaInfo.aktiv) { body.pin = $("tfa-phone-pin").value.trim(); body.code = $("tfa-phone-totp").value.trim(); }
+  const r = await api("/api/2fa/telefon", {json: body});
+  $("tfa-phone-pin").value = ""; $("tfa-phone-totp").value = "";
   $("tfa-phone-code-row").hidden = false; $("tfa-phone-code").focus();
   toast(t("tfa.sms.sent", {an: r.an}));
 }));

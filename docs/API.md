@@ -148,7 +148,7 @@ Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start 
 ### Two-factor settings (token required)
 
 `GET /api/2fa` → `{"aktiv", "telefon", "telefon_bestaetigt_am", "vonage_verfuegbar", …}` ·
-`POST /api/2fa/telefon {"telefon"}` (Vonage SMS) · `POST /api/2fa/telefon/bestaetigen {"code"}` ·
+`POST /api/2fa/telefon {"telefon", "pin"?, "code"?}` (Vonage SMS; while 2FA is on, `pin` + current app `code` are required, else `401`) · `POST /api/2fa/telefon/bestaetigen {"code"}` ·
 `POST /api/2fa/einrichten {"pin"}` → `{"secret", "otpauth", "qr_svg"}` (show `qr_svg` only as an
 `<img>` data URL) · `POST /api/2fa/aktivieren {"code"}` · `POST /api/2fa/deaktivieren {"pin", "code"}`.
 

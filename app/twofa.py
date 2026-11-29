@@ -226,8 +226,21 @@ class TwoFactor:
         return req["to"]
 
     # ------------------------------------------------------------ enrollment (logged in)
-    def phone_start(self, raw: str) -> dict:
+    def phone_start(self, raw: str, pin: Optional[str] = None, code: Optional[str] = None) -> dict:
+        """Send a confirmation SMS to a (new) recovery number.
+
+        While 2FA is on, the number is the recovery channel: changing it needs the PIN AND a current
+        authenticator code, so someone at an unlocked, logged-in Mac cannot redirect SMS recovery to
+        their own phone. Wrong PIN/code count against the shared lockout. Before 2FA is on, the
+        logged-in session suffices (the onboarding right after the first PIN).
+        """
         to = normalize_phone(raw)
+        if self.aktiv:
+            if not pin or not self.auth.verify_pin(pin):
+                raise TwoFactorError(401, "Nummer ändern: PIN falsch oder fehlt")
+            if not code or not self._totp_ok(code):
+                self.auth.note_failure()
+                raise TwoFactorError(401, "Nummer ändern: Code aus der App falsch oder fehlt")
         self._phone_candidate = to
         return self._sms_start("telefon", to)
 

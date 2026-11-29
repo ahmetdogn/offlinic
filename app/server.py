@@ -75,6 +75,8 @@ class TicketCodeIn(TicketIn):
 
 class PhoneIn(BaseModel):
     telefon: str = Field(..., min_length=5, max_length=30)
+    pin: Optional[str] = Field(None, max_length=8)    # required while 2FA is on (change of number)
+    code: Optional[str] = Field(None, max_length=12)  # current authenticator code, same condition
 
 
 class CodeIn(BaseModel):
@@ -284,7 +286,7 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
 
     @app.post("/api/2fa/telefon")
     def twofa_phone(body: PhoneIn):
-        return _2fa(twofa and twofa.phone_start, body.telefon, audit="2fa_telefon_sms")
+        return _2fa(twofa and twofa.phone_start, body.telefon, body.pin, body.code, audit="2fa_telefon_sms")
 
     @app.post("/api/2fa/telefon/bestaetigen")
     def twofa_phone_confirm(body: CodeIn):
