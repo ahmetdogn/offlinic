@@ -23,6 +23,12 @@ Vonage was added and then reverted (`9ea90bb`, `4aed986`), so current `main` is 
 `review/SUBMISSION_CHECKLIST.md`; tick it there too. *(Correction ~11:35: the attachment check PASS 14/14 was run with the 1.7B; the shipped 4B
 `ea096df` came later, so it is not yet re-run on what ships. Optional re-run: checklist item.)*
 
+*Optional 4B re-runs on the demo Mac, if there is time (A, ~11:50; each is a checklist item, paste the
+output here):* (1) `.venv/bin/python eval/check_attachments.py` (~2 min); (2) audio end to end,
+`eval/run_eval_audio.py` (1.7B: 3/5 → 5/5); (3) summary judge, `eval/run_eval.py score --judge` (1.7B:
+2.67 → 3.60, needs the Gemini key). Until then the submission texts mark (2) and (3) as "1.7B, not yet run
+for the shipped 4B".
+
 Also new since G5, outside `app/`: `scripts/apple_mail_rule.applescript` + `install_apple_mail_rule.sh`
 (`2ed04a2`, Apple Mail rule for a real mailbox). Not part of the demo; no need to test before the video.
 
