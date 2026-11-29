@@ -286,7 +286,7 @@ and they appear within seconds.
 | **distil labs** | fine-tuning the Qwen3-1.7B triage model (synthetic data, teacher eval, training) | **yes**: the model runs offline |
 | **ClickHouse (chDB)** | embedded analytics for the cockpit; eval and benchmark runs as tables | **yes**, in-process |
 | **Aikido** | security scanning of this repo (code, dependencies, secrets) | no (dev) |
-| **Gemini** | drafts of seed and hard-case training examples (corrected by hand) and the cloud comparison model in the eval (`eval/run_eval.py`); an optional summary judge (`--judge`) is implemented but was not run for the published results | no (dev / eval only, never imported by `app/`) |
+| **Gemini** | drafts of seed and hard-case training examples (corrected by hand) and the cloud comparison model in the eval (`eval/run_eval.py`) and the summary judge (`--judge`, Gemini 3.8 Flash, 1–5 vs hand-written reference: base 2.67 → tuned 3.60, Gemini 4.90 rating its own summaries; [eval/results.md](eval/results.md)) | no (dev / eval only, never imported by `app/`) |
 | **Gradium** | text-to-speech for a realistic voicemail audio test set | no (eval only) |
 | **Tavily** | searches trusted health sites for official emergency warning signs to audit the red-flag safety net (`eval/audit_red_flags.py`) | no (dev only) |
 | **Vonage** (Verify v2) | two-factor login: SMS code (voice call as fallback) to confirm the owner's mobile number during setup (offered right after the first PIN), and SMS recovery when the authenticator phone is lost (`app/twofa.py`, `app/vonage_verify.py`) | **yes, opt-in**: the daily second factor is an authenticator code checked offline; Vonage is contacted only when someone asks for an SMS code, and receives only the phone number |
