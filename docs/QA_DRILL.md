@@ -28,6 +28,8 @@ One or two sentences to say out loud; the detailed answers with sources follow b
 - *Is it a medical device?* "We position it as inbox triage: it sorts messages for staff and never diagnoses. A formal regulatory assessment would come before any real deployment."
 - *Can the summary be wrong?* "Yes, and we say so. That's why the full transcript is always shown, and the summary is only a reading aid."
 - *How do you prove it's offline?* "A script samples the app's network sockets while it classifies, transcribes and chats: zero outside connections. And on stage the Wi-Fi is off."
+- *Does it read attachments?* "PDFs, yes – on the Mac, in a separate locked-down process. Staff see the text and can translate it with the email; you saw that in the demo. Scans and photos aren't read yet."
+- *What if the emergency is only in the PDF?* "Then the model has to catch it – the rule safety net reads only the email itself, so old history in a hospital letter doesn't trigger false alarms. In our test the PDF-only emergency turned red, but that's one case, so we don't claim more."
 - *Your tagline says 'Never online' – but there's SMS 2FA?* "Offline by default: sorting, search, chat and even the daily login work with Wi-Fi off. The only optional online step is SMS recovery if the phone is lost, and it sends only the owner's phone number."
 
 **The practice**
