@@ -169,9 +169,10 @@ scripts/preflight.sh
 ```
 
 Every model file is pinned by sha256 in [`scripts/models.sha256`](scripts/models.sha256); setup refuses
-any download that does not match. `setup.sh` installs the fine-tuned sorter (iteration 2) together
-with the base model. If the fine-tuned file is ever missing, "tuned" falls back to the base weights
-and the app says so in `/api/status`.
+any download that does not match. `setup.sh` installs the shipped sorter (the 4B with the distil labs
+LoRA, iteration 3) and the 1.7B sorter (iteration 2) with its base model; `--small` uses the 1.7B.
+If the 4B LoRA is missing, the app uses the 1.7B sorter; if the fine-tuned 1.7B is missing too, "tuned"
+falls back to the base weights and the app says so in `/api/status`.
 
 ## Start
 
