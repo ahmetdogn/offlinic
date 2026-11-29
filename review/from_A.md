@@ -1,5 +1,79 @@
 # Reviews from A (newest on top)
 
+## G4 Sun ~02:00 (pulled forward from Sun 12:00 feature freeze) – projected score 7.9/10 (previous: 7.8 at G3, ↑)
+
+I checked this at `6771484` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, eval rescoring from the cached runs, i18n parity. **Not run by me:** the app UI, real models, Metal, airplane mode, the M2 Pro. Those items rely on B's G2 evidence (`d129b00`), which is **older than** the 2FA onboarding (`f51333d`…`4969bf0`) and PDF attachments (`2af8802`).
+
+**Hard gates: 8/11 confirmed + 1 stale (↓ from 9).** #3 airplane mode is ◐: proven at `d129b00`, but the first start now offers 2FA setup and mails can carry PDFs. Neither was run with Wi-Fi off. Still open: #9 video · #11 submission.
+
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | `main` = `6771484` |
+| 2 | Fresh clone | ✅ (B) | B G2: 8:47 min, preflight ALL PASS. `pypdf` is new in `requirements.txt` + `.lock` (`2af8802`), so the fresh clone needs a re-run |
+| 3 | Airplane mode, UI, demo Mac | ◐ stale | B's evidence predates 2FA onboarding + PDF; re-run at G5 |
+| 4 | Zero outbound connections | ✅ with 1 documented exception | `offline_check.sh` static: 5/5 PASS. Exception: opt-in Vonage SMS (`app/vonage_verify.py` → api.nexmo.com, lazily imported). The lsof part needs the running app (0 samples here) |
+| 5 | No secrets in repo/history | ✅ | key-shape regex over `git log -p --all`: 0 hits; `.env` never committed |
+| 6 | Measured improvement, reproducible | ✅ | `run_eval.py score` with the price vars from `docs/EVAL.md` → identical `eval/results.md` (only timestamp); `run_eval_audio.py score` identical; both runs = it2 |
+| 7 | ≥ 4 partner techs | ✅ | distil labs, chDB (runtime); Aikido, Gemini, Gradium, Tavily (dev); Vonage (runtime, opt-in) |
+| 8 | APIs/tools documented | ✅ | TECH_STACK: 19 rows incl. Vonage, Tavily, SQLCipher |
+| 9 | Video | ❌ | – |
+| 10 | Synthetic data only | ✅ | README |
+| 11 | Submission | ❌ | – |
+
+**Automated checks (A, container, `6771484`)**
+```
+PASS  pytest shared + app/tests + eval/test_judge.py: 114 passed
+      (4 attachment tests FAIL without pypdf: install from requirements.lock, i.e. re-run setup.sh on the M3)
+PASS  check_eval: 80 test cases have all fields and valid labels
+PASS  check_eval: test ids are unique
+PASS  check_eval: no near duplicates test vs 114 train texts (seeds + training/offlinic-v1/train.jsonl)
+PASS  eval reproducible: results.md / results_audio.md identical after rescoring (timestamp only)
+PASS  offline_check static: no external URLs, no CDN/fonts, HF/TRANSFORMERS_OFFLINE, no HTTP client, Vonage boundary
+n/a   offline_check lsof: no running app in the container
+PASS  UI: no innerHTML with message data (2 hits = comments), JS syntax OK
+PASS  i18n: en/de/tr/uk/ar all 218 keys
+PASS  no *.gguf / .env tracked; largest tracked file 660 KB
+```
+
+**Changed since G3 (A):**
+- **Bug fixed (`bc177ca`):** `--judge` sent the judge prompt through `build_prompt()` under the triage system prompt. Gemini would have answered with triage JSON, and the first digit 1–5 in it (e.g. the "2" of `"frist": "2026-…"`) counted as the score. It now uses a plain prompt and accepts a bare digit only. Regression test: `eval/test_judge.py`. The judge has **never been run**, so `docs/EVAL.md` and `docs/TECH_STACK.md` no longer claim that summaries are scored.
+- i18n: tr/uk/ar were missing the two cockpit tooltips.
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 TECH (deep) | 8.5 | 3/11 → 10/11, 0/49 false alarms, JSON 6/60 → 60/60, reproduced today from cached runs | te04; summaries unscored (judge not run) |
+| 2 Usefulness (deep) | 8 (↑) | PDF attachments read locally + translated for staff (`2af8802`); mail + voicemail + foreign callers | PVS only via folders; no pilot |
+| 3 Creativity (deep) | 7 | voicemail channel, injection demo, offline proof, Tavily audit | only visible once the video exists |
+| 4 Sponsors | 8 (B) | Aikido before/after, chDB cockpit + run tables | no Aikido rescan after 2FA + PDF code |
+| 5 Doctor (deep) | 7 | 112 hint, safety net, te04 + summary errors disclosed | te04 not red |
+| 6 MFA (deep) | 7 | J/K/E shortcuts, reason shown on safety-net raise | 2FA onboarding adds a step at first start |
+| 7 Patient (deep) | 8 | vm08 red in ~6 s (B) | – |
+| 8 Compliance (deep) | 8 (↓) | SQLCipher, Keychain, audit log, retention section | Vonage receives the owner's phone number: a third-party processor, so a DPA is needed. Say so in SECURITY.md |
+| 9 Red team | 8 (B) | security tests green in my run | gitleaks not installed |
+| 10 Offline auditor | 8 (↓ from B's 9) | static checks PASS, Wi-Fi-off lsof evidence | "Never online" tagline vs. the opt-in Vonage call: a judge will ask |
+| 11 ML skeptic (deep) | 7.5 | hand-written test set, near-dup check, label fixes documented, rescoring reproducible | small n; label review not blind to Gemini |
+| 12 Fresh clone | 7 (↓) | B's 8:47 min run | new dependency `pypdf` since then, not re-run |
+| 13 Code quality | 7.5 | typed interfaces, 114 tests, regression test per bug | big features added after midnight shortly before the freeze |
+| 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67 (G3), 5 languages complete | the UI starts in **English** (`i18n.js`, `lang = "en"`); the spec says German |
+| 15 Performance | 8 (B) | tuned 1.1 s p50 on M2 Pro | PDF extraction latency not benchmarked |
+| 16 Vibes (deep) | 6 | demo works end to end (B) | no video, `--demo` not rehearsed |
+| 17 Finale (deep) | 5 | roadmap in QA_DRILL | no sourced market number, no price |
+
+Projected = 0.4 × 8.5 + 0.3 × 8 + 0.3 × 7 = **7.9**.
+
+**Key numbers (unchanged, re-derived today):** emergency recall base 3/11 · tuned 10/11 · Gemini 11/11 · rules 7/11 · false alarms 0/49 · category 41 → 56/60 · JSON valid 6 → 60/60 · audio end-to-end 3/5 → 5/5 · tuned p50 1.1 s (M2 Pro).
+
+**TOP 5 fixes (points per minute)**
+| Fix | Perspective | Min | Owner |
+|---|---|---|---|
+| **Feature freeze now.** No new features; only gate failures and demo-breaking bugs | 13, 16 | 0 | A + B |
+| Re-run `setup.sh` (pypdf) + G5 airplane rehearsal on current `main`: first start with 2FA **skipped**, a PDF mail, vm08 toggle, `offline_check.sh --save` | 3, 10, 12 | 25 | B |
+| Switch the UI to Deutsch before recording (or decide: default `de`?) | 14, 16 | 2 | A |
+| Record the video (Wi-Fi off, vm08/dm21 toggle, eval table ≥ 3 s, no SMS on screen) | 9, 3, 16 | 60 | A + B |
+| One sentence in README/pitch: "offline by default; the only optional online step is SMS recovery for 2FA, phone number only" + DPA note in SECURITY.md | 8, 10 | 5 | B |
+
+**For B:** (1) `README.md:235` still says Gemini is the "summary judge in the eval". It never ran, so please write "cloud comparison model in the eval". (2) `app/tests/test_attachments.py` fails with KeyErrors instead of a clear skip when `pypdf` is missing. A `pytest.importorskip("pypdf")` or an assert in preflight would make that obvious. (3) Aikido rescan after `d28a68a` (2FA) and `2af8802` (PDF parsing = new attack surface).
+
 ## G3 Sat 23:00 (pulled forward from Sun 10:30) – projected score 7.8/10 (previous: 7.6 at G2, ↑)
 
 I checked this on the M1 at `d0d020e` plus my uncommitted doc/UI-text changes. **Not run by me:** app UI, airplane mode, the M2 Pro.
