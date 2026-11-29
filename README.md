@@ -211,7 +211,8 @@ turn off). New recovery codes need the PIN and a current app code, and void the 
 
 **Login:** PIN → "Code aus der App" → inbox. **Phone lost:** "Handy weg? Wiederherstellungscode
 nutzen" on the login screen → PIN + one recovery code (each works once). Wrong codes count against
-the same lockout as wrong PINs. Texts in all five UI languages (de, en, tr, uk, ar). Details in
+the same lockout as wrong PINs. When only 2 or fewer codes are left, the app warns right after every
+login ("Nur noch {n} Wiederherstellungscodes …") and highlights the count in 🛡: create a new set there. Texts in all five UI languages (de, en, tr, uk, ar). Details in
 [docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-offline).
 2FA does not touch the sorter, so it is not part of the eval numbers above
 ([docs/EVAL.md](docs/EVAL.md#limitations)). Without `vonage_setup.sh`, nothing about 2FA leaves the Mac.
