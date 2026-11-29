@@ -235,3 +235,41 @@ def test_login_reports_when_recovery_codes_run_low(env):
         assert r["wiederherstellungscodes_knapp"] is (left <= tf.RECOVERY_LOW)
     info = c.get("/api/2fa").json()
     assert info["wiederherstellungscodes_uebrig"] == 0 and info["wiederherstellungscodes_knapp"] is True
+
+
+def test_reenroll_names_old_app_entry_and_voids_old_secret(env):
+    """Authenticator apps never replace an entry with the same name: every setup gets its own
+    name (setup time), showing the QR again keeps the same secret, and turning 2FA off names the
+    now dead entry so the user deletes it in the app."""
+    c, two, _ = env
+    r1 = c.post("/api/2fa/einrichten", json={"pin": PIN}).json()
+    r1b = c.post("/api/2fa/einrichten", json={"pin": PIN}).json()
+    assert r1b["secret"] == r1["secret"] and r1b["otpauth"] == r1["otpauth"]  # no extra dead entry
+    assert r1["app_eintrag"].startswith("Offlinic – Praxis (") and r1["alter_app_eintrag"] is None
+    assert ":" not in r1["app_eintrag"].split("Praxis", 1)[1]
+    old_secret = r1["secret"].replace(" ", "")
+    out = c.post("/api/2fa/aktivieren", json={"code": tf.totp(old_secret)}).json()
+    assert out["app_eintrag"] == r1["app_eintrag"] and out["alter_app_eintrag"] is None
+    assert c.get("/api/2fa").json()["app_eintrag"] == r1["app_eintrag"]
+
+    off = c.post("/api/2fa/deaktivieren",
+                 json={"pin": PIN, "code": tf.totp(old_secret, at=time.time() + 30)}).json()
+    assert off["aktiv"] is False and off["alter_app_eintrag"] == r1["app_eintrag"]
+    assert off["app_eintrag"] is None
+
+    r2 = c.post("/api/2fa/einrichten", json={"pin": PIN}).json()
+    assert r2["secret"] != r1["secret"]
+    new_secret = r2["secret"].replace(" ", "")
+    assert c.post("/api/2fa/aktivieren", json={"code": tf.totp(new_secret)}).status_code == 200
+    # the old app entry no longer logs in, the new one does
+    anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
+    tk = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
+    nxt = time.time() + 30
+    if tf.totp(old_secret, at=nxt) != tf.totp(new_secret, at=nxt):
+        assert anon.post("/api/login/2fa", json={"ticket": tk, "code": tf.totp(old_secret, at=nxt)}).status_code == 401
+    assert anon.post("/api/login/2fa", json={"ticket": tk, "code": tf.totp(new_secret, at=nxt)}).status_code == 200
+
+
+def test_new_entry_name_unique_per_setup_time(monkeypatch):
+    assert tf.new_account_label().startswith("Praxis (")
+    assert tf._entry_name(None) == "Offlinic – Praxis"  # setups from before unique names

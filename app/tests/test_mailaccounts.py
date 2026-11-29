@@ -20,9 +20,11 @@ def _fake_mail(monkeypatch, out="", rc=0, err=""):
 
 @pytest.fixture(autouse=True)
 def _empty_selection():
-    ma.selection_file().unlink(missing_ok=True)
+    for f in (ma.selection_file(), ma.imported_file()):
+        f.unlink(missing_ok=True)
     yield
-    ma.selection_file().unlink(missing_ok=True)
+    for f in (ma.selection_file(), ma.imported_file()):
+        f.unlink(missing_ok=True)
 
 
 def test_no_selection_means_nothing_imported():
@@ -85,3 +87,99 @@ def test_api_keeps_selection_when_mail_is_closed(client, monkeypatch):
 def test_api_requires_login(anon):
     assert anon.get("/api/mailkonten").status_code == 401
     assert anon.post("/api/mailkonten", json={"ids": [A]}).status_code == 401
+
+
+# ---------------------------------------------------------------- import of mail already in Mail
+
+def _mail_inbox(monkeypatch, msgs, running=True):
+    """msgs: {mail_id: (message_id, source)}. Answers the list and the source scripts like Mail."""
+    calls = []
+
+    def run(cmd, **kw):
+        script, args = cmd[2], cmd[3:]
+        calls.append(args)
+        if not running:
+            out = "NOT_RUNNING"
+        elif "date received" in script:
+            out = "".join(f"{i}\t{mid}\n" for i, (mid, _) in msgs.items())
+        else:
+            sep = args[1]
+            out = "".join(msgs[int(i)][1] + sep for i in args[2:]) + "\n"
+        return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+    monkeypatch.setattr(ma.subprocess, "run", run)
+    return calls
+
+
+def _emls():
+    return sorted((ma.config.INBOX_DIR / "mail").glob("*.eml"))
+
+
+@pytest.fixture
+def clean_inbox():
+    for f in _emls():
+        f.unlink()
+    yield
+    for f in _emls():
+        f.unlink()
+
+
+def _src(n):
+    return f"From: p{n}@example.de\nSubject: Termin {n}\n\nHallo {n}\n"
+
+
+def test_import_without_selection_does_nothing(monkeypatch, clean_inbox):
+    calls = _mail_inbox(monkeypatch, {1: ("a@x", _src(1))})
+    assert ma.import_existing()["konten"] == 0
+    assert calls == [] and _emls() == []
+
+
+def test_import_saves_owner_only_and_skips_on_second_click(monkeypatch, clean_inbox):
+    ma.save_selected([A])
+    msgs = {i: (f"m{i}@x" if i != 3 else "", _src(i)) for i in range(1, 4)}  # 3 has no Message-ID
+    _mail_inbox(monkeypatch, msgs)
+    r = ma.import_existing()
+    assert (r["importiert"], r["bereits"], r["gekappt"]) == (3, 0, False)
+    files = _emls()
+    assert len(files) == 3 and not list((ma.config.INBOX_DIR / "mail").glob("*.part"))
+    assert all(stat.S_IMODE(f.stat().st_mode) == 0o600 for f in files)
+    assert sorted(f.read_text() for f in files) == sorted(_src(i) for i in range(1, 4))
+    assert ma.imported_ids() == {"m1@x", "m2@x", f"{A}:3"}
+
+    r = ma.import_existing()
+    assert (r["importiert"], r["bereits"]) == (0, 3) and len(_emls()) == 3
+
+
+def test_import_skips_what_the_mail_rule_already_saved(monkeypatch, clean_inbox):
+    ma.save_selected([A])
+    ma.imported_file().write_text("m1@x\n")  # the rule script appends Message-IDs here
+    _mail_inbox(monkeypatch, {1: ("m1@x", _src(1)), 2: ("m2@x", _src(2))})
+    r = ma.import_existing()
+    assert (r["importiert"], r["bereits"]) == (1, 1)
+
+
+def test_import_limit_and_batches(monkeypatch, clean_inbox):
+    ma.save_selected([A])
+    calls = _mail_inbox(monkeypatch, {i: (f"m{i}@x", _src(i)) for i in range(1, 26)})
+    r = ma.import_existing(limit=21)
+    assert (r["importiert"], r["gekappt"]) == (21, True)
+    assert [len(c) - 2 for c in calls[1:]] == [10, 10, 1]  # sources fetched 10 at a time
+    r = ma.import_existing(limit=21)
+    assert (r["importiert"], r["bereits"], r["gekappt"]) == (4, 21, False)
+
+
+def test_import_skips_oversized_mail(monkeypatch, clean_inbox):
+    ma.save_selected([A])
+    monkeypatch.setattr(ma, "MAX_MAIL_BYTES", 60)
+    _mail_inbox(monkeypatch, {1: ("m1@x", _src(1)), 2: ("m2@x", _src(2) + "x" * 100)})
+    r = ma.import_existing()
+    assert (r["importiert"], r["zu_gross"]) == (1, 1) and ma.imported_ids() == {"m1@x"}
+
+
+def test_api_import(client, monkeypatch, clean_inbox):
+    ma.save_selected([A])
+    _mail_inbox(monkeypatch, {1: ("m1@x", _src(1))})
+    r = client.post("/api/mailkonten/import")
+    assert r.status_code == 200 and r.json()["importiert"] == 1
+    _mail_inbox(monkeypatch, {}, running=False)
+    r = client.post("/api/mailkonten/import")
+    assert r.status_code == 503 and "nicht geöffnet" in r.json()["fehler"]

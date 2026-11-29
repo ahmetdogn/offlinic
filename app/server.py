@@ -534,6 +534,16 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
         store.audit("mailkonten", f"{len(ids)} verbunden")
         return {"verbunden": ids}
 
+    @app.post("/api/mailkonten/import")
+    def mail_accounts_import():
+        """Save mail already in the ticked accounts' inboxes (last 30 days); rules only see new mail."""
+        try:
+            res = mailaccounts.import_existing()
+        except mailaccounts.MailUnavailable as e:
+            raise HTTPException(503, str(e))
+        store.audit("mailkonten_import", f"{res['importiert']} importiert, {res['bereits']} bereits da")
+        return res
+
     @app.get("/api/cockpit")
     def cockpit():
         if analytics is None:

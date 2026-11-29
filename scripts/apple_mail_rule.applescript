@@ -2,10 +2,13 @@
 -- Saves the raw source of a message as an .eml file into Offlinic's inbox/mail/, but only if the
 -- message's Mail account is selected in Offlinic (Mail accounts dialog -> var/mail_accounts.txt).
 -- No selection: nothing is saved. Apple Mail fetches the mail; Offlinic never opens a connection.
--- Installed by scripts/install_apple_mail_rule.sh, which fills in the two paths below.
+-- Each saved Message-ID is appended to var/mail_imported.txt, so Offlinic's "Import existing mails"
+-- does not save it a second time.
+-- Installed by scripts/install_apple_mail_rule.sh, which fills in the paths below.
 
 property inboxMail : "__OFFLINIC_INBOX_MAIL__"
 property accountsFile : "__OFFLINIC_ACCOUNTS_FILE__"
+property importedFile : "__OFFLINIC_IMPORTED_FILE__"
 
 using terms from application "Mail"
 	on perform mail action with messages theMessages for rule theRule
@@ -53,4 +56,8 @@ on saveMessage(m)
 		error errMsg
 	end try
 	do shell script "chmod 600 " & quoted form of partPath & " && mv " & quoted form of partPath & " " & quoted form of emlPath
+	try
+		tell application "Mail" to set mid to message id of m
+		do shell script "umask 077; printf '%s\\n' " & quoted form of mid & " >> " & quoted form of importedFile
+	end try
 end saveMessage

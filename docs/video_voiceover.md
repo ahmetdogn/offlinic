@@ -40,8 +40,8 @@ Click "Sort in", then:
 > Same model, / same prompt, / same Mac.
 
 ## 1:20 – The numbers *(eval slide `docs/video_eval_slide.html`; stay on it)*
-> On eighty hand-written messages it never saw, / nineteen of them emergencies: /
-> the base model catches **fifteen**, / ours catches **all nineteen**, /
+> On eighty hand-written messages it never saw: /
+> emergencies caught go from **fifteen** of nineteen / to **nineteen** of nineteen, /
 > with **zero** false alarms. /
 > The cloud model Gemini also gets nineteen, / and our data **never** leaves the device.
 

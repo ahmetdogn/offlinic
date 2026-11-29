@@ -80,8 +80,8 @@ Same model, same prompt, same Mac.
 
 17
 00:01:20,000 --> 00:01:26,000
-On 80 hand-written messages it never saw, 19 emergencies:
-the base model catches 15, ours all 19,
+On 80 hand-written messages it never saw:
+emergencies caught go from 15 of 19 to 19 of 19,
 
 18
 00:01:26,000 --> 00:01:32,000

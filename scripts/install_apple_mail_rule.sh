@@ -9,6 +9,7 @@ INBOX="${OFFLINIC_INBOX_DIR:-$ROOT/inbox}"
 DATA="${OFFLINIC_DATA_DIR:-$ROOT/var}"
 MAIL_DIR="$INBOX/mail"
 ACCOUNTS_FILE="$DATA/mail_accounts.txt"
+IMPORTED_FILE="$DATA/mail_imported.txt"
 DEST_DIR="$HOME/Library/Application Scripts/com.apple.mail"
 DEST="$DEST_DIR/Offlinic.scpt"
 
@@ -22,6 +23,7 @@ tmp="$(mktemp -t offlinic-mail-rule).applescript"
 trap 'rm -f "$tmp"' EXIT
 sed -e "s|__OFFLINIC_INBOX_MAIL__|$(esc "$MAIL_DIR")|" \
     -e "s|__OFFLINIC_ACCOUNTS_FILE__|$(esc "$ACCOUNTS_FILE")|" \
+    -e "s|__OFFLINIC_IMPORTED_FILE__|$(esc "$IMPORTED_FILE")|" \
     "$ROOT/scripts/apple_mail_rule.applescript" > "$tmp"
 osacompile -o "$DEST" "$tmp"
 

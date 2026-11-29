@@ -278,6 +278,7 @@
         <div id="tfa-qr-block" hidden>
           <img id="tfa-qr" class="tfa__qr" alt="QR">
           <p class="ofl-caption"><span data-i18n="tfa.app.manual"></span> <code id="tfa-secret"></code></p>
+          <p class="ofl-caption tfa__warn" id="tfa-entry"></p>
           <div class="tfa__row">
             <input class="input" id="tfa-app-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-i18n-placeholder="tfa.code">
             <button type="button" class="ofl-btn ofl-btn--primary ofl-btn--sm" id="tfa-app-activate" data-i18n="tfa.app.activate"></button>
@@ -307,6 +308,7 @@
 
       <section class="tfa__step" id="tfa-off" hidden>
         <h3 class="ofl-heading" data-i18n="tfa.off.title"></h3>
+        <p class="ofl-caption muted" id="tfa-entry-now"></p>
         <div class="tfa__row">
           <input class="input" id="tfa-off-pin" type="password" inputmode="numeric" maxlength="8" data-i18n-placeholder="tfa.pin">
           <input class="input" id="tfa-off-code" inputmode="numeric" maxlength="6" data-i18n-placeholder="tfa.code">
@@ -334,6 +336,14 @@
           <button type="button" class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="mk-reload" data-i18n="mk.reload"></button>
           <button type="button" class="ofl-btn ofl-btn--primary ofl-btn--sm" id="mk-save" data-i18n="mk.save"></button>
           <span class="ofl-caption muted" id="mk-saved" role="status"></span>
+        </div>
+      </section>
+      <section class="tfa__step">
+        <h3 class="ofl-heading" data-i18n="mk.import.title"></h3>
+        <p class="ofl-caption muted" data-i18n="mk.import.desc"></p>
+        <div class="tfa__row">
+          <button type="button" class="ofl-btn ofl-btn--secondary ofl-btn--sm" id="mk-import" data-i18n="mk.import.btn"></button>
+          <span class="ofl-caption muted" id="mk-import-state" role="status"></span>
         </div>
       </section>
       <p class="ofl-caption muted" data-i18n="mk.rule"></p>
