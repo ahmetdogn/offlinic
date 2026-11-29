@@ -23,7 +23,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] Video link near the top of `README.md` (one line, committed by B)
 - [ ] README top answers in 60 s: what is it, why offline, key number, how to run it
 - [ ] PDF attachments described consistently (already done, spot-check only): README "Safety net and limits", `docs/API.md`, `docs/EVAL.md` "Attachment check" + Limitations, `docs/TECH_STACK.md`, `docs/security/SECURITY.md` rows 16–17, `docs/QA_DRILL.md`, `docs/BRAND.md`, `docs/VIDEO_SCRIPT.md`, `docs/video_captions_en.srt`
-- [ ] Aikido rescan of the files changed since `f15207f` (`app/engine.py`, `ingest.py`, `server.py`, `store.py`, `pdftext.py`, `scripts/make_demo_pdf_mail.py`; list in `docs/security/SECURITY.md`), result added there; if no time: leave the "not yet rescanned" note as it is
+- [x] Aikido rescan of the files changed since `f15207f`: **done** at `845dd0d` (0 secrets, 0 new findings, 3 known false positives; no code change after that), "Follow-up rescan" in `docs/security/SECURITY.md` (#39)
 - [ ] README says "all data is synthetic", lists the partner technologies and links TECH_STACK, EVAL, API and SECURITY
 - [ ] No `.env`, `*.gguf` or secrets in the repo
 - [ ] Optional: tag the submitted commit: `git tag submission && git push origin submission`
@@ -35,7 +35,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] Project name **Offlinic**, tagline "Your practice inbox. Sorted by AI. Never online.", track **distil labs – Going Offline**
 - [ ] Repo link `https://github.com/ahmetdogn/offlinic` + Loom link
 - [ ] Partner technologies (≥ 4): distil labs, ClickHouse/chDB, Aikido, Gemini, Gradium (plus Tavily)
-- [ ] Side challenges, if the form asks: Aikido "Most Secure Build", ClickHouse "Best Build on ClickHouse"
+- [ ] Side challenges, if the form asks (all six apply): Aikido "Most Secure Build", ClickHouse "Best Build on ClickHouse", Gradium "Best use of voice with Gradium" (voicemail audio test set + demo voicemails), Google DeepMind "Best use of Gemini" (cloud comparison in the eval), Tavily "Best use of Tavily" (safety-net audit against official health sites), Vonage "Lock It Down with 2FA" (2FA with SMS recovery)
 - [ ] Both team members with name and GitHub account
 - [ ] **Open both links in an incognito window, logged out**: repo publicly readable, Loom set to "anyone with the link"
 - [ ] Submit, **screenshot the confirmation**, share it in the team chat
