@@ -220,3 +220,4 @@ pre { margin: 0; padding: var(--space-2); max-height: 200px; overflow: auto; whi
 .tfa__row .input { flex: 1 1 140px; min-width: 0; }
 .tfa__qr { display: block; width: 180px; height: 180px; margin: var(--space-2) 0; background: #fff; border-radius: 8px; }
 .tfa code { font-size: .85em; word-break: break-all; user-select: all; }
+.tfa__onboard { margin: 0 0 var(--space-2); padding: var(--space-3); border-radius: 8px; background: var(--prio-niedrig-soft); }

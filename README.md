@@ -142,7 +142,7 @@ open Offlinic.app                # or double-click Offlinic.app / drag it to the
 
 Turn Wi-Fi off first if you like: nothing changes. On first start you choose a 4–8 digit PIN.
 
-**Two-factor login (optional, 🛡 in the top bar).** PIN + 6-digit code from any authenticator app.
+**Two-factor login (optional; offered right after the first PIN, later via 🛡 in the top bar).** PIN + 6-digit code from any authenticator app (the same QR code can go on several phones, e.g. practice phone and staff).
 The code is checked on the Mac (RFC 6238), so login still works with Wi-Fi off. With Vonage set up
 (`scripts/vonage_setup.sh`, key + secret into the Keychain), the owner's mobile number is first
 confirmed by a Vonage Verify SMS code, and "Kein Handy-Code? Code per SMS" on the login screen is

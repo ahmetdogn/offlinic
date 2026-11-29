@@ -258,6 +258,7 @@ $("pin-form").addEventListener("submit", async (ev) => {
       return;
     }
     await loggedIn(r.token);
+    if (first) await openTfa(true);  // first start: offer 2FA right after the PIN (skippable)
   } catch (e) {
     $("pin-error").textContent = e.message; $("pin-input").select();
   }
@@ -286,13 +287,17 @@ async function tfaRefresh() {
   $("tfa-app").hidden = st.aktiv; $("tfa-off").hidden = !st.aktiv;
   $("tfa-phone").hidden = st.aktiv && !!st.telefon;
 }
-$("btn-2fa").addEventListener("click", async () => {
+// onboarding = true right after the first PIN was set: same dialog, framed as a setup step with "Later".
+async function openTfa(onboarding) {
   const dlg = $("dlg-2fa");
   $("tfa-qr-block").hidden = true; $("tfa-phone-code-row").hidden = true;
   for (const id of ["tfa-pin", "tfa-app-code", "tfa-phone-code", "tfa-off-pin", "tfa-off-code"]) $(id).value = "";
+  $("tfa-onboard").hidden = !onboarding;
+  $("tfa-close").textContent = t(onboarding ? "tfa.later" : "add.close");
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
   await tfaRefresh();
-});
+}
+$("btn-2fa").addEventListener("click", () => openTfa(false));
 $("tfa-close").addEventListener("click", () => $("dlg-2fa").close());
 async function tfaDo(fn) {
   $("tfa-error").textContent = "";
@@ -322,6 +327,7 @@ $("tfa-app-activate").addEventListener("click", () => tfaDo(async () => {
   const r = await api("/api/2fa/aktivieren", {json: {code: $("tfa-app-code").value.trim()}});
   $("tfa-qr-block").hidden = true; $("tfa-qr").removeAttribute("src"); $("tfa-secret").textContent = "";
   toast(t(r.ohne_wiederherstellung ? "tfa.app.onNoRecovery" : "tfa.app.on"), 6000);
+  if (!$("tfa-onboard").hidden) { $("dlg-2fa").close(); return; }  // onboarding done
   await tfaRefresh();
 }));
 $("tfa-off-btn").addEventListener("click", () => tfaDo(async () => {
