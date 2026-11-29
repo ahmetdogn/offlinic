@@ -189,7 +189,7 @@ each one against the code. All 6 are false positives, and none needed a code cha
 
 | Finding (Aikido score) | Location | Why it is not exploitable |
 |---|---|---|
-| SQL injection via f-string (85) | `app/store.py:176` | Column names come from a fixed dict in code; all values are bound as `?` parameters |
+| SQL injection via f-string (85) | `app/store.py:180` | Column names come from a fixed dict in code; all values are bound as `?` parameters |
 | SQL injection via f-string (85) | `app/analytics.py:384` | Table name is sanitised and matched against `_SAFE_NAME`; the temp path is quoted with `_q()`; eval/bench analytics only |
 | File inclusion (50) | `app/analytics.py:380` | Writes to a temp file whose name we build ourselves; no user path |
 | File inclusion (50) | `app/server.py:339` | Only the basename is used, the path is resolved and must have the uploads dir as parent |
@@ -203,6 +203,17 @@ Changed **after** this rescan and **not yet rescanned**: the safety net reading 
 (`782331d`: `app/engine.py`, `app/ingest.py`, `app/server.py`), the list view without attachment
 texts (`app/store.py`), and `scripts/make_demo_pdf_mail.py`. None adds a parser, network call, shell
 or file path from input; rescan them with the command below before calling the scan final.
+
+**Follow-up rescan (2026-11-29, commit `845dd0d`): done, scan is final.** A local Aikido SAST + secrets +
+IaC scan (Aikido MCP `aikido_scan_paths`) of the 28 code files changed since `b71c748`, which includes every
+file listed above (`app/engine.py`, `app/ingest.py`, `app/server.py`, `app/store.py`,
+`scripts/make_demo_pdf_mail.py`) plus `app/tests/test_attachments.py`, `app/ui/app.js` and
+`eval/check_attachments.py`: **0 secrets, 0 new findings.** It found 3 matches, all already in the table
+above and re-checked against the current code. `app/store.py` moved the f-string `INSERT` to line 180. In
+`app/vonage_verify.py` the `request_id` in the URL path is checked against `_RID` before use. No code file
+changed after `845dd0d` (only docs, captions and review files), so the result holds for the submitted
+build. Not covered: the Aikido repo feed (GitHub app scans incl. dependencies and licenses), because MCP
+feed access is disabled for the workspace. Check it in the Aikido dashboard.
 
 ## How to verify yourself
 
