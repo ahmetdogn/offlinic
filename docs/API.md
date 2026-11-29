@@ -176,6 +176,13 @@ endpoints above right away. Order used by `app/ui/app.js` (`openTfa(true)`):
 3. `POST /api/2fa/einrichten {"pin"}` → show the QR → `POST /api/2fa/aktivieren {"code"}` → close the dialog.
 
 The user may skip it ("Später"); nothing is stored then, and 2FA stays off until set up via 🛡.
+
+**Data leaving the Mac.** Only `POST /api/2fa/telefon` and `POST /api/login/2fa/sms` contact Vonage
+(`api.nexmo.com`), and they send only the phone number, the brand "Offlinic", locale and code length.
+The number is personal data (not health data), so a practice that uses them needs a data processing
+agreement with Vonage (GDPR Art. 28); not concluded by us, that is the practice's step
+([docs/security/SECURITY.md](security/SECURITY.md) "Known limitations"). Every other endpoint stays on
+the Mac.
 `401` from `/api/2fa/*` means a wrong PIN or code here, not an expired session: show the message, do
 not return to the PIN screen.
 
