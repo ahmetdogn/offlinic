@@ -15,7 +15,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] Key number **3/11 → 10/11** on screen for at least 3 s: film `docs/video_eval_slide.html` full screen (or use `docs/video_eval_slide.png`)
 - [ ] English captions for every German UI moment: load `docs/video_captions_en.srt` (22 cues, incl. the PDF lab report at 1:38–1:50); re-time if the cut differs from the shot list
 - [ ] **No 2FA QR code, no secret, no SMS code** on screen
-- [ ] No claim that the safety net covers attachments, that scans/photos are read (no OCR), or that the held-out eval numbers include attachments (the attachment check is separate)
+- [ ] No claim that the safety net covers attachments, that scans/photos are read (no OCR), or that the held-out eval numbers include attachments (the attachment check is separate). The attachment-check result (PASS 14/14, PDF-only emergency red) is **Q&A only**: not in the video, the captions or the eval slide (one tested case; `docs/VIDEO_SCRIPT.md` "Do not")
 - [ ] Length **≤ 2:00**, audio understandable, opens with the problem, not the logo
 
 ## 12:45–13:00 – repo final
@@ -42,7 +42,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 
 ## After submission
 - [ ] No more commits to `main` (or only after asking the organizers)
-- [ ] Go through the answers in `docs/QA_DRILL.md` out loud once (new: attachments, "did you test attachments?", malicious PDF, English pivot, no OCR)
+- [ ] Go through the answers in `docs/QA_DRILL.md` out loud once (new: attachments, "did you test attachments?", "what if the emergency is only in the PDF?", malicious PDF, English pivot, no OCR; the short versions are in `docs/VIDEO_SCRIPT.md` "Likely Q&A on attachments")
 - [ ] Open the KBV link (~56,000 GPs) once and check the number
 - [ ] Finale pitch (5 min): Mac charged, fresh demo data, `--demo` ready
 
