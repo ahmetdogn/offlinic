@@ -141,10 +141,10 @@ Messages are encrypted at rest with SQLCipher (AES-256), key in the macOS Keycha
 PIN plus a 6-digit code from an authenticator app on the phone, checked on the Mac itself (RFC 6238), so login works with Wi-Fi off. If the phone is lost: PIN plus one of ten one-time recovery codes shown at setup, also checked offline [docs/security/SECURITY.md "Two-factor login (offline)"].
 
 **Why no SMS recovery?**
-We had it (Vonage Verify) and removed it on 29 Nov: it was the only outbound connection in the app, and "never online" should hold without exceptions. Recovery codes are the standard offline alternative (GitHub, Google use them too), and the practice owner's phone number never leaves the practice [commit "2FA fully offline"].
+An early draft had SMS recovery; we removed it on 29 Nov: it was the only outbound connection in the app, and "never online" should hold without exceptions. Recovery codes are the standard offline alternative (GitHub, Google use them too), and the practice owner's phone number never leaves the practice [commit "2FA fully offline"].
 
 **Your tagline says "Never online". Is that true?**
-Yes, without exceptions: sorting, search, chat, transcription and the whole two-factor login (including recovery) work with Wi-Fi off, and the socket check finds 0 outbound connections [docs/security/evidence/]. We removed the one optional online step (Vonage SMS recovery) on 29 Nov and replaced it with offline recovery codes; the static check now fails if any SMS provider appears in `app/` [scripts/offline_check.sh].
+Yes, without exceptions: sorting, search, chat, transcription and the whole two-factor login (including recovery) work with Wi-Fi off, and the socket check finds 0 outbound connections [docs/security/evidence/]. We removed the one optional online step (SMS recovery) on 29 Nov and replaced it with offline recovery codes; the static check now fails if any SMS provider appears in `app/` [scripts/offline_check.sh].
 
 **Does 2FA break the offline promise?**
 No. Setup, login and recovery all run on the Mac. The static offline check allows no exception and fails if any SMS provider shows up in `app/` [scripts/offline_check.sh].
