@@ -19,6 +19,11 @@
 > code plus ten one-time recovery codes shown at setup. No phone number step, no Vonage key needed.
 > The login screen now has "Phone lost? Use a recovery code" under the code field (visible in the 0:22 shot).
 >
+> **⚠ Change Sun 29 Nov (commit 61ba99c): low-code warning.** At 2 or fewer unused recovery codes, a
+> notice appears right after every 2FA login ("Only {n} recovery codes left …") for 10 s. With a fresh
+> setup (10 codes, or 9 after the optional dry run) it does not appear. If it would, it lands exactly
+> in the 0:22 shot: see the setup list.
+>
 > **⚠ Change Sun ~01:45 (commit f51333d): 2FA onboarding.** On a fresh start the 2FA dialog now opens
 > by itself right after "Save PIN" ("Secure the practice inbox", button "Later"). The setup list below
 > uses it. Not filmed (no time in 2:00): show it live in the pitch / Q&A if asked about 2FA setup.
@@ -72,6 +77,9 @@ a stopwatch.
 - [ ] Optional, off camera: log in once with PIN → "Phone lost? Use a recovery code" → one code from the
       paper (format `abcde-fghjk`) → inbox opens; cross that code out (each works once). 🛡 then shows
       "9 recovery codes left". Log out again
+- [ ] Before recording, 🛡 must show **3 or more** recovery codes left (no highlighted warning). Otherwise
+      the "Only {n} recovery codes left" notice pops up right after the 0:22 login: create a new set in 🛡
+      (PIN + app code), write the new codes on paper, throw the old paper away
 - [ ] **PDF demo mail** (app running): `.venv/bin/python scripts/make_demo_pdf_mail.py` → within ~2 s the
       inbox shows "Labor Nord – Laborbefund Muster, Erika" with a 📎 badge. Open it, expand the PDF text under
       "Attachments", press **Translate → English** once: mail and PDF text both in English (needs the chat model;
@@ -135,6 +143,8 @@ a stopwatch.
 - *"What if someone guesses a recovery code?"* Each is 10 characters from 31 letters and digits
   (about 49 bits), stored only as a scrypt hash, works once, and only after the correct PIN. Wrong codes
   count against the same escalating lockout as wrong PINs (docs/security/SECURITY.md).
+- *"What if the recovery codes run out?"* At 2 or fewer left, the app warns right after every login
+  and in 🛡; a new set needs the PIN and the current app code (docs/security/SECURITY.md).
 - *"Phone and codes both lost?"* Then 2FA can no longer be passed: someone with admin access to the Mac
   resets it (`var/twofa.json`); we say that openly rather than add a weaker back door
   (docs/security/SECURITY.md "Known limitations").
