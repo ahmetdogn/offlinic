@@ -56,3 +56,17 @@ def test_anrufen_without_number(client, monkeypatch):
     nid = wait_job(client, job["job_id"])["nachricht_id"]
     assert client.get(f"/api/nachricht/{nid}").json()["nummern"] == []
     assert client.post(f"/api/nachricht/{nid}/anrufen", json={}).status_code == 404
+
+
+def test_heute_gives_open_emergencies_their_numbers(client):
+    r = client.post("/api/classify?model=tuned", json={"speichern": True, "nachricht": {
+        "kanal": "voicemail", "absender": "+49 176 55123390", "betreff": "",
+        "text": "Mein Mann hat starken Druck auf der Brust und schwitzt, bitte sofort zurückrufen."}}).json()
+    assert r["final_prioritaet"] == "notfall"
+    msgs = client.get("/api/heute").json()["nachrichten"]
+    m = next(x for x in msgs if x["id"] == r["id"])
+    assert m["nummern"] == [{"anzeige": "+49 176 55123390", "wahl": "+4917655123390"}]
+    assert all("nummern" not in x for x in msgs if x["final_prioritaet"] != "notfall")
+    client.post(f"/api/nachricht/{r['id']}/erledigt")
+    m = next(x for x in client.get("/api/heute").json()["nachrichten"] if x["id"] == r["id"])
+    assert "nummern" not in m
