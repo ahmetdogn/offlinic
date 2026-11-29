@@ -202,7 +202,9 @@ a phone channel; it receives the phone number and nothing else.
 "Später" skips it; 🛡 in the top bar opens the same dialog any time (set up, change, turn off).
 Without Vonage set up, 2FA works with the app code alone (no SMS recovery).
 **GDPR:** the owner's mobile number is personal data (not health data, and no patient data goes to
-Vonage). A practice that turns on SMS recovery needs a data processing agreement with Vonage
+Vonage). Exactly what Vonage receives: to send a code, the phone number, the brand "Offlinic",
+language and code length; to check a code, only Vonage's request ID and the entered code (four
+endpoints, all on request: [docs/API.md](docs/API.md), "Data leaving the Mac"). A practice that turns on SMS recovery needs a data processing agreement with Vonage
 (GDPR Art. 28) and should check where Vonage processes the data; we have not concluded one, that is
 the practice's step. Without SMS recovery nothing leaves the Mac.
 
