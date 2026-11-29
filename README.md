@@ -223,6 +223,23 @@ and removes QR and recovery codes from the page as soon as the dialog closes. Re
 Drop files into `inbox/mail/` (`.eml`, `.json`) or `inbox/voicemail/` (`.wav`, `.m4a`, `.mp3`, …)
 and they appear within seconds.
 
+### Connect a mailbox (Apple Mail rule)
+
+Offlinic never fetches mail itself. Apple Mail (IMAP: Gmail, IONOS, T-Online, …) does, and a mail
+rule saves every new message as an `.eml` into `inbox/mail/`. Offlinic only reads that folder.
+
+1. `./scripts/install_apple_mail_rule.sh` installs the action script into
+   `~/Library/Application Scripts/com.apple.mail/Offlinic.scpt` (honours `OFFLINIC_INBOX_DIR`).
+2. Apple Mail → Settings → Rules → **Add Rule**: *If* `Account` is the practice mailbox,
+   *perform* `Run AppleScript` → `Offlinic`.
+3. Mail asks whether to apply the rule to existing messages: **Apply** imports the current inbox
+   once, **Don't Apply** starts with new mail only. Later, select messages and use
+   Message → Apply Rules (⌥⌘L) to import them by hand.
+
+The script writes to a `.part` file and renames it to `.eml` when complete, so the watcher never
+reads a half-written mail. Files are created owner-only (`0600`). Applying the rule twice to the
+same message imports it twice.
+
 ## Demo in 6 steps
 
 1. **Wi-Fi off.** Show the menu bar, then `scripts/offline_check.sh`: 0 outbound connections.
