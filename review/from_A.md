@@ -35,6 +35,10 @@
 > the 4B sorts the PDF cases. **Aikido:** the rescan this review lists as open is done, at `845dd0d` and
 > again at `270bfa3` (`docs/security/SECURITY.md`); commits after `270bfa3` (4B fixes, inbox archive,
 > mail accounts, 2FA revert) are not rescanned.
+> **Also 1.7B-only (A, Sun ~11:45):** the Gradium audio end-to-end result (3/5 → 5/5) and the Gemini
+> summary judge (2.67 → 3.60) were run with the 1.7B; README already says "not yet run for the 4B" for
+> audio. `review/SUBMISSION_TEXTS.md` (Gradium + Gemini side-challenge blocks) now marks both the same
+> way, and the checklist has a decision item before pasting: keep as marked, re-run for the 4B, or drop.
 
 I checked this at `790c899` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, secret scan, and a re-read of B's G5 evidence. The Wi-Fi-off run and the live UI steps come from **B's G5 GO** (Sun 09:30, demo Mac M2 Pro, `4e2c57d`, `review/from_B.md`). **No commit after `4e2c57d` touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`**, so B's run holds for the submitted code. My G5 NO-GO is superseded.
 
