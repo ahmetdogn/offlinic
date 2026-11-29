@@ -11,9 +11,11 @@
 > no general claim). Written up in `docs/EVAL.md` "Attachment check", README key numbers + limits,
 > `docs/QA_DRILL.md`, the video script (fact row + Q&A) and `review/SUBMISSION_CHECKLIST.md`.
 > **The result is Q&A only:** not in the video, the captions or the eval slide; the 1:38–1:50 shot
-> only shows a harmless lab report PDF being read and translated (captions cues 20–21). Still open for
-> PDFs: checklist step 5 (PDF mail translated with Wi-Fi off, time noted) and the Aikido rescan of the
-> files changed since `f15207f` (`docs/security/SECURITY.md`). Score unchanged until the rehearsal: 7.9.
+> only shows a harmless lab report PDF being read and translated (captions cues 20–21).
+> **PDF items closed by B's G5 GO (Sun 09:30, `review/from_B.md`):** step 5 "PDF mail sorted + translated
+> offline" ✅ (Labor Nord demo mail → Translate → English, mail + PDF text). Only the Aikido rescan of the
+> files changed since `f15207f` stays open (`docs/security/SECURITY.md`, optional before submission).
+> Score: see B's GO; this G5 NO-GO verdict is superseded by B's run.
 
 I checked this at `547805e` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, eval rescoring, secret scan. **Not run by me:** the rehearsal itself (app UI, real models, Wi-Fi off, demo Mac). G5 is a GO/NO-GO on the demo Mac. **No rehearsal evidence is in the repo yet.** The newest airplane evidence is `docs/security/evidence/lsof-20261128-230308.txt` (Sat 23:03). Since then, 2FA onboarding, PDF attachments (read by the sorter) and the safety-net input change have landed. `review/from_B.md` is still at G2 (Sun 00:10).
 
@@ -115,7 +117,7 @@ Everything below is on `main`. Please tick them off in `review/from_B.md`.
      **at14** (emergency written only inside a PDF: now the model's call alone, no rule backstop) and
      **at13** (discharge letter with past chest pain: should stay Befund, not notfall). If at14 fails,
      the video and Q&A must not mention emergencies in attachments (`docs/VIDEO_SCRIPT.md` setup list).
-   - ☐ **Still open:** translate shot dry run: `scripts/make_demo_pdf_mail.py` with the app running → open the Labor Nord
+   - ✅ **Done by B** (G5 step 5, Sun 09:30): translate shot dry run: `scripts/make_demo_pdf_mail.py` with the app running → open the Labor Nord
      mail → expand the PDF text → **Translate → English**: mail **and** PDF text in English. The
      1:38–1:50 shot now uses this mail (`e57b065`). Note the time of the first translation; it is cached
      afterwards, so do the dry run in the session you record in.
