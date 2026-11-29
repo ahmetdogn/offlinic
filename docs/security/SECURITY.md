@@ -18,6 +18,20 @@ read it through Offlinic. All data in this repository is synthetic.
                                            └────────────── no outbound sockets (lsof-verified) ───────┘
 ```
 
+## Two-factor login (Vonage)
+
+| Step | Network? | What happens |
+|---|---|---|
+| Set up recovery number | yes, once | `POST /api/2fa/telefon` → Vonage Verify v2 sends a 6-digit code by SMS (voice call after 120 s); `…/bestaetigen` checks it. Stored: number in `var/twofa.json` (600) |
+| Set up authenticator | no | PIN re-entered → random 160-bit TOTP secret, QR code rendered locally (segno) → first code confirms it → secret into the Keychain |
+| Daily login | **no** | `POST /api/login` with the correct PIN returns a 120 s ticket (not a session token); `POST /api/login/2fa` with the app code returns the token |
+| Recovery | yes, on demand | ticket (= correct PIN) + `POST /api/login/2fa/sms` → Vonage SMS to the verified number. Without the PIN nobody can trigger SMS to the owner's phone |
+
+Data sent to Vonage (`api.nexmo.com`): the phone number, the brand "Offlinic", locale and code length.
+No message content, no patient data. Credentials: Keychain item "Offlinic Vonage" (or env
+`VONAGE_API_KEY`/`VONAGE_API_SECRET`). The runtime socket audit (`offline_check.sh`) runs with 2FA off,
+and the static scan allows exactly this one module, lazily imported by `app/twofa.py`.
+
 ## Attack surface and mitigations
 
 | # | Threat | Mitigation | Where | Verified by |
@@ -26,7 +40,8 @@ read it through Offlinic. All data in this repository is synthetic.
 | 2 | Other machines on the practice LAN | Server binds `127.0.0.1` only, random port | `app/config.py` `HOST`, `app/main.py` | `test_server_binds_localhost_only`, lsof LISTEN lines |
 | 3 | Malicious website in the user's browser calls the local API (CSRF) | Every `/api` call needs `X-Offlinic-Token` (from PIN login, kept in JS memory); no CORS headers, so cross-origin JS can neither read the token nor send the header; `Origin` must be our own | `app/server.py` `guard`, `app/security.py` | `test_api_requires_token`, `test_cross_site_post_rejected`, `test_no_cors_headers` |
 | 4 | DNS rebinding (`evil.com` resolving to 127.0.0.1) | `Host` header must be `127.0.0.1:<port>` / `localhost:<port>`, else 421 | `host_ok()` | `test_dns_rebinding_host_header_rejected` |
-| 5 | Someone at the unlocked front-desk Mac | Local PIN at app start (scrypt, 600 file); 5 wrong PINs → 30 s lockout; no cloud 2FA **on purpose** (it would need the internet) | `app/security.py` `Auth` | `test_wrong_pin_and_lockout` |
+| 5 | Someone at the unlocked front-desk Mac | Local PIN at app start (scrypt, 600 file); 5 wrong PINs → 30 s lockout | `app/security.py` `Auth` | `test_wrong_pin_and_lockout` |
+| 5b | PIN seen over the shoulder / written on a sticky note | **Optional two-factor login** (see below): PIN + TOTP code from an authenticator app, checked offline; Vonage Verify SMS for confirming the recovery number and for recovery. Wrong codes share the PIN's escalating lockout; login tickets expire after 120 s / 5 tries; codes cannot be replayed; TOTP secret in the Keychain | `app/twofa.py`, `app/vonage_verify.py` | `app/tests/test_twofa.py` (RFC 6238 vectors, replay, lockout, ticket limit, SMS recovery, Vonage request contract) |
 | 6 | Data at rest on a lost/stolen Mac, copied backups | **SQLite encrypted with SQLCipher 4 (AES-256)**, FTS5 included; random 256-bit key in the **macOS login Keychain** (not derived from the 4-digit PIN, which would be brute-forced offline); `var/` mode 700, files 600; `secure_delete`; recommended: FileVault on | `app/store.py`, `app/keystore.py` | `test_database_encrypted_at_rest` (no plaintext in file, plain sqlite3 cannot open it), `test_files_are_owner_only` |
 | 7 | Malicious upload (exe renamed .wav, 500 MB, traversal filename) | Extension allow-list + **magic-byte sniffing**; 25 MB cap enforced while streaming; client filename ignored (random UUID name); ffmpeg decode with 5 min cap | `app/server.py` `voicemail`, `sniff_audio()` | `test_exe_renamed_to_wav_rejected`, `test_oversize_rejected`, `test_path_traversal_filename_ignored` |
 | 8 | Inbox folder tricks (symlink to `~/.ssh`, `../`) | Only regular, non-symlink files whose real parent IS the inbox folder; oversize/invalid → `inbox/abgelehnt/` | `safe_inbox_file()`, `app/ingest.py` | `test_inbox_symlink_and_traversal_rejected` |

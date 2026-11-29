@@ -127,6 +127,26 @@ Request `{"pin": "4711"}` (4–8 digits). Response `{"token": "..."}`.
 passes to the native window in the URL fragment (`#enroll=<code>`; headless: `OFFLINIC_ENROLL_CODE=` on stdout).
 Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN already set / not set yet · `429` locked for 30 s after 5 wrong PINs.
 
+**With two-factor login on**, a correct PIN returns no token but
+`{"zweiter_faktor": "totp", "ticket": "...", "gueltig_s": 120, "wiederherstellung_sms": true, "an": "+49 … 678"}`.
+Then (public endpoints, ticket instead of token):
+
+| Endpoint | Body | Response |
+|---|---|---|
+| `POST /api/login/2fa` | `{"ticket", "code"}` (authenticator, offline) | `{"token"}` |
+| `POST /api/login/2fa/sms` | `{"ticket"}` | sends a Vonage SMS to the verified number: `{"gesendet": true, "an"}` |
+| `POST /api/login/2fa/sms/pruefen` | `{"ticket", "code"}` | `{"token"}` |
+
+Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start over) · `429` lockout
+(shared with wrong PINs) · `502` no connection to Vonage · `503` Vonage not set up.
+
+### Two-factor settings (token required)
+
+`GET /api/2fa` → `{"aktiv", "telefon", "telefon_bestaetigt_am", "vonage_verfuegbar", …}` ·
+`POST /api/2fa/telefon {"telefon"}` (Vonage SMS) · `POST /api/2fa/telefon/bestaetigen {"code"}` ·
+`POST /api/2fa/einrichten {"pin"}` → `{"secret", "otpauth", "qr_svg"}` (show `qr_svg` only as an
+`<img>` data URL) · `POST /api/2fa/aktivieren {"code"}` · `POST /api/2fa/deaktivieren {"pin", "code"}`.
+
 ### GET /api/heute[?alle=true]
 
 All open messages (any day) plus messages done today. Sorted: open first, then `notfall` → `niedrig`,

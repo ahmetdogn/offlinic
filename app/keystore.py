@@ -74,3 +74,74 @@ def db_key(data_dir: Path) -> tuple[str, str]:
     with os.fdopen(fd, "w") as fh:
         fh.write(key)
     return key, "file"
+
+
+# --------------------------------------------------------------------------- small secrets (2FA)
+# Same rules as the database key: Keychain in production, a mode-600 file only for tests/CI.
+SECRET_SERVICE = "Offlinic secret"
+VONAGE_SERVICE = "Offlinic Vonage"  # account "vonage", password "<api_key>:<api_secret>"
+
+
+def _file_secrets_allowed() -> bool:
+    if os.environ.get("OFFLINIC_KEYCHAIN", "1") != "0":
+        return False
+    if os.environ.get("OFFLINIC_ALLOW_FILE_KEY", "0") != "1":
+        raise KeychainUnavailable("OFFLINIC_KEYCHAIN=0 requires OFFLINIC_ALLOW_FILE_KEY=1 (tests/CI only)")
+    return True
+
+
+def _secret_file(data_dir: Path, name: str) -> Path:
+    return Path(data_dir) / f"{name}.secret"
+
+
+def secret_get(data_dir: Path, name: str) -> str | None:
+    if _file_secrets_allowed():
+        f = _secret_file(data_dir, name)
+        return f.read_text().strip() if f.exists() else None
+    r = subprocess.run(["security", "find-generic-password", "-s", f"{SECRET_SERVICE}: {name}",
+                        "-a", _account(data_dir), "-w"], capture_output=True, text=True, timeout=10)
+    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+
+
+def secret_put(data_dir: Path, name: str, value: str) -> None:
+    if _file_secrets_allowed():
+        f = _secret_file(data_dir, name)
+        f.unlink(missing_ok=True)
+        fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(value)
+        return
+    r = subprocess.run(["security", "add-generic-password", "-s", f"{SECRET_SERVICE}: {name}",
+                        "-a", _account(data_dir), "-w", value, "-U",
+                        "-j", "Offlinic two-factor login secret."],
+                       capture_output=True, text=True, timeout=10)
+    if r.returncode != 0 or secret_get(data_dir, name) != value:
+        raise KeychainUnavailable("Keychain access failed; 2FA secret not stored.")
+
+
+def secret_delete(data_dir: Path, name: str) -> None:
+    if _file_secrets_allowed():
+        _secret_file(data_dir, name).unlink(missing_ok=True)
+        return
+    subprocess.run(["security", "delete-generic-password", "-s", f"{SECRET_SERVICE}: {name}",
+                    "-a", _account(data_dir)], capture_output=True, text=True, timeout=10)
+
+
+def vonage_credentials() -> tuple[str, str] | None:
+    """(api_key, api_secret) from VONAGE_API_KEY/VONAGE_API_SECRET, else the Keychain item that
+    scripts/vonage_setup.sh writes. None if Vonage is not set up (TOTP login still works)."""
+    key, sec = os.environ.get("VONAGE_API_KEY", ""), os.environ.get("VONAGE_API_SECRET", "")
+    if key and sec:
+        return key, sec
+    if os.environ.get("OFFLINIC_KEYCHAIN", "1") == "0":
+        return None
+    try:
+        r = subprocess.run(["security", "find-generic-password", "-s", VONAGE_SERVICE, "-a", "vonage", "-w"],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    val = r.stdout.strip()
+    if r.returncode != 0 or ":" not in val:
+        return None
+    k, s = val.split(":", 1)
+    return (k, s) if k and s else None

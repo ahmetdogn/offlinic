@@ -10,3 +10,4 @@ chdb>=3.0
 pytest>=8.3
 httpx>=0.28
 sqlcipher3>=0.6.5
+segno>=1.6          # QR code for the 2FA authenticator setup, generated locally

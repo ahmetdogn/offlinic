@@ -51,6 +51,7 @@ textarea.input { height: auto; padding: 8px 12px; resize: vertical; }
   font: 600 12px/1 var(--font-sans); white-space: nowrap; }
 .badge--mock { background: var(--prio-mittel-soft); color: var(--prio-mittel-fg); }
 .badge--warn { background: var(--prio-hoch-soft); color: var(--prio-hoch-fg); }
+.badge--ok { background: var(--prio-niedrig-soft); color: var(--text); }
 
 .layout { min-height: 0; display: grid; grid-template-columns: minmax(420px, 1fr) minmax(440px, 1.1fr); }
 .pane { min-height: 0; overflow: auto; padding: var(--space-5); }
@@ -209,3 +210,13 @@ pre { margin: 0; padding: var(--space-2); max-height: 200px; overflow: auto; whi
 /* "Show completed": marks where today's done messages start (they sort below the open ones) */
 .done-divider { margin: 14px 4px 6px; padding: 6px 10px; border-radius: 8px; font-weight: 600;
   font-size: 0.9rem; color: var(--text-muted, #8a9a96); background: var(--surface-2, rgba(127,127,127,.12)); border: 1px solid var(--border); }
+
+/* two-factor login */
+.tfa-login-links { display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.tfa__step { border-top: 1px solid var(--border, rgba(0,0,0,.1)); padding-top: var(--space-3); margin-top: var(--space-3); }
+.tfa__step h3 { margin: 0 0 var(--space-1); }
+.tfa__step p { margin: 0 0 var(--space-2); }
+.tfa__row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-top: var(--space-2); }
+.tfa__row .input { flex: 1 1 140px; min-width: 0; }
+.tfa__qr { display: block; width: 180px; height: 180px; margin: var(--space-2) 0; background: #fff; border-radius: 8px; }
+.tfa code { font-size: .85em; word-break: break-all; user-select: all; }

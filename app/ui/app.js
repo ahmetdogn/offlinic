@@ -182,10 +182,10 @@ async function api(path, opts = {}) {
   if (opts.json) headers["Content-Type"] = "application/json";
   const r = await fetch(path, {method: opts.method || (opts.json || opts.body ? "POST" : "GET"), headers,
     body: opts.json ? JSON.stringify(opts.json) : opts.body});
-  if (opts.raw) { if (r.status === 401) showPin(); if (!r.ok) throw new Error("HTTP " + r.status); return r; }
+  if (opts.raw) { if (r.status === 401) { S.tfa = null; showPin(); } if (!r.ok) throw new Error("HTTP " + r.status); return r; }
   let data = {};
   try { data = await r.json(); } catch (e) { /* non-JSON error page */ }
-  if (r.status === 401 && !path.startsWith("/api/login") && !path.startsWith("/api/pin")) { showPin(); }
+  if (r.status === 401 && !path.startsWith("/api/login") && !path.startsWith("/api/pin") && !path.startsWith("/api/2fa")) { S.tfa = null; showPin(); }
   if (!r.ok) { const err = new Error(data.fehler || `HTTP ${r.status}`); err.status = r.status; throw err; }
   return data;
 }
@@ -206,26 +206,129 @@ function showPin(keepInput) {
   if (!keepInput) { S.token = null; stopPolling(); }
   $("app").hidden = true; $("booting").hidden = true; $("pin").hidden = false;
   const first = S.status && S.status.pin_gesetzt === false;
+  const code = !!(S.tfa && S.tfa.ticket);  // second step of a 2FA login
+  $("pin-input").hidden = code; $("pin-input").required = !code;
+  $("code-input").hidden = !code; $("code-input").required = code; $("code-links").hidden = !code;
+  $("code-sms").hidden = !(code && S.tfa.sms && S.tfa.mode !== "sms");
+  if (code) {
+    const sms = S.tfa.mode === "sms";
+    $("pin-title").textContent = t(sms ? "tfa.login.titleSms" : "tfa.login.title");
+    $("pin-hint").textContent = sms ? t("tfa.login.hintSms", {an: S.tfa.an || ""}) : t("tfa.login.hint");
+    $("pin-submit").textContent = t("tfa.confirm");
+    if (!keepInput) { $("code-input").value = ""; setTimeout(() => $("code-input").focus(), 50); }
+    return;
+  }
   $("pin-title").textContent = t(first ? "pin.title.set" : "pin.title.enter");
   $("pin-hint").textContent = t(first ? "pin.hint.set" : "pin.hint.enter");
   $("pin-submit").textContent = t(first ? "pin.submit.set" : "pin.submit.enter");
   if (!keepInput) { $("pin-input").value = ""; $("pin-error").textContent = ""; setTimeout(() => $("pin-input").focus(), 50); }
 }
+async function loggedIn(token) {
+  S.token = token; S.tfa = null;
+  S.status.pin_gesetzt = true;
+  $("pin").hidden = true;
+  await waitReady();
+}
 $("pin-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  if (S.tfa && S.tfa.ticket) {  // step 2: authenticator code (offline) or Vonage SMS code
+    const code = $("code-input").value.trim();
+    try {
+      const path = S.tfa.mode === "sms" ? "/api/login/2fa/sms/pruefen" : "/api/login/2fa";
+      const r = await api(path, {json: {ticket: S.tfa.ticket, code}});
+      $("pin-error").textContent = "";
+      await loggedIn(r.token);
+    } catch (e) {
+      $("pin-error").textContent = e.message;
+      if (/PIN/.test(e.message)) { S.tfa = null; showPin(); $("pin-error").textContent = e.message; }
+      else $("code-input").select();
+    }
+    return;
+  }
   const pin = $("pin-input").value.trim();
   const first = S.status && S.status.pin_gesetzt === false;
   try {
     const enroll = (new URLSearchParams(location.hash.replace(/^#/, ""))).get("enroll") || "";
     const r = await api(first ? "/api/pin" : "/api/login", {json: first ? {pin, enroll} : {pin}});
-    S.token = r.token;
-    S.status.pin_gesetzt = true;
-    $("pin").hidden = true;
-    await waitReady();
+    if (r.zweiter_faktor) {
+      S.tfa = {ticket: r.ticket, sms: r.wiederherstellung_sms, an: r.an, mode: "app"};
+      $("pin-error").textContent = "";
+      showPin();
+      return;
+    }
+    await loggedIn(r.token);
   } catch (e) {
     $("pin-error").textContent = e.message; $("pin-input").select();
   }
 });
+$("code-sms").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/login/2fa/sms", {json: {ticket: S.tfa.ticket}});
+    S.tfa.mode = "sms"; S.tfa.an = r.an || S.tfa.an;
+    $("pin-error").textContent = "";
+    showPin();
+  } catch (e) { $("pin-error").textContent = e.message; }
+});
+$("code-back").addEventListener("click", () => { S.tfa = null; showPin(); });
+
+// ------------------------------------------------------------------ two-factor settings dialog
+async function tfaRefresh() {
+  $("tfa-error").textContent = "";
+  let st;
+  try { st = await api("/api/2fa"); } catch (e) { $("tfa-error").textContent = e.message; return; }
+  S.tfaInfo = st;
+  $("tfa-badge").textContent = t(st.aktiv ? "tfa.on" : "tfa.offState");
+  $("tfa-badge").className = "badge " + (st.aktiv ? "badge--ok" : "badge--warn");
+  $("tfa-phone-state").textContent = st.telefon ? t("tfa.phone.done", {an: st.telefon})
+    : (st.vonage_verfuegbar ? "" : t("tfa.phone.noVonage"));
+  $("tfa-phone-send").disabled = !st.vonage_verfuegbar;
+  $("tfa-app").hidden = st.aktiv; $("tfa-off").hidden = !st.aktiv;
+  $("tfa-phone").hidden = st.aktiv && !!st.telefon;
+}
+$("btn-2fa").addEventListener("click", async () => {
+  const dlg = $("dlg-2fa");
+  $("tfa-qr-block").hidden = true; $("tfa-phone-code-row").hidden = true;
+  for (const id of ["tfa-pin", "tfa-app-code", "tfa-phone-code", "tfa-off-pin", "tfa-off-code"]) $(id).value = "";
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  await tfaRefresh();
+});
+$("tfa-close").addEventListener("click", () => $("dlg-2fa").close());
+async function tfaDo(fn) {
+  $("tfa-error").textContent = "";
+  try { await fn(); } catch (e) { $("tfa-error").textContent = e.message; }
+}
+$("tfa-phone-send").addEventListener("click", () => tfaDo(async () => {
+  const r = await api("/api/2fa/telefon", {json: {telefon: $("tfa-phone-input").value.trim()}});
+  $("tfa-phone-code-row").hidden = false; $("tfa-phone-code").focus();
+  toast(t("tfa.sms.sent", {an: r.an}));
+}));
+$("tfa-phone-confirm").addEventListener("click", () => tfaDo(async () => {
+  await api("/api/2fa/telefon/bestaetigen", {json: {code: $("tfa-phone-code").value.trim()}});
+  $("tfa-phone-code-row").hidden = true;
+  toast(t("tfa.phone.ok"));
+  await tfaRefresh();
+}));
+$("tfa-app-begin").addEventListener("click", () => tfaDo(async () => {
+  const r = await api("/api/2fa/einrichten", {json: {pin: $("tfa-pin").value.trim()}});
+  $("tfa-pin").value = "";
+  // Server-generated SVG (segno, local). Shown via a data: URL in <img>, never inserted as markup.
+  $("tfa-qr").hidden = !r.qr_svg;
+  if (r.qr_svg) $("tfa-qr").src = "data:image/svg+xml;base64," + btoa(r.qr_svg);
+  $("tfa-secret").textContent = r.secret;
+  $("tfa-qr-block").hidden = false; $("tfa-app-code").focus();
+}));
+$("tfa-app-activate").addEventListener("click", () => tfaDo(async () => {
+  const r = await api("/api/2fa/aktivieren", {json: {code: $("tfa-app-code").value.trim()}});
+  $("tfa-qr-block").hidden = true; $("tfa-qr").removeAttribute("src"); $("tfa-secret").textContent = "";
+  toast(t(r.ohne_wiederherstellung ? "tfa.app.onNoRecovery" : "tfa.app.on"), 6000);
+  await tfaRefresh();
+}));
+$("tfa-off-btn").addEventListener("click", () => tfaDo(async () => {
+  await api("/api/2fa/deaktivieren", {json: {pin: $("tfa-off-pin").value.trim(), code: $("tfa-off-code").value.trim()}});
+  $("tfa-off-pin").value = ""; $("tfa-off-code").value = "";
+  toast(t("tfa.off.done"));
+  await tfaRefresh();
+}));
 async function waitReady() {
   $("booting").hidden = false;
   for (;;) {
@@ -241,7 +344,7 @@ async function waitReady() {
   setView(S.view);
   startPolling();
 }
-$("btn-logout").addEventListener("click", async () => { try { await api("/api/logout", {method: "POST"}); } catch (e) { /* ignore */ } showPin(); });
+$("btn-logout").addEventListener("click", async () => { try { await api("/api/logout", {method: "POST"}); } catch (e) { /* ignore */ } S.tfa = null; showPin(); });
 $("btn-theme").addEventListener("click", () => {
   const order = ["light", "dark", "contrast"];
   const next = order[(order.indexOf(window.offlinicTheme.get()) + 1) % order.length];
