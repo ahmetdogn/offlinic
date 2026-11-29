@@ -27,13 +27,13 @@ One Python process: a pywebview window → FastAPI on 127.0.0.1 only → models 
 ## Results
 60 hand-written held-out messages plus 20 adversarial ones, never used in training; same prompt and parser for every model.
 - Shipped 4B, emergencies caught: base **15/19 → fine-tuned 19/19** (held-out 10/11 → 11/11, hidden emergencies and prompt injections 5/8 → 8/8), 0 false alarms in 49 routine messages (Gemini in the cloud: 11/11, but the data leaves the device). The base 4B rated stroke signs and a misspelled chest-pain voicemail only "high".
-- 4B priority 77% → 87%, deadline 87% → 93%, valid JSON 60/60; distil labs score 0.799 → **0.940, above the teacher (0.931)**
+- 4B priority 77% → 87%, deadline 87% → 93%, valid JSON 60/60; distil labs score 0.799 → **0.940, on par with the teacher (0.931 ±0.004)**
 - The 1.7B shows the training effect most clearly: emergencies 3/11 → 10/11, valid JSON 6/60 → 60/60, hidden emergencies 0/8 → 8/8, real phone audio end to end 3/5 → 5/5
 - ~6 s per message on an 8 GB MacBook (one copy of the 4B serves sorting and chat); €0 API cost vs $2.73 per 1,000 messages for Gemini
 - 0 outbound connections, measured with lsof while classifying, transcribing and chatting with Wi-Fi off
 
 ## Partner technologies
-- **distil labs:** turned 57 hand-written seeds into 3,598 validated training rows over three iterations, measured the teacher target, and trained a sweep of six students; the best, Qwen3-4B-Instruct (0.940, above the teacher's 0.931), runs in the app as a LoRA adapter.
+- **distil labs:** turned 57 hand-written seeds into 3,598 validated training rows over three iterations, measured the teacher target, and fine-tuned seven small models; the best, Qwen3-4B-Instruct (0.940, on par with the teacher's 0.931 within noise), runs in the app as a LoRA adapter.
 - **ClickHouse (chDB):** embedded in the app for the practice cockpit (volume per category, emergencies, response times, model latency) and for eval and benchmark runs as tables. Runs offline.
 - **Aikido:** scans the repo for code, dependencies, secrets and IaC. The repo scan is at 0 critical / 0 high / 0 medium / 0 low after fixes; before/after in `docs/security/SECURITY.md`.
 - **Gemini:** development and evaluation only. It drafted hard training examples (corrected by hand), served as the cloud comparison model, and acted as the summary judge. Never used in the app.

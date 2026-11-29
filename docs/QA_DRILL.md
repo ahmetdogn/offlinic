@@ -8,7 +8,7 @@ If a judge asks for something we have not measured, say so: "we have not measure
 
 One or two sentences to say out loud; the detailed answers with sources follow below.
 
-**Numbers to know by heart:** shipped 4B, emergencies caught on 60 hand-written held-out + 20 adversarial messages: **base 15 of 19 → ours 19 of 19** (held-out 10 → 11 of 11, adversarial 5 → 8 of 8), zero false alarms in 49 routine messages; Gemini (cloud) 11 of 11 · priority 77 → 87 %, deadline 87 → 93 % · distil labs score **0.94, above the teacher's 0.93** · about **6 seconds** per message on an 8 GB M1 · **zero** outbound connections. The 1.7B shows the training effect most clearly: **3 of 11 → 10 of 11**, valid JSON **6 of 60 → 60 of 60**, hidden emergencies **0 of 8 → 8 of 8**, real audio 3 of 5 → 5 of 5.
+**Numbers to know by heart:** shipped 4B, emergencies caught on 60 hand-written held-out + 20 adversarial messages: **base 15 of 19 → ours 19 of 19** (held-out 10 → 11 of 11, adversarial 5 → 8 of 8), zero false alarms in 49 routine messages; Gemini (cloud) 11 of 11 · priority 77 → 87 %, deadline 87 → 93 % · distil labs score **0.94, on par with the teacher's 0.93** (within noise, not better) · about **6 seconds** per message on an 8 GB M1 · **zero** outbound connections. The 1.7B shows the training effect most clearly: **3 of 11 → 10 of 11**, valid JSON **6 of 60 → 60 of 60**, hidden emergencies **0 of 8 → 8 of 8**, real audio 3 of 5 → 5 of 5.
 
 **The model**
 - *Why not just rules or regex?* "Rules alone catch 7 of 11 emergencies and can't sort anything else. We keep them only as a safety net that can raise a message, never lower it."
