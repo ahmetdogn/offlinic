@@ -15,8 +15,9 @@
 > **⚠ Change Sun (PR #31): new 2FA shot at 0:22–0:30.** Login with PIN + authenticator code while
 > Wi-Fi is off; Today shot shortened to 10 s.
 >
-> **⚠ Change Sun 29 Nov: Vonage SMS removed.** 2FA is now fully offline: authenticator code plus ten
-> one-time recovery codes shown at setup. No phone number step, no Vonage key needed.
+> **⚠ Change Sun 29 Nov (commit 2af0811): Vonage SMS removed.** 2FA is now fully offline: authenticator
+> code plus ten one-time recovery codes shown at setup. No phone number step, no Vonage key needed.
+> The login screen now has "Phone lost? Use a recovery code" under the code field (visible in the 0:22 shot).
 >
 > **⚠ Change Sun ~01:45 (commit f51333d): 2FA onboarding.** On a fresh start the 2FA dialog now opens
 > by itself right after "Save PIN" ("Secure the practice inbox", button "Later"). The setup list below
@@ -63,9 +64,14 @@ a stopwatch.
 - [ ] **Fresh demo inbox, Wi-Fi still ON:** quit the app, `mv var var.bak` (keeps the real data), `./start.command --demo`,
       choose the PIN → the **2FA dialog opens by itself** ("Secure the practice inbox"):
       1. PIN → "Show QR code" → scan with the phone's authenticator app → enter the code → "Turn on"
-      2. recovery codes appear → "I have saved them" (dialog closes; do not film the codes)
+      2. ten recovery codes appear → **write them on paper** (no photo, no screenshot), keep the paper
+         out of camera view → "I have saved them" (dialog closes; do not film the codes).
+         Throw away codes from earlier setups: a fresh `var` makes them invalid
       Then wait until the queue is empty, log out (⏻). Phone with the authenticator app next to the Mac
 - [ ] Check once: log in with PIN + app code works (still Wi-Fi on is fine), log out again
+- [ ] Optional, off camera: log in once with PIN → "Phone lost? Use a recovery code" → one code from the
+      paper (format `abcde-fghjk`) → inbox opens; cross that code out (each works once). 🛡 then shows
+      "9 recovery codes left". Log out again
 - [ ] **PDF demo mail** (app running): `.venv/bin/python scripts/make_demo_pdf_mail.py` → within ~2 s the
       inbox shows "Labor Nord – Laborbefund Muster, Erika" with a 📎 badge. Open it, expand the PDF text under
       "Attachments", press **Translate → English** once: mail and PDF text both in English (needs the chat model;
@@ -126,6 +132,14 @@ a stopwatch.
   model or its inputs, and the eval scripts run the models without the app's login (docs/EVAL.md
   "Limitations"). The 2FA checks are security tests (docs/security/SECURITY.md).
 - *"Does 2FA break the offline promise?"* No. Setup, login and recovery never need the internet.
+- *"What if someone guesses a recovery code?"* Each is 10 characters from 31 letters and digits
+  (about 49 bits), stored only as a scrypt hash, works once, and only after the correct PIN. Wrong codes
+  count against the same escalating lockout as wrong PINs (docs/security/SECURITY.md).
+- *"Phone and codes both lost?"* Then 2FA can no longer be passed: someone with admin access to the Mac
+  resets it (`var/twofa.json`); we say that openly rather than add a weaker back door
+  (docs/security/SECURITY.md "Known limitations").
+- *"Didn't you use Vonage?"* We did for SMS recovery, and removed it on 29 Nov: it was the only
+  outbound connection in the app, and "never online" should hold without exceptions.
 
 ## Likely Q&A on attachments
 
