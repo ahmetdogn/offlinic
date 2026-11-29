@@ -13,8 +13,9 @@
 > if the table is not usable, film only the **Category** row (Spam vs Appointment).
 >
 > **⚠ Change Sun (PR #31): new 2FA shot at 0:22–0:30 (Vonage).** Login with PIN + authenticator
-> code while Wi-Fi is off; Today shot shortened to 10 s. Vonage SMS was only tested against a faked
-> API so far: **send one real SMS code before recording** (setup list). If it fails, cut the SMS caption.
+> code while Wi-Fi is off; Today shot shortened to 10 s. **Real Vonage test passed Sun ~01:30 on the
+> M2 Pro:** SMS code to a German mobile number arrived and was verified (`Code korrekt: True`).
+> Still send one SMS from the app (🛡) during setup, to check the app path too.
 >
 > **Before recording, on the M2 Pro:** `git pull`, `.venv/bin/pip install -r requirements.lock` (new: segno), then `scripts/preflight.sh` (B's last ALL PASS was
 > before this change, so the new safety-net rules are untested on the Mac), then toggle dm21 twice.

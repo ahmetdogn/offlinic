@@ -100,7 +100,7 @@ class VonageVerify:
         status, data = self._call("POST", f"/v2/verify/{request_id}", {"code": code})
         if status == 200 and data.get("status") == "completed":
             return True
-        if status == 400:  # wrong code
+        if status in (400, 422):  # wrong code / malformed code (e.g. empty): never "number rejected"
             return False
         raise VonageError(*_explain(status, data))
 

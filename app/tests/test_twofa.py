@@ -86,6 +86,8 @@ def test_vonage_client_contract():
     assert [w["channel"] for w in body["workflow"]] == ["sms", "voice"]
     assert set(body) == {"brand", "locale", "code_length", "channel_timeout", "workflow"}  # no patient data
     assert v.check(rid, "000000") is False
+    bad = VonageVerify("key", "sec", transport=lambda *a: (422, {"title": "Invalid params"}))
+    assert bad.check(rid, "") is False  # an empty code is "wrong code", not "number rejected"
     assert v.check(rid, "135790") is True
     with pytest.raises(VonageError) as e:
         v.check(rid, "135790")  # already used -> 404 -> expired
