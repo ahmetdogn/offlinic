@@ -55,7 +55,10 @@ and the static scan allows exactly this one module, lazily imported by `app/twof
 **Tested:** unit tests with a fake Vonage transport (`app/tests/test_twofa.py`); browser runs of the
 onboarding ("Später" → inbox; activation → dialog closes; 🛡 → normal dialog) and of login with app code
 and with SMS; **real Vonage Verify v2 test on Sun 29 Nov** from the M2 Pro: SMS to a German mobile
-arrived, code verified (`Code korrekt: True`).
+arrived, code verified (`Code korrekt: True`). These are security and function checks, separate from
+the model evaluation: 2FA does not touch the sorter or its inputs, the eval scripts run the models
+without the app's login, and [docs/EVAL.md](../EVAL.md#limitations) states that login and 2FA are not
+part of the eval numbers.
 
 **Changing the recovery number** while 2FA is on needs the PIN **and** a current app code, then the
 SMS code to the new number. So someone at an unlocked, logged-in Mac cannot redirect SMS recovery to
