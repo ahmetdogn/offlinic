@@ -238,6 +238,12 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
 - **Attachments are out of scope.** All eval cases are message text. For emails with attachments,
   the sorter sees only a line per file (name, type, size) after the body; this input form was not
   in training or in any eval set, and attachment contents are never read.
+- **Login and 2FA are not part of this eval.** This document measures the sorter only. The PIN
+  login, the two-factor login and its first-start onboarding (Vonage Verify for the recovery number)
+  do not touch the model or its inputs, and the eval scripts call the models directly, without the
+  app's login. Their checks (unit tests with a faked Vonage, browser runs of the onboarding, one real
+  Vonage SMS test on 29 Nov) are documented in
+  [docs/security/SECURITY.md](security/SECURITY.md#two-factor-login-vonage), not here.
 - **Not a medical device.** Offlinic sorts an inbox and supports staff. It does not diagnose,
   and every message is still read by a human.
 
