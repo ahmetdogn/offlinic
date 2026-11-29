@@ -80,12 +80,12 @@ Same size, same prompt, same Mac.
 
 17
 00:01:20,000 --> 00:01:26,000
-On 60 hand-written messages it never saw:
-emergency recall goes from 3 of 11 to 10 of 11,
+On 80 hand-written messages it never saw:
+emergencies caught go from 15 of 19 to 19 of 19,
 
 18
 00:01:26,000 --> 00:01:32,000
-with zero false alarms; the cloud model Gemini gets 11,
+with zero false alarms; the cloud model Gemini also gets 19,
 and our data never leaves the device.
 
 19

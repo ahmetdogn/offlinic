@@ -61,34 +61,34 @@
   <div class="hero">
     <div>
       <div class="hero-label">Emergencies caught</div>
-      <div class="hero-num"><span class="from">3/11</span><span class="arrow">→</span><span class="to">10/11</span></div>
+      <div class="hero-num"><span class="from">15/19</span><span class="arrow">→</span><span class="to">19/19</span></div>
     </div>
     <div class="hero-side">
       <b>0 false alarms</b> in 49 routine messages<br>
-      Same 1.7B model, same prompt, same Mac.<br>
+      Same 4B model, same prompt, same Mac.<br>
       Only difference: fine-tuning with distil labs.
     </div>
   </div>
-  <div class="n">n = 60 hand-written messages (40 emails, 20 voicemails) the model never saw in training</div>
+  <div class="n">n = 80 hand-written messages never seen in training (60 held-out + 20 adversarial), 19 of them emergencies</div>
 
   <table>
     <thead>
-      <tr><th></th><th>Base model<span class="sub">Qwen3-1.7B, local</span></th>
-          <th class="ours">Offlinic<span class="sub">fine-tuned 1.7B, local</span></th>
+      <tr><th></th><th>Base model<span class="sub">Qwen3-4B, local</span></th>
+          <th class="ours">Offlinic<span class="sub">fine-tuned 4B, local</span></th>
           <th>Gemini<span class="sub">cloud</span></th></tr>
     </thead>
     <tbody>
-      <tr><td>Emergencies caught</td><td>3/11</td><td class="ours">10/11</td><td>11/11</td></tr>
-      <tr><td>Category correct</td><td>68%</td><td class="ours">93%</td><td>92%</td></tr>
-      <tr><td>Priority correct</td><td>47%</td><td class="ours">82%</td><td>85%</td></tr>
-      <tr><td>Valid output (JSON)</td><td>6/60</td><td class="ours">60/60</td><td>60/60</td></tr>
+      <tr><td>Emergencies caught</td><td>15/19</td><td class="ours">19/19</td><td>19/19</td></tr>
+      <tr><td>Category correct</td><td>92%</td><td class="ours">93%</td><td>92%</td></tr>
+      <tr><td>Priority correct</td><td>77%</td><td class="ours">87%</td><td>85%</td></tr>
+      <tr><td>Valid output (JSON)</td><td>60/60</td><td class="ours">60/60</td><td>60/60</td></tr>
       <tr><td>Cost per 1,000 messages</td><td>€0 API cost</td><td class="ours">€0 API cost</td><td>$2.73</td></tr>
       <tr><td>Data leaves the practice</td><td>no</td><td class="ours">no</td><td class="yes">yes</td></tr>
     </tbody>
   </table>
 
   <div class="foot">
-    <span>Source: eval/results.md · 95% CI for emergency recall: base 0.10–0.57 · Offlinic 0.62–0.98</span>
+    <span>Source: eval/results.md · 95% CI: base 0.57–0.91 · Offlinic 0.83–1.00 · rows 2–4: 60 held-out · 1.7B: 3/11 → 10/11</span>
     <span>github.com/ahmetdogn/offlinic</span>
   </div>
 </div>

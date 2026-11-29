@@ -165,7 +165,7 @@
     <div class="arrow">→</div>
     <div class="step"><div class="k">Listen</div><div class="t">Whisper, local</div><div class="d">German, English, Turkish … transcribed on the Mac</div></div>
     <div class="arrow">→</div>
-    <div class="step hot"><div class="k">Sort</div><div class="t">Fine-tuned 1.7B</div><div class="d">category · priority · action · deadline · summary, in ~1 s</div></div>
+    <div class="step hot"><div class="k">Sort</div><div class="t">Fine-tuned 4B</div><div class="d">category · priority · action · deadline · summary, ~6 s on an M1 8 GB</div></div>
     <div class="arrow">→</div>
     <div class="step"><div class="k">Act</div><div class="t">Emergencies on top</div><div class="d">red, with the reason – plus a rule safety net that can only raise</div></div>
   </div>
@@ -188,25 +188,25 @@
 </section>
 
 <!-- 5 RESULTS -->
-<section class="slide" data-notes="<b>2:35–3:10.</b> &quot;What you saw live, we measured. 60 messages we wrote by hand, never seen in training. The base model catches 3 of 11 emergencies; after fine-tuning, 10 of 11 – with zero false alarms. Gemini in the cloud gets 11 of 11, but every message leaves the practice. The one miss – bleeding on blood thinners – is still rated high; we did not patch it after seeing the test.&quot; Pause on the big number.">
+<section class="slide" data-notes="<b>2:35–3:10.</b> &quot;What you saw live, we measured. 80 messages we wrote by hand, never seen in training, 20 of them built to trick the model. The base 4B catches 15 of 19 emergencies; after fine-tuning, all 19 – with zero false alarms in 49 routine messages. Gemini in the cloud also gets 19, but every message leaves the practice. The smaller 1.7B shows the effect even more: 3 of 11 to 10 of 11.&quot; Pause on the big number.">
   <div class="eyebrow">Measured on held-out data</div>
   <div class="hero">
     <div>
       <div class="lead" style="margin-top:0">Emergencies caught</div>
-      <div class="hero-num"><span class="from">3/11</span><span class="arr">→</span><span class="to">10/11</span></div>
+      <div class="hero-num"><span class="from">15/19</span><span class="arr">→</span><span class="to">19/19</span></div>
     </div>
-    <div class="hero-side"><b>0 false alarms</b> in 49 routine messages<br>Same 1.7B model, same prompt, same Mac.<br>Only difference: fine-tuning.</div>
+    <div class="hero-side"><b>0 false alarms</b> in 49 routine messages<br>Same 4B, same prompt, same Mac.<br>Only difference: fine-tuning.</div>
   </div>
   <table>
-    <thead><tr><th>n = 60 hand-written, never in training</th><th>Base 1.7B, local</th><th class="ours">Offlinic, local</th><th>Gemini, cloud</th></tr></thead>
+    <thead><tr><th>n = 80 hand-written, never in training</th><th>Base 4B, local</th><th class="ours">Offlinic, local</th><th>Gemini, cloud</th></tr></thead>
     <tbody>
-      <tr><td>Emergencies caught</td><td>3/11</td><td class="ours">10/11</td><td>11/11</td></tr>
-      <tr><td>Category · priority correct</td><td>68% · 47%</td><td class="ours">93% · 82%</td><td>92% · 85%</td></tr>
-      <tr><td>Valid output (JSON)</td><td>6/60</td><td class="ours">60/60</td><td>60/60</td></tr>
+      <tr><td>Emergencies caught</td><td>15/19</td><td class="ours">19/19</td><td>19/19</td></tr>
+      <tr><td>Category · priority correct</td><td>92% · 77%</td><td class="ours">93% · 87%</td><td>92% · 85%</td></tr>
+      <tr><td>Valid output (JSON)</td><td>60/60</td><td class="ours">60/60</td><td>60/60</td></tr>
       <tr><td>Data leaves the practice</td><td>no</td><td class="ours">no</td><td class="yes">yes</td></tr>
     </tbody>
   </table>
-  <div class="foot"><span>eval/results.md · 95% CI emergency recall: base 0.10–0.57 · Offlinic 0.62–0.98 · hidden emergencies + injections 0/8 → 8/8 · real phone audio 3/5 → 5/5</span><span class="mark">Offlinic</span></div>
+  <div class="foot"><span>eval/results.md · 95% CI emergency recall: base 0.57–0.91 · Offlinic 0.83–1.00 · rows 2–3: 60 held-out · 1.7B: 3/11 → 10/11, real phone audio 3/5 → 5/5</span><span class="mark">Offlinic</span></div>
 </section>
 
 <!-- 6 WHY SMALL + FINE-TUNED -->
@@ -252,7 +252,7 @@
   <div class="title">
     <div class="eyebrow">Offlinic</div>
     <h1 style="font-size:104px">The emergency is at the top.<br><em>And it never left the practice.</em></h1>
-    <div class="partners" style="font-size:32px">3/11 → 10/11 emergencies caught · 0 false alarms · 0 outbound connections<br>
+    <div class="partners" style="font-size:32px">19/19 emergencies caught · 0 false alarms · 0 outbound connections<br>
       <b>github.com/ahmetdogn/offlinic</b></div>
   </div>
 </section>
