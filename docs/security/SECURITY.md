@@ -154,6 +154,21 @@ emergency can cost a life. Regression tests now pin this decision:
 `test_injection_that_makes_the_model_say_spam_is_still_raised`,
 `test_forwarded_and_quoted_emergencies_are_scanned` (both fail on the #4 code, pass after the revert).
 
+## Final local rescan (2026-11-29, commit `f15207f`)
+
+A local Aikido SAST + secrets + IaC scan (Aikido MCP) of 77 tracked source, script, config and doc
+files (audio, SVG and result files excluded) found **0 secrets** and 6 SAST pattern matches. We checked
+each one against the code. All 6 are false positives, and none needed a code change.
+
+| Finding (Aikido score) | Location | Why it is not exploitable |
+|---|---|---|
+| SQL injection via f-string (85) | `app/store.py:176` | Column names come from a fixed dict in code; all values are bound as `?` parameters |
+| SQL injection via f-string (85) | `app/analytics.py:384` | Table name is sanitised and matched against `_SAFE_NAME`; the temp path is quoted with `_q()`; eval/bench analytics only |
+| File inclusion (50) | `app/analytics.py:380` | Writes to a temp file whose name we build ourselves; no user path |
+| File inclusion (50) | `app/server.py:339` | Only the basename is used, the path is resolved and must have the uploads dir as parent |
+| SSRF (60) | `app/vonage_verify.py:56` | URL is the fixed constant `https://api.nexmo.com`; no user input reaches it (optional SMS 2FA only) |
+| SSRF (60) | `scripts/smoke.py:72` | Test client: fixed `127.0.0.1` origin, any path that is not `/api/…` is rejected |
+
 ## How to verify yourself
 
 ```bash
