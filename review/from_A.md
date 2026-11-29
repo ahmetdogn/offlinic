@@ -9,12 +9,15 @@
 > touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`, so the result holds for `main`.
 > This closes "no result is committed" below and narrows the gaps in rows 1, 5 and 11 (one case each:
 > no general claim). Written up in `docs/EVAL.md` "Attachment check", README key numbers + limits,
-> `docs/QA_DRILL.md`, the video script (fact row + Q&A) and `review/SUBMISSION_CHECKLIST.md`.
-> **The result is Q&A only:** not in the video, the captions or the eval slide; the 1:38–1:50 shot
+> `docs/QA_DRILL.md`, the video script (fact row + Q&A), `review/SUBMISSION_CHECKLIST.md` and the finale
+> deck `docs/pitch_deck.html` (speaker notes only: slide 4 live demo step 4, slide "Trust" PDF Q&A hints).
+> **The result is Q&A only:** not in the video, the captions, the eval slide or on a pitch slide; the 1:38–1:50 shot
 > only shows a harmless lab report PDF being read and translated (captions cues 20–21).
 > **PDF items closed by B's G5 GO (Sun 09:30, `review/from_B.md`):** step 5 "PDF mail sorted + translated
 > offline" ✅ (Labor Nord demo mail → Translate → English, mail + PDF text). Only the Aikido rescan of the
 > files changed since `f15207f` stays open (`docs/security/SECURITY.md`, optional before submission).
+> For the finale live demo: run `scripts/make_demo_pdf_mail.py` and translate once right before the pitch,
+> so step 4 ("PDF lab report, read and translated") comes from the cache.
 > Score: see B's GO; this G5 NO-GO verdict is superseded by B's run.
 
 I checked this at `547805e` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, eval rescoring, secret scan. **Not run by me:** the rehearsal itself (app UI, real models, Wi-Fi off, demo Mac). G5 is a GO/NO-GO on the demo Mac. **No rehearsal evidence is in the repo yet.** The newest airplane evidence is `docs/security/evidence/lsof-20261128-230308.txt` (Sat 23:03). Since then, 2FA onboarding, PDF attachments (read by the sorter) and the safety-net input change have landed. `review/from_B.md` is still at G2 (Sun 00:10).
@@ -74,7 +77,7 @@ PASS  secret scan over the full history: 0 hits; no .env / *.gguf tracked
 | 11 ML skeptic (deep) | 7.5 | hand-written set, rescoring reproducible, PDF limitation now honest | small n; app input ≠ eval input for mails with PDFs (*update: separate 14-case check, PASS; still not in the held-out numbers*) |
 | 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67, 5 languages, German default | projector not tested |
 | 16 Vibes (deep) | 5.5 (↓) | strong story | **no rehearsal, no video at 08:50** |
-| 17 Finale (deep) | 5.5 | KBV number (`b7a3ff5`) | no price per practice |
+| 17 Finale (deep) | 5.5 | KBV number (`b7a3ff5`) | no price per practice (*update: deck `docs/pitch_deck.html`, 9 slides, PDF demo step in the notes*) |
 | 4, 9, 10, 12, 13, 15 | per B (G2) | B's review not updated since 00:10 | B's G4/G5 entries missing |
 
 Projected = 0.4 × 8.5 + 0.3 × 8 + 0.3 × 7 = **7.9** (vibes 5.5 until the video exists).
