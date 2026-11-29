@@ -128,7 +128,8 @@ so it is held to the same parser. Base and tuned are quantized the same way.
   guessed.
 - **Data leaves the device**: yes or no.
 - **Summary quality** (optional `--judge`): Gemini rates each summary from 1 to 5 against the
-  hand-written reference.
+  hand-written reference. Implemented, but **not run for the committed results** (no score is
+  reported in `eval/results.md`). Gemini would also rate its own summaries (self-preference risk).
 - Confusion matrices for priority and category, and `eval/wins.md` with every case where base
   was wrong and tuned was right.
 
@@ -225,8 +226,9 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
   real Whisper) checks this.
 - **One reference label per case.** Some cases are borderline (`hoch` vs `mittel`, which date
   counts as `frist`). Accuracy on those is partly a judgement call.
-- **Summaries can be wrong even when the priority is right.** We score `zusammenfassung` only
-  with the Gemini judge (1–5), not for factual accuracy per case. Example (demo voicemail 08, not a
+- **Summaries can be wrong even when the priority is right.** `zusammenfassung` is not scored
+  in the committed results (the optional Gemini judge, 1–5, was not run), and never for factual
+  accuracy per case. Example (demo voicemail 08, not a
   held-out case): the tuned model sets `notfall` correctly but summarizes "seine Frau ist
   Insulinlos", while the caller says he does not know whether she injected insulin *twice*
   (possible overdose). The base summary is accurate there. Staff must read the transcript; the
