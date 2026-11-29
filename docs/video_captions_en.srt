@@ -97,11 +97,13 @@ against 67 official health pages via Tavily · Aikido: every finding fixed or ch
 00:01:38,000 --> 00:01:44,000
 Staff can translate messages locally,
 attached PDFs included,
+[Lab report PDF, German → English: email + PDF text translated on-device]
 
 21
 00:01:44,000 --> 00:01:50,000
 and see the practice's week
 in an embedded ClickHouse cockpit.
+[Local translation · PDF attachments read on-device · ClickHouse (chDB) in-app analytics]
 
 22
 00:01:50,000 --> 00:02:00,000
