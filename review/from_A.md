@@ -16,6 +16,20 @@ Everything below is on `main`. Please tick them off in `review/from_B.md`.
    (list and banner are red for both models). Switch the UI to **English** first; the app starts in German.
 4. **Aikido rescan (~15 min)** after 2FA (`d28a68a`) and PDF parsing (`2af8802`, new attack surface);
    after-screenshot into `docs/security/SECURITY.md`.
+5. **PDF attachments on the real models (~10 min, new since G4).** What changed: PDF text is read
+   (`2af8802`, pypdf in a time-limited child process), non-English PDFs get an English version and are
+   translated with the email; the **sorter model reads the PDF text** (`5651d95`); the **safety net
+   does not**, only subject + body (`782331d`). On the M2 Pro:
+   - `.venv/bin/python eval/check_attachments.py` → must print PASS. Paste the table here. Watch
+     **at14** (emergency written only inside a PDF: now the model's call alone, no rule backstop) and
+     **at13** (discharge letter with past chest pain: should stay Befund, not notfall). If at14 fails,
+     the video and Q&A must not mention emergencies in attachments (`docs/VIDEO_SCRIPT.md` setup list).
+   - Translate shot dry run: `scripts/make_demo_pdf_mail.py` with the app running → open the Labor Nord
+     mail → expand the PDF text → **Translate → English**: mail **and** PDF text in English. The
+     1:38–1:50 shot now uses this mail (`e57b065`). Note the time of the first translation; it is cached
+     afterwards, so do the dry run in the session you record in.
+   - Docs already updated (README, API, EVAL, TECH_STACK, SECURITY rows 16–17, QA_DRILL, video script):
+     nothing to write, only the evidence above.
 
 Done, no action needed: Vonage sentence + data processing agreement note (README, SECURITY.md), README
 Gemini row, PDF test skip, retention table incl. the `inbox/` archives, KBV market number in QA_DRILL.
