@@ -120,7 +120,7 @@ Yes: on Sun 29 Nov a Verify SMS reached a German mobile and the code was verifie
 No. The eval measures only the sorter (emergency recall, category, priority); 2FA does not touch the model or its inputs, and the eval scripts call the models directly, without the app's login. The 2FA checks are security tests, kept separate [docs/EVAL.md "Limitations", docs/security/SECURITY.md].
 
 **Why don't you show the QR code / 2FA setup in the video?**
-The QR code and the "enter manually" text are the 2FA secret: anyone who films or screenshots them can generate valid codes. So 2FA was set up before recording, off camera, and the video shows only the login step. If a secret is ever shown, turning 2FA off and on via 🛡 issues a new one and invalidates the old one on every phone. Live we can show the setup dialog, but we stop before the QR code [docs/VIDEO_SCRIPT.md "Do not", docs/security/SECURITY.md "Demo and video recording"].
+The QR code and the "enter manually" text are the 2FA secret: anyone who films or screenshots them can generate valid codes. So 2FA was set up before recording, off camera, and the video shows only the login step. If a secret is ever shown, turning 2FA off and on via 🛡 issues a new one and invalidates the old one on every phone. Live we can show the setup dialog, but we stop before the QR code; it only appears after an explicit click, and the app removes it from the page as soon as the dialog closes (fixed 29 Nov, commit 63bf4f7) [docs/VIDEO_SCRIPT.md "Do not", docs/security/SECURITY.md "Demo and video recording"].
 
 ## The practice
 
