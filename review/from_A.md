@@ -2,6 +2,17 @@
 
 ## G5 Sun 08:50 (airplane-mode rehearsal gate, scheduled 13:00) – **NO-GO for now** · projected score 7.9/10 (previous: 7.9 at G4, =)
 
+> **Update (A, after B's G5 step 1): PDF attachments now measured.** B ran `eval/check_attachments.py`
+> on the M2 Pro (`4e2c57d`, fine-tuned iteration 2): **PASS 14/14, 0 failures** (`review/from_B.md` G5).
+> at14 (emergency written only inside a PDF) Befund/mittel → **Befund/notfall** with the PDF; at13
+> (discharge letter, past chest pain) stays Befund/mittel, no false alarm. No commit after `4e2c57d`
+> touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`, so the result holds for `main`.
+> This closes "no result is committed" below and narrows the gaps in rows 1, 5 and 11 (one case each:
+> no general claim). Written up in `docs/EVAL.md` "Attachment check", `docs/QA_DRILL.md`, the video
+> script + captions (1:38–1:50 PDF translate shot) and `review/SUBMISSION_CHECKLIST.md`. Still open for
+> PDFs: checklist step 5 (PDF mail translated with Wi-Fi off, time noted) and the Aikido rescan of the
+> files changed since `f15207f` (`docs/security/SECURITY.md`). Score unchanged until the rehearsal: 7.9.
+
 I checked this at `547805e` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, eval rescoring, secret scan. **Not run by me:** the rehearsal itself (app UI, real models, Wi-Fi off, demo Mac). G5 is a GO/NO-GO on the demo Mac. **No rehearsal evidence is in the repo yet.** The newest airplane evidence is `docs/security/evidence/lsof-20261128-230308.txt` (Sat 23:03). Since then, 2FA onboarding, PDF attachments (read by the sorter) and the safety-net input change have landed. `review/from_B.md` is still at G2 (Sun 00:10).
 
 **Verdict: NO-GO until the checklist below is done on the demo Mac and saved as evidence.** Nothing here is a code blocker: all automated checks pass. What is missing is proof on the current build.
@@ -49,14 +60,14 @@ PASS  secret scan over the full history: 0 hits; no .env / *.gguf tracked
 
 | Perspective | Score | Evidence | Biggest gap |
 |---|---|---|---|
-| 1 TECH (deep) | 8.5 | 3/11 → 10/11, 0/49 false alarms, JSON 6/60 → 60/60; reproduced at `547805e` | te04; attachment path unmeasured |
+| 1 TECH (deep) | 8.5 | 3/11 → 10/11, 0/49 false alarms, JSON 6/60 → 60/60; reproduced at `547805e` | te04; attachment path unmeasured (*update: check_attachments PASS 14/14, B*) |
 | 2 Usefulness (deep) | 8 | mail + voicemail + PDF attachments + foreign callers | no pilot; PVS via folders |
 | 3 Creativity (deep) | 7 | voicemail channel, injection demo, offline proof | video not recorded |
-| 5 Doctor (deep) | 7 | 112 hint, safety net, limitations disclosed | an emergency only inside a PDF relies on the model alone |
+| 5 Doctor (deep) | 7 | 112 hint, safety net, limitations disclosed | an emergency only inside a PDF relies on the model alone (*update: caught in at14, 1 case*) |
 | 6 MFA (deep) | 7 | shortcuts, reason on safety-net raise | 2FA step at first start |
 | 7 Patient (deep) | 8 | vm08 red ~6 s (B, Sat) | not re-timed on the current build |
 | 8 Compliance (deep) | 8 | SQLCipher, Keychain, audit log, retention, 2FA demo rules | Vonage DPA note |
-| 11 ML skeptic (deep) | 7.5 | hand-written set, rescoring reproducible, PDF limitation now honest | small n; app input ≠ eval input for mails with PDFs |
+| 11 ML skeptic (deep) | 7.5 | hand-written set, rescoring reproducible, PDF limitation now honest | small n; app input ≠ eval input for mails with PDFs (*update: separate 14-case check, PASS; still not in the held-out numbers*) |
 | 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67, 5 languages, German default | projector not tested |
 | 16 Vibes (deep) | 5.5 (↓) | strong story | **no rehearsal, no video at 08:50** |
 | 17 Finale (deep) | 5.5 | KBV number (`b7a3ff5`) | no price per practice |
@@ -97,11 +108,12 @@ Everything below is on `main`. Please tick them off in `review/from_B.md`.
    (`2af8802`, pypdf in a time-limited child process), non-English PDFs get an English version and are
    translated with the email; the **sorter model reads the PDF text** (`5651d95`); the **safety net
    does not**, only subject + body (`782331d`). On the M2 Pro:
-   - `.venv/bin/python eval/check_attachments.py` → must print PASS. Paste the table here. Watch
+   - ✅ **Done by B** (`review/from_B.md` G5, `4e2c57d`): PASS 14/14, at14 red, at13 calm.
+     ~~`.venv/bin/python eval/check_attachments.py` → must print PASS. Paste the table here.~~ Watch
      **at14** (emergency written only inside a PDF: now the model's call alone, no rule backstop) and
      **at13** (discharge letter with past chest pain: should stay Befund, not notfall). If at14 fails,
      the video and Q&A must not mention emergencies in attachments (`docs/VIDEO_SCRIPT.md` setup list).
-   - Translate shot dry run: `scripts/make_demo_pdf_mail.py` with the app running → open the Labor Nord
+   - ☐ **Still open:** translate shot dry run: `scripts/make_demo_pdf_mail.py` with the app running → open the Labor Nord
      mail → expand the PDF text → **Translate → English**: mail **and** PDF text in English. The
      1:38–1:50 shot now uses this mail (`e57b065`). Note the time of the first translation; it is cached
      afterwards, so do the dry run in the session you record in.
