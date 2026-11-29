@@ -65,7 +65,12 @@ the phone's authenticator screen shows valid codes. So the video script
 ([docs/VIDEO_SCRIPT.md](../VIDEO_SCRIPT.md), "Do not") forbids filming them; 2FA is set up before
 recording, off camera, and the 2FA shot shows only the login step. If a secret was ever on screen or
 in a recording: turn 2FA off and on again via 🛡, which issues a new secret and invalidates the old one
-on every phone. The Vonage SMS is not triggered on camera either (Wi-Fi is off in the video, and the
+on every phone. The UI keeps the secret on screen as briefly as possible: the QR code and the manual
+text appear only after an explicit click on "QR-Code anzeigen", and they are removed from the page
+(not just hidden) whenever the dialog closes, by button, Escape or activation (fixed Sun 29 Nov, commit
+63bf4f7; before, closing without activating left them hidden in the page until reload). The server
+keeps an unconfirmed secret only in memory until the next setup attempt or restart; it is stored (in
+the Keychain) only after the first correct code. The Vonage SMS is not triggered on camera either (Wi-Fi is off in the video, and the
 SMS shows the owner's number on screen in masked form only, `+49 … 678`).
 
 **Changing the recovery number** while 2FA is on needs the PIN **and** a current app code, then the
