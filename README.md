@@ -351,3 +351,8 @@ rule by hand (⌥⌘L) to a message it already saved imports it twice.
 | `review/` | gate reviews (`from_A.md`, `from_B.md`) | A + B |
 
 Built at Big Berlin Hack 2026, distil labs track "Going Offline".
+
+## License
+
+Code: [MIT](LICENSE). The model weights downloaded by `scripts/setup.sh` keep their own licenses
+(Qwen3: Apache 2.0; Whisper: MIT).
