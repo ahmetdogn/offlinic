@@ -136,6 +136,8 @@ class Engine:
         self._whisper_lock = threading.Lock()
         self._whisper_error: Optional[str] = None
         self.tuned_is_base = False  # True until A's fine-tuned GGUF is in app/models/
+        self._base_lazy = False  # 1.7B path: base GGUF present but loaded only on first use
+        self._base_load_lock = threading.Lock()
         self.warm = False
 
     # ------------------------------------------------------------------ lifecycle
@@ -174,14 +176,29 @@ class Engine:
             self.tuned_is_base = True
 
     def _load_separate(self) -> None:
-        base_ok = self._sorter["base"].load()
-        if not self._sorter["tuned"].load() and base_ok:
+        """1.7B sorter: tuned + chat now; the base sorter only on its first use (model comparison).
+
+        The base GGUF is only needed for "Run both models again". Loading it at start costs ~1.3 GB
+        of RAM and a warm-up pass, which on an 8 GB Mac pushes the other models into swap.
+        """
+        if self._sorter["tuned"].load():
+            self._base_lazy = self._sorter["base"].path.exists()
+        elif self._sorter["base"].load():
             # Until the fine-tuned GGUF exists, "tuned" shares the base weights (labelled in status).
             self._sorter["tuned"].llm = self._sorter["base"].llm
             self._sorter["tuned"].lock = self._sorter["base"].lock
             self._sorter["tuned"].error = None
             self.tuned_is_base = True
         self._chat.load()
+
+    def _ensure_base(self) -> None:
+        """Load the lazily deferred base sorter (thread-safe, once)."""
+        if not self._base_lazy:
+            return
+        with self._base_load_lock:
+            if self._base_lazy:
+                self._sorter["base"].load()
+                self._base_lazy = False
 
     def close(self) -> None:
         """Free every model explicitly, before interpreter shutdown.
@@ -234,9 +251,10 @@ class Engine:
 
     def status(self) -> dict[str, Any]:
         def slot(s: _LlamaSlot) -> dict:
+            pending = s is self._sorter["base"] and self._base_lazy  # real model, loaded on first use
             return {"datei": s.path.name, "geladen": s.llm is not None,
-                    "backend": "llama.cpp" if s.llm is not None else "mock", "fehler": s.error,
-                    "ladezeit_s": s.load_seconds}
+                    "backend": "llama.cpp" if s.llm is not None or pending else "mock", "fehler": s.error,
+                    "ladezeit_s": s.load_seconds, "bei_bedarf": pending}
         tuned = slot(self._sorter["tuned"])
         if self.paths.sorter_lora is not None and not self.tuned_is_base:
             tuned["datei"] = f"{tuned['datei']} + {self.paths.sorter_lora.name}"
@@ -266,6 +284,8 @@ class Engine:
         """
         if model not in ("tuned", "base"):
             raise ValueError("model must be 'tuned' or 'base'")
+        if model == "base":
+            self._ensure_base()
         slot = self._sorter[model]
         t0 = time.perf_counter()
         if slot.llm is not None:
