@@ -50,7 +50,10 @@ online" must stay true without exceptions. Recovery codes give the same safety n
 **Recovery codes.** 10 codes × 10 characters from a 31-letter alphabet without look-alikes (≈ 49 bits
 each). Stored as scrypt hashes (n=2¹⁴, r=8, p=1, random salt) in `var/twofa.json` (600), never in plain
 text; a used code is removed. Wrong codes share the PIN lockout, and each needs a ticket, so online
-guessing is capped; the scrypt cost makes guessing from a stolen state file slow as well. Minting new
+guessing is capped: even an attacker who knows the PIN gets about 5 guesses per hour once the lockout
+has escalated to its 1 h maximum, against 31¹⁰ ≈ 8 × 10¹⁴ possible codes (10 valid), i.e. a chance of
+about 5 × 10⁻¹⁰ per year. The scrypt cost makes guessing from a stolen state file slow as well.
+🛡 shows how many codes are left ("{n} recovery codes left"); a successful recovery login removes one. Minting new
 codes needs PIN + app code, so someone at an unlocked, logged-in Mac cannot create codes for themselves.
 
 **Tested:** `app/tests/test_twofa.py` (RFC 6238 vectors, replay, ticket limit, shared lockout, one-time
@@ -75,6 +78,8 @@ the Keychain) only after the first correct code. Recovery codes are removed from
 
 **Known limitations**
 - Recovery codes are only as safe as the paper they are printed on. Keep them away from the Mac.
+- There is no automatic warning when the codes run low; 🛡 shows the count. With 0 left, a lost phone
+  can no longer be bridged until a new set is created (PIN + app code), so create one after using a code.
 - If both the phone and the recovery codes are lost, the way back is turning 2FA off from a logged-in
   session (needs PIN + app code) or, without either, resetting `var/twofa.json` with admin access.
 
