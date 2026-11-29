@@ -1,6 +1,6 @@
 # Reviews from B (newest on top)
 
-## G5 Sun 08:55 – rehearsal IN PROGRESS (steps 1 + attachment check done; Wi-Fi-off steps 2–8 next)
+## G5 Sun 09:30 – **GO**: all 8 rehearsal steps pass on the demo Mac with Wi-Fi off
 
 Demo Mac (M2 Pro 16 GB), commit `4e2c57d`, real models, tuned = iteration 2.
 
@@ -8,13 +8,13 @@ Demo Mac (M2 Pro 16 GB), commit `4e2c57d`, real models, tuned = iteration 2.
 | # | Step | Status | Evidence |
 |---|---|---|---|
 | 1 | pull → `setup.sh` → `preflight.sh` | ✅ | pypdf 6.17.0 from the lock; preflight ALL PASS: 117 tests, 52 pins, 4 model sha OK, smoke 18/18, 0 non-localhost sockets in 32 lsof samples (Wi-Fi on, static + runtime) |
-| 2 | Wi-Fi off → Offlinic.app → PIN, 2FA skipped | ☐ | |
-| 3 | voicemail 08 red at the top, timed | ☐ | |
-| 4 | dm21 toggle base ↔ tuned | ☐ | |
-| 5 | PDF mail sorted + translated offline | ☐ | |
-| 6 | search + chat + cockpit | ☐ | |
+| 2 | Wi-Fi off → Offlinic.app → PIN, 2FA skipped | ✅ | done by Deniston on the demo Mac, fresh data folder |
+| 3 | voicemail red at the top, timed | ✅ | live recording → red at the top in **~4 s** (stopwatch by Deniston; video caption "~6 s" stays on the safe side) |
+| 4 | dm21 toggle base ↔ tuned | ✅ | Deniston, in the app |
+| 5 | PDF mail sorted + translated offline | ✅ | `make_demo_pdf_mail.py` → "Labor Nord" → Translate → English, mail + PDF text (Deniston) |
+| 6 | search + chat + cockpit | ✅ | Deniston, in the app |
 | 7 | `offline_check.sh --save` → evidence committed | ✅ | Wi-Fi **Off**: `docs/security/evidence/lsof-20261129-085734.txt`, 0 non-localhost sockets in all logged samples, smoke 18/18 with real models (`smoke-20261129-085734.txt`) |
-| 8 | `--demo` replay fallback started once | ☐ | |
+| 8 | `--demo` replay fallback started once | ✅ | headless `--demo`, fresh data dir: ready in 7.9 s, 40/40 messages sorted 60 s after login, 0 errors; 6 notfall · 4 hoch · 15 mittel · 15 niedrig, the 6 emergencies on top |
 
 **`eval/check_attachments.py` (fine-tuned model, `4e2c57d`): PASS, 14 cases, 1 changed by the attachments, 0 failures**
 ```
@@ -44,7 +44,9 @@ at14 (emergency written only inside the PDF) is caught by the model with the PDF
 
 **Other B changes since G2:** README Gemini row now reports the judge scores (`d35fed9`); PDF tests skip with a clear reason without pypdf (`f15207f`).
 
-~~**Open decision:** Vonage SMS vs the "Never online" tagline (README lines 3/13/79, checklist tagline). Waiting for A.~~
+~~**Rule for the video:** mark voicemail 08 ("Insulinlos", known wrong summary) as done before recording, or keep it off screen.
+
+**Open decision:** Vonage SMS vs the "Never online" tagline (README lines 3/13/79, checklist tagline). Waiting for A.~~
 > **Decided by A (Sun): keep "Never online."** No change to README, video end card, brand texts or the
 > submission form. The opt-in exception is already stated right under the tagline in the README ("One
 > opt-in exception: … SMS recovery … only the owner's phone number", `272c231`) and in
