@@ -9,7 +9,7 @@ read it through Offlinic. All data in this repository is synthetic.
 
 ```
  answering machine / mail client           ┌──────────────── Offlinic process (one Mac) ───────────────┐
- inbox/mail/*.eml|*.json ──────────────────▶ ingest (path checks) ─┐                                   │
+ inbox/mail/*.eml|*.json ──────────────────▶ ingest (path checks) ─┤ PDF → pypdf child (20 s, 1 GB)   │
  inbox/voicemail/*.wav ... ────────────────▶ magic-byte sniff ─────┤   ffmpeg → whisper.cpp (Metal)    │
  UI microphone (MediaRecorder) ──POST──────▶ FastAPI 127.0.0.1 ────┼─▶ llama.cpp sorter tuned / base   │
                                            │   PIN + token + Host  │   rule safety net (raise only)    │
@@ -101,11 +101,16 @@ since no recovery path exists yet. Test: `test_changing_recovery_number_needs_pi
 | 12 | Missed emergency (patient safety) | Red-flag backstop (chest pain, dyspnoea, stroke signs, unconsciousness, bleeding, anaphylaxis, suicidality, febrile child, severe hypoglycaemia, blue lips); shows the reason; UI hint "Lebensgefahr? 112". Offlinic is inbox triage, not diagnosis | `app/safety.py` | `test_safety_net_hard_negatives` |
 | 13 | Supply chain | Every dependency pinned in `requirements.lock`; every model file pinned by sha256 in `scripts/models.sha256` (setup refuses mismatches); preflight fails on drift; Aikido dependency scan | `requirements.lock`, `scripts/preflight.sh` | preflight `deps:` lines, Aikido report |
 | 14 | Secrets in the repo | Only `.env` (git-ignored); history scanned for keys on every gate | `.gitignore`, `scripts/preflight.sh` | preflight `secrets:` lines |
+| 16 | Malicious PDF attachment (parser bug, decompression bomb, endless loop, disguised file) | PDF text is read in a separate `python -I` child process (no app code, no cwd on `sys.path`) with a 20 s timeout and a 1 GB address-space limit (where macOS honours it); max 30 pages, 20,000 characters, 5 PDFs per mail; only files that start with `%PDF` are parsed; any failure gives empty text and the mail is still sorted. No OCR, no images, no Office files | `app/pdftext.py`, `app/ingest.py` `_attachments` | `test_broken_pdf_never_breaks_the_mail`, `test_non_pdf_and_disguised_files_are_not_parsed` |
+| 17 | Prompt injection or forged structure via PDF text; false emergencies from old findings | PDF text goes to the sorter inside an `[Anhang: …]` … `[Ende Anhang]` block; square brackets in it become round ones, so it cannot close the block or fake `[Kanal: …]`; ChatML markers are neutralised as for the body; the block is cut to fit the 4,000-character window, the mail body first. The rule safety net scans **only** subject + body: a discharge letter's history cannot raise an emergency, and an injection in a PDF cannot touch the net's verdict on the mail itself | `app/ingest.py` `sorter_view`, `safety_text`; `app/engine.py` `classify(safety_text=…)` | `test_pdf_text_cannot_forge_markers`, `test_sorter_view_fits_the_window_and_keeps_the_body`, `test_safety_net_ignores_pdf_history_but_not_the_mail` |
 | 15 | Untraceable actions | Local audit log (`audit_log` table: login, status changes, uploads; no message content) | `app/store.py` | — |
 
 **Residual risks (honest list).** A local attacker with the user's macOS account can read `var/`
 and the Keychain (same as any desktop app; mitigated by FileVault + screen lock). Voicemail audio files in `var/uploads/` are protected by file mode only, not encrypted. The model can still misclassify;
-the safety net only covers listed red flags. Model files are pinned by sha256 (`scripts/models.sha256`); setup refuses mismatching downloads
+the safety net only covers listed red flags, and only in the mail's own text: an emergency written
+only inside a PDF attachment has no rule backstop (the model reads it; `eval/check_attachments.py`
+case at14). PDF text and its translations are stored in the encrypted database, but the original
+`.eml` (with the PDF) in `inbox/verarbeitet/` is not encrypted (file mode only, as for all inbox originals). Model files are pinned by sha256 (`scripts/models.sha256`); setup refuses mismatching downloads
 and preflight re-checks the installed files.
 
 ## Retention and deletion

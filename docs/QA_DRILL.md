@@ -60,6 +60,12 @@ No. Every rule change came from the demo messages, security findings or public e
 **Why does the safety net ignore PDF attachments?**
 Doctors' letters list past history ("Aufnahme wegen Brustschmerzen"), so scanning them raised false emergencies. The net now reads only the subject and the mail body; the model still reads the PDF text. An emergency written only inside a PDF is caught by the model alone [README "PDF attachments", commit 782331d]. Our held-out numbers cover message text only.
 
+**Does it read attachments?**
+PDFs, yes: the text layer is read on the Mac (pypdf, in a separate process with a time and memory limit), shown to staff, translated into English if it is in another language, and translated together with the email on "Translate". The sorter reads it; the safety net does not (answer above). Scanned PDFs and photos are not read, no OCR [README "Safety net and limits", app/pdftext.py]. Attachments are not in our held-out numbers; `eval/check_attachments.py` is a separate check [docs/EVAL.md Limitations].
+
+**What if someone sends a malicious PDF?**
+It is parsed in a throwaway child process with a 20 s timeout and a memory limit, so a crash or endless loop costs that process, not the inbox; the mail is still sorted. Its text cannot fake the prompt structure (brackets neutralised) and cannot lower the safety net's verdict, which reads only the email itself [docs/security/SECURITY.md rows 16–17].
+
 **Can the summary be wrong?**
 Yes. Example: on demo voicemail 08 the model sets the priority right but summarizes "Insulinlos", while the caller says she may have injected insulin twice [docs/EVAL.md Limitations]. We have not scored summaries for accuracy (the summary judge was never run). That is why the transcript is always shown and staff decide; the summary is a reading aid.
 

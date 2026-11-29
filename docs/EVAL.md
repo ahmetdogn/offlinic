@@ -235,9 +235,15 @@ emergency error is `notfall → hoch`; no routine message is ever raised to `not
   summary is a reading aid, never the basis for a decision.
 - **One known held-out emergency miss.** `te04` (heavy bleeding on Marcumar) gets `hoch`, and the
   rule safety net does not catch it either. It still sorts high in the inbox, but not red.
-- **Attachments are out of scope.** All eval cases are message text. For emails with attachments,
-  the sorter sees only a line per file (name, type, size) after the body; this input form was not
-  in training or in any eval set, and attachment contents are never read.
+- **Attachments are not in the held-out numbers.** All eval cases are message text. Since 29 Nov
+  the sorter also reads the text of PDF attachments: after the body, each read PDF comes as
+  `[Anhang: … – Inhalt:]` + text + `[Ende Anhang]` (non-German PDFs as a German translation), other
+  files as one line (name, type, size). This input form was not in training or in any eval set.
+  `eval/check_attachments.py` is a separate check on the real sorter (14 cases, 3 with PDF text:
+  a normal lab report, a discharge letter with past chest pain, an emergency written only in a PDF);
+  it reports pass/fail per case, not a rate, and is not part of the numbers above. The rule safety
+  net does not read attachment text (only subject + body), so an emergency written only in a PDF
+  depends on the model alone. Scanned PDFs and images are not read (no OCR).
 - **Login and 2FA are not part of this eval.** This document measures the sorter only. The PIN
   login, the two-factor login and its first-start onboarding (Vonage Verify for the recovery number)
   do not touch the model or its inputs, and the eval scripts call the models directly, without the
