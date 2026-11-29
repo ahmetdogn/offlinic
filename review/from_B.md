@@ -36,8 +36,8 @@ at14  notfall      Befund/mittel            Befund/notfall           changed
 ```
 at14 (emergency written only inside the PDF) is caught by the model with the PDF text. That is 1 case, so no general "emergencies in attachments" claim in the video or pitch.
 
-> *Note added by A (Sun):* this PASS still holds for current `main`: no commit after `4e2c57d` touches
-> `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock` (only docs and review files). For **step 5**
+> *Note added by A (Sun):* this PASS still holds for current `main`: the 2FA change `2af0811` and the Apple Mail scripts touched `app/` and `scripts/` after it, but no file the attachment check depends on (`app/ingest.py`, `engine.py`, `pdftext.py`, `store.py`, `safety.py`, `eval/check_attachments.py`, `shared/`, `requirements.lock`)
+> (*corrected by A Sun ~11:00; it first said no `app/` commit at all*). For **step 5**
 > (Wi-Fi off): `.venv/bin/python scripts/make_demo_pdf_mail.py` with the app running → open "Labor Nord –
 > Laborbefund Muster, Erika" → expand the PDF text → **Translate → English** → mail and PDF text in English.
 > Please note the time of the first translation here; that is the 1:38–1:50 video shot (`docs/VIDEO_SCRIPT.md`).

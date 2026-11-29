@@ -73,7 +73,7 @@ a stopwatch.
       app session you record in). **Works offline:** passed in B's Wi-Fi-off rehearsal (G5 step 5, Sun 09:30,
       `review/from_B.md`). Still repeat it once in the recording session, only to warm the cache
 - [x] `.venv/bin/python eval/check_attachments.py` → PASS (real sorter on 14 attachment cases, 3 with PDF text):
-      **done by B on the M2 Pro** (`review/from_B.md` G5), 14/14, at14 red. Re-run only if `app/` or `eval/` changes
+      **done by B on the M2 Pro** (`review/from_B.md` G5), 14/14, at14 red. Re-run only if the sorter, PDF reader or eval changes (`app/ingest.py`, `engine.py`, `pdftext.py`, `eval/`); the 2FA change `2af0811` does not count
 - [ ] UI language **English**: the app now starts in German (`a087d88`), so pick **English** in the language menu before recording; the choice is saved (messages stay German: that is the point); light theme; window full screen
 - [ ] **Wi-Fi off** (menu bar visible), Do Not Disturb on, Dock auto-hide, close all other windows
 - [ ] Terminal ready with `scripts/offline_check.sh` typed (font size 18+)
