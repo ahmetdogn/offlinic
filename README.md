@@ -45,7 +45,7 @@ every message leaves the practice.
 ```bash
 git clone https://github.com/ahmetdogn/offlinic.git && cd offlinic
 scripts/setup.sh                  # ~10 min once: venv, Metal builds, sha256-verified models
-./start.command --demo            # native window, fills the inbox with 40 demo messages
+./start.command --demo            # native window, fills the inbox with 41 demo messages
 open Offlinic.app                 # or double-click it / drag it to the Dock (built by setup.sh)
 ```
 

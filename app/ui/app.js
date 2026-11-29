@@ -7,6 +7,17 @@
 const I = window.OFL_I18N;
 const t = I.t;
 
+/** The server's reason (`grund`) is German; show it in the UI language. Unknown text stays as is. */
+function grundText(g) {
+  if (!g) return g;
+  const flags = (x) => x.split(", ").map((f) => { const k = "flag." + f; const v = t(k); return v === k ? f : v; }).join(", ");
+  let m;
+  if ((m = g.match(/^Sicherheitsnetz: (.*)$/))) return t("grund.net", {x: flags(m[1])});
+  if ((m = g.match(/^KI: möglicher Notfall(?: \((.*)\))?$/))) return t("grund.ai") + (m[1] ? ` (${flags(m[1])})` : "");
+  if (g === "KI: heute bearbeiten") return t("grund.today");
+  return g;
+}
+
 // ------------------------------------------------------------------ constants
 const PRIOS = ["notfall", "hoch", "mittel", "niedrig"];
 const CAT_CLASS = {Termin: "termin", Rezept: "rezept", Befund: "befund", "Überweisung": "ueberweisung", Kasse: "kasse",
@@ -574,7 +585,7 @@ function banner(m) {
       onkeydown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget) openMessage(m.id); }},
     icon("alert"),
     h("span", {}, h("span", {class: "ofl-banner__title", text: t("banner.title", {who: m.absender || t("row.unknown")})}),
-      h("span", {class: "ofl-banner__text", dir: "auto", text: [m.grund, m.zusammenfassung].filter(Boolean).join(" · ")})),
+      h("span", {class: "ofl-banner__text", dir: "auto", text: [grundText(m.grund), m.zusammenfassung].filter(Boolean).join(" · ")})),
     h("span", {class: "ofl-banner__actions"},
       n ? h("button", {class: "ofl-btn ofl-btn--sm ofl-banner__call", title: t("detail.callTip"),
         onclick: (e) => { e.stopPropagation(); callBack(m.id, n, e.currentTarget); }},
@@ -597,7 +608,7 @@ function row(m, snippet) {
     m.betreff ? h("span", {class: "ofl-row__subject", dir: "auto", text: m.betreff}) : null,
     h("span", {class: "ofl-row__summary", dir: "auto", text: m.zusammenfassung || t("row.noSummary")}),
     snippet ? snippetEl(snippet) : null,
-    m.grund ? h("span", {class: "grund", dir: "auto", text: m.grund}) : null,
+    m.grund ? h("span", {class: "grund", dir: "auto", text: grundText(m.grund)}) : null,
     meta);
   return h("div", {class: `ofl-row${p === "notfall" ? " ofl-row--notfall" : ""}${done ? " is-done" : ""}${m.id === S.selectedId ? " is-selected" : ""}`,
       role: "listitem", tabindex: "0", "data-id": m.id, onclick: () => openMessage(m.id),
@@ -703,7 +714,7 @@ function renderDetail() {
   S.showOrig = false;
   $("d-done").checked = m.status === "erledigt";
   const raised = m.sicherheitsnetz && m.sicherheitsnetz.hochgestuft;
-  $("d-grund").textContent = [raised ? t("detail.raised") : null, m.grund].filter(Boolean).join(" · ");
+  $("d-grund").textContent = [raised ? t("detail.raised") : null, grundText(m.grund)].filter(Boolean).join(" · ");
   renderCalls();
   renderFacts();
   $("d-text-label").textContent = m.kanal === "voicemail" ? `${t("detail.text.vm")} · ${t("detail.vm.hint")}` : t("detail.text.mail");
