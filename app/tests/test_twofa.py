@@ -237,31 +237,51 @@ def test_login_reports_when_recovery_codes_run_low(env):
     assert info["wiederherstellungscodes_uebrig"] == 0 and info["wiederherstellungscodes_knapp"] is True
 
 
-def test_reenroll_names_old_app_entry_and_voids_old_secret(env):
-    """Authenticator apps never replace an entry with the same name: every setup gets its own
-    name (setup time), showing the QR again keeps the same secret, and turning 2FA off names the
-    now dead entry so the user deletes it in the app."""
+def test_reenable_reuses_kept_entry_no_new_scan(env):
+    """Offline, Offlinic cannot delete entries in the phone app and apps add one per scan: turning
+    2FA off keeps the secret, turning it on again reuses it, so the app entry keeps working."""
     c, two, _ = env
     r1 = c.post("/api/2fa/einrichten", json={"pin": PIN}).json()
     r1b = c.post("/api/2fa/einrichten", json={"pin": PIN}).json()
     assert r1b["secret"] == r1["secret"] and r1b["otpauth"] == r1["otpauth"]  # no extra dead entry
-    assert r1["app_eintrag"].startswith("Offlinic – Praxis (") and r1["alter_app_eintrag"] is None
-    assert ":" not in r1["app_eintrag"].split("Praxis", 1)[1]
-    old_secret = r1["secret"].replace(" ", "")
-    out = c.post("/api/2fa/aktivieren", json={"code": tf.totp(old_secret)}).json()
+    assert r1["app_eintrag"].startswith("Offlinic – Praxis (") and r1["eintrag_vorhanden"] is False
+    assert ":" not in r1["app_eintrag"].split("Praxis", 1)[1] and r1["alter_app_eintrag"] is None
+    secret = r1["secret"].replace(" ", "")
+    now = time.time()
+    out = c.post("/api/2fa/aktivieren", json={"code": tf.totp(secret, at=now - 30)}).json()
     assert out["app_eintrag"] == r1["app_eintrag"] and out["alter_app_eintrag"] is None
-    assert c.get("/api/2fa").json()["app_eintrag"] == r1["app_eintrag"]
 
-    off = c.post("/api/2fa/deaktivieren",
-                 json={"pin": PIN, "code": tf.totp(old_secret, at=time.time() + 30)}).json()
-    assert off["aktiv"] is False and off["alter_app_eintrag"] == r1["app_eintrag"]
-    assert off["app_eintrag"] is None
+    off = c.post("/api/2fa/deaktivieren", json={"pin": PIN, "code": tf.totp(secret, at=now)}).json()
+    assert off["aktiv"] is False and off["app_eintrag_behalten"] == r1["app_eintrag"]
+    assert off["behaltener_app_eintrag"] == r1["app_eintrag"]
 
     r2 = c.post("/api/2fa/einrichten", json={"pin": PIN}).json()
-    assert r2["secret"] != r1["secret"]
+    assert r2["secret"] == r1["secret"] and r2["app_eintrag"] == r1["app_eintrag"]
+    assert r2["eintrag_vorhanden"] is True and r2["alter_app_eintrag"] is None
+    # an already used code cannot be replayed for the reactivation
+    assert c.post("/api/2fa/aktivieren", json={"code": tf.totp(secret, at=now)}).status_code == 401
+    on = c.post("/api/2fa/aktivieren", json={"code": tf.totp(secret, at=now + 30)}).json()
+    assert on["aktiv"] is True and on["alter_app_eintrag"] is None and len(on["wiederherstellungscodes"]) == 10
+    assert c.get("/api/2fa").json()["behaltener_app_eintrag"] is None
+
+
+def test_new_key_voids_old_entry_and_names_it(env):
+    c, two, _ = env
+    r1 = c.post("/api/2fa/einrichten", json={"pin": PIN}).json()
+    old_secret = r1["secret"].replace(" ", "")
+    now = time.time()
+    c.post("/api/2fa/aktivieren", json={"code": tf.totp(old_secret, at=now)})
+    c.post("/api/2fa/deaktivieren", json={"pin": PIN, "code": tf.totp(old_secret, at=now + 30)})
+
+    c.post("/api/2fa/einrichten", json={"pin": PIN})  # reused first, then the user ticks "new key"
+    r2 = c.post("/api/2fa/einrichten", json={"pin": PIN, "neu": True}).json()
+    assert r2["secret"] != r1["secret"] and r2["eintrag_vorhanden"] is False
+    assert r2["alter_app_eintrag"] == r1["app_eintrag"]
+    r2b = c.post("/api/2fa/einrichten", json={"pin": PIN, "neu": True}).json()
+    assert r2b["secret"] == r2["secret"]  # showing the new QR again: still no extra entry
     new_secret = r2["secret"].replace(" ", "")
-    assert c.post("/api/2fa/aktivieren", json={"code": tf.totp(new_secret)}).status_code == 200
-    # the old app entry no longer logs in, the new one does
+    out = c.post("/api/2fa/aktivieren", json={"code": tf.totp(new_secret)}).json()
+    assert out["alter_app_eintrag"] == r1["app_eintrag"]  # UI asks to delete this one in the app
     anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
     tk = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
     nxt = time.time() + 30

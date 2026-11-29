@@ -66,6 +66,10 @@ class PinIn(BaseModel):
     pin: str = Field(..., min_length=4, max_length=8)
 
 
+class SetupIn(PinIn):
+    neu: bool = False  # True: new secret (old app entry stops working) instead of reusing the kept one
+
+
 class TicketIn(BaseModel):
     ticket: str = Field(..., min_length=8, max_length=64)
 
@@ -314,8 +318,8 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
                     audit="2fa_wiederherstellungscodes_neu")
 
     @app.post("/api/2fa/einrichten")
-    def twofa_begin(body: PinIn):
-        return _2fa(twofa and twofa.totp_begin, body.pin, audit="2fa_einrichtung")
+    def twofa_begin(body: SetupIn):
+        return _2fa(twofa and twofa.totp_begin, body.pin, body.neu, audit="2fa_einrichtung")
 
     @app.post("/api/2fa/aktivieren")
     def twofa_activate(body: CodeIn):

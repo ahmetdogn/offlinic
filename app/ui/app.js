@@ -318,6 +318,8 @@ async function tfaRefresh() {
   $("tfa-rec-state").classList.toggle("tfa__warn", !!(st.aktiv && st.wiederherstellungscodes_knapp));
   $("tfa-entry-now").textContent = st.app_eintrag ? t("tfa.entry.now", {name: st.app_eintrag}) : "";
   $("tfa-app").hidden = st.aktiv; $("tfa-off").hidden = !st.aktiv;
+  // Switched off earlier: turning on again reuses the entry already in the phone app (no new scan).
+  $("tfa-new-wrap").hidden = !st.behaltener_app_eintrag; $("tfa-new").checked = false;
   $("tfa-rec").hidden = !st.aktiv || !$("tfa-rec-block").hidden;
 }
 // onboarding = true right after the first PIN was set: same dialog, framed as a setup step with "Later".
@@ -421,14 +423,15 @@ $("tfa-rec-new").addEventListener("click", () => tfaDo(async () => {
   showRecoveryCodes(r.wiederherstellungscodes);
 }));
 $("tfa-app-begin").addEventListener("click", () => tfaDo(async () => {
-  const r = await api("/api/2fa/einrichten", {json: {pin: $("tfa-pin").value.trim()}});
+  const r = await api("/api/2fa/einrichten", {json: {pin: $("tfa-pin").value.trim(), neu: $("tfa-new").checked}});
   $("tfa-pin").value = "";
   // Server-generated SVG (segno, local). Shown via a data: URL in <img>, never inserted as markup.
   $("tfa-qr").hidden = !r.qr_svg;
   if (r.qr_svg) $("tfa-qr").src = "data:image/svg+xml;base64," + btoa(r.qr_svg);
   $("tfa-secret").textContent = r.secret;
-  // Authenticator apps add a new entry per scan and never replace one: name the current entry.
-  $("tfa-entry").textContent = t("tfa.entry", {name: r.app_eintrag});
+  // Authenticator apps add a new entry per scan and never replace one, and Offlinic cannot delete
+  // any (offline). A kept secret means the entry is already in the app: say so, so nobody scans again.
+  $("tfa-entry").textContent = t(r.eintrag_vorhanden ? "tfa.entry.kept" : "tfa.entry", {name: r.app_eintrag});
   $("tfa-qr-block").hidden = false; $("tfa-app-code").focus();
 }));
 $("tfa-app-activate").addEventListener("click", () => tfaDo(async () => {
@@ -442,8 +445,8 @@ $("tfa-app-activate").addEventListener("click", () => tfaDo(async () => {
 $("tfa-off-btn").addEventListener("click", () => tfaDo(async () => {
   const r = await api("/api/2fa/deaktivieren", {json: {pin: $("tfa-off-pin").value.trim(), code: $("tfa-off-code").value.trim()}});
   $("tfa-off-pin").value = ""; $("tfa-off-code").value = "";
-  // The old entry stays in the phone app (offline: nothing can remove it from here) but is dead now.
-  toast(r.alter_app_eintrag ? t("tfa.off.done") + " " + t("tfa.entry.dead", {name: r.alter_app_eintrag}) : t("tfa.off.done"), 12000);
+  // The secret is kept: the entry stays valid in the phone app and works again when 2FA is turned on.
+  toast(r.app_eintrag_behalten ? t("tfa.off.done") + " " + t("tfa.entry.keep", {name: r.app_eintrag_behalten}) : t("tfa.off.done"), 12000);
   await tfaRefresh();
 }));
 async function waitReady() {
