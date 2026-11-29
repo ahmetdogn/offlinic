@@ -158,6 +158,9 @@ A new set needs the PIN and the current app code, and it voids the old set. So s
 **How are the recovery codes stored?**
 Only as scrypt hashes in `var/twofa.json` (mode 600); a used code is deleted. Each code is about 49 bits, wrong ones count against the PIN lockout [test_recovery_code_login_is_one_time].
 
+**What if the recovery codes run out?**
+At 2 or fewer unused codes, the app warns right after every 2FA login ("Only {n} recovery codes left …", or "No recovery codes left") and highlights the count in 🛡. A new set needs the PIN and the current app code, and the old set stops working [commit 61ba99c, test_login_reports_when_recovery_codes_run_low].
+
 **What if both the phone and the recovery codes are lost?**
 Then the second factor can no longer be passed: someone with admin access to the Mac resets 2FA (`var/twofa.json`), and the practice sets it up again. We say that openly instead of adding a weaker back door; with the phone or one code it is a normal login [docs/security/SECURITY.md "Known limitations"].
 
