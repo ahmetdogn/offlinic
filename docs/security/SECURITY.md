@@ -66,7 +66,7 @@ the phone's authenticator screen shows valid codes. So the video script
 recording, off camera, and the 2FA shot shows only the login step. If a secret was ever on screen or
 in a recording: turn 2FA off and on again via 🛡, which issues a new secret and invalidates the old one
 on every phone. The Vonage SMS is not triggered on camera either (Wi-Fi is off in the video, and the
-SMS shows the owner's number on screen in masked form only, `+49 … 732`).
+SMS shows the owner's number on screen in masked form only, `+49 … 678`).
 
 **Changing the recovery number** while 2FA is on needs the PIN **and** a current app code, then the
 SMS code to the new number. So someone at an unlocked, logged-in Mac cannot redirect SMS recovery to
