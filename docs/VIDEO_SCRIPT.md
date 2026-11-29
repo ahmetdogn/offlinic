@@ -135,6 +135,8 @@ a stopwatch.
 
 ## Likely Q&A on attachments
 
+Spoken one-liners for the stage (same content): `docs/QA_DRILL.md` → "Spoken short answers" → Safety.
+
 - *"Does it read attachments?"* PDFs, yes: the text is read on the Mac, never uploaded, shown to staff
   and translated with the email. Scanned PDFs and photos are not read (no OCR); they are listed by name.
   We rehearsed it with Wi-Fi off on the demo Mac: a lab report email with a PDF was sorted and translated,
