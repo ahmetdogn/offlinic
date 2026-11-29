@@ -1,5 +1,75 @@
 # Reviews from A (newest on top)
 
+## FINAL Sun 10:45 (pre-submission) – **GO** · projected score 8.3/10 (previous: 7.9 at G5, ↑)
+
+I checked this at `790c899` (current `main`) in a Linux cloud container: tests, `check_eval`, static offline checks, secret scan, and a re-read of B's G5 evidence. The Wi-Fi-off run and the live UI steps come from **B's G5 GO** (Sun 09:30, demo Mac M2 Pro, `4e2c57d`, `review/from_B.md`). **No commit after `4e2c57d` touches `app/`, `eval/`, `scripts/`, `shared/` or `requirements.lock`**, so B's run holds for the submitted code. My G5 NO-GO is superseded.
+
+**Verdict: GO for video and submission.** Feature freeze stays: from here, only docs, the video link and hard-gate fixes.
+
+**Hard gates: 8/11 ✅ + 1 partial (↑ from 7 + 2 stale).** Open: #9 video · #11 submission (both planned 12:00–13:30).
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Repo public, full source | ✅ | `main` = `790c899` |
+| 2 | README setup works | ◐ | B G5 step 1: `setup.sh` + `preflight.sh` ALL PASS (117 tests, 52 pins, 4 model sha OK, smoke 18/18), but in the existing checkout. The last **fresh clone** was `b2aa303` (8:47 min); the lock has changed since then (`pypdf`) |
+| 3 | Airplane mode end to end, demo Mac | ✅ | B G5 steps 2–6 with Wi-Fi off: PIN (2FA skipped), live voicemail red in **~4 s**, dm21 toggle, PDF mail sorted + translated, search/chat/cockpit |
+| 4 | Zero outbound connections, proven | ✅ | `docs/security/evidence/lsof-20261129-085734.txt` ("Wi-Fi: Off", 27 samples, **0** non-localhost lines; I re-counted) + `smoke-20261129-085734.txt` 18/18 with real models; static `offline_check.sh` 5/5 PASS (Vonage opt-in boundary included) |
+| 5 | No secrets in repo/history | ✅ | key-shape regex over `git log -p --all`: 0 hits; no `.env` / `*.gguf` tracked |
+| 6 | Measured improvement, reproducible | ✅ | `eval/results.md`: 3/11 → 10/11, 0/49 false alarms, JSON 6/60 → 60/60; rescoring from cached runs identical (G4/G5) |
+| 7 | ≥ 4 partner techs documented | ✅ | distil labs, chDB (runtime); Aikido, Gemini, Gradium, Tavily (dev/eval); Vonage (runtime, opt-in) |
+| 8 | APIs/tools documented | ✅ | TECH_STACK, API.md, SECURITY.md; judge scores and attachment check documented consistently |
+| 9 | 2-minute video | ❌ | script, captions (`docs/video_captions_en.srt`) and eval slide (`docs/video_eval_slide.html`) ready |
+| 10 | Synthetic data only | ✅ | README |
+| 11 | Submission by 13:30 | ❌ | `review/SUBMISSION_CHECKLIST.md`: G5 block ticked (B), the rest open |
+
+**Automated checks (A, container, `790c899`)**
+```
+PASS  pytest shared + app/tests + eval/test_judge.py: 119 passed
+PASS  check_eval: fields/labels · unique ids · no near duplicates vs 114 train texts
+PASS  offline_check static: 5/5
+PASS  lsof evidence 20261129-085734 (Wi-Fi off, B): 27 samples, 0 non-localhost lines
+PASS  secret scan, full history: 0 hits
+PASS  no app/eval/scripts/shared/lock change after B's G5 commit 4e2c57d
+```
+
+**Changed since G5 (A + B):**
+- G5 rehearsal GO (B). PDF attachment check **PASS 14/14** (B, M2 Pro). The PDF-only emergency at14 is caught with the PDF; that is one case, so Q&A only.
+- Gemini judge run (`4e554c5`): summary quality base 2.67 → tuned **3.60** → Gemini 4.90 (Gemini judges itself). Docs, README and the judge bug fix (`bc177ca`) are consistent.
+- Pitch material: eval slide, English captions, Q&A cheat sheet, 9-slide finale deck with speaker notes (`docs/pitch_deck.html`), all offline.
+- Decisions: tagline "Never online" stays (exception stated under it); UI default German, video in English.
+
+| Perspective | Score | Evidence | Biggest gap |
+|---|---|---|---|
+| 1 TECH (deep) | 9 (↑) | 3/11 → 10/11 (CIs don't overlap), JSON 6/60 → 60/60, adversarial 0/8 → 8/8, audio 3/5 → 5/5; live toggle + Wi-Fi-off run on the final code (B G5) | te04 miss; n = 11 emergencies |
+| 2 Usefulness (deep) | 8 | mail + voicemail + PDF attachments + foreign callers, red in ~4 s live | no pilot; PVS via folders |
+| 3 Creativity (deep) | 7.5 (↑) | voicemail channel, injection demo, offline proof on stage, Tavily-audited safety net | visible only once the video exists |
+| 4 Sponsors | 8 (B) | Aikido before/after + local rescan at `f15207f`; chDB cockpit + run tables | no Aikido rescan of files changed after `f15207f` (optional) |
+| 5 Doctor (deep) | 7.5 (↑) | 3 layers (model, safety net, 112 hint), limits disclosed, PDF history no longer raises false alarms | te04 not red |
+| 6 MFA (deep) | 7 | shortcuts, reason shown, 0/49 false alarms | 2FA step at first start |
+| 7 Patient (deep) | 8.5 (↑) | live voicemail red in ~4 s with Wi-Fi off (B G5) | – |
+| 8 Compliance (deep) | 8 | SQLCipher, Keychain, audit log, retention, Vonage DPA note | no formal MDR assessment (stated) |
+| 9 Red team | 8 (B) | security tests green | gitleaks not installed |
+| 10 Offline auditor | 9 (↑) | Wi-Fi-off lsof on the final code: 0 external sockets; static check; Vonage boundary tested | – |
+| 11 ML skeptic (deep) | 8 (↑) | hand-written set, near-dup check, judge bug found and fixed before the run, self-preference stated, attachment result framed as 1 case | small n; label review not blind to Gemini |
+| 12 Fresh clone | 7.5 | B's setup + preflight on the demo Mac | fresh clone not re-run after `pypdf` |
+| 13 Code quality | 7.5 | 119 tests, regression test per bug, freeze held since `4e2c57d` | late features (2FA, PDF) shortly before the freeze |
+| 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67, 5 languages complete, emergency by icon + text | projector not tested |
+| 15 Performance | 8 (B) | tuned ~1.1 s/msg, `--demo` 40/40 in 60 s, start 7.9 s | – |
+| 16 Vibes (deep) | 7 (↑) | rehearsal passed, WOW moment works (~4 s), deck + captions ready | **no video yet** |
+| 17 Finale (deep) | 6.5 (↑) | 9-slide offline deck with notes and timing, sourced KBV number, Q&A cheat sheet | no price; KBV numbers still to check; deck not rehearsed with a stopwatch |
+
+Projected = 0.4 × 9 + 0.3 × 8 + 0.3 × 7.5 = **8.25 ≈ 8.3** (vibes 7 until the video exists; side challenges: Aikido 8, ClickHouse 8 per B).
+
+**Key numbers (final):** emergency recall base 3/11 · tuned 10/11 · Gemini 11/11 · rules 7/11 · false alarms 0/49 · category 41 → 56/60 · priority 28 → 49/60 · JSON valid 6 → 60/60 · adversarial 0/8 → 8/8 · audio 3/5 → 5/5 · summaries (Gemini judge) 2.67 → 3.60 · attachment check 14/14 · tuned ~1.1 s/msg (M2 Pro) · 0 outbound sockets with Wi-Fi off.
+
+**Remaining steps (in order, no new features)**
+| Step | Perspective | Min | Owner |
+|---|---|---|---|
+| Record the video (UI in English, Wi-Fi off, eval slide ≥ 3 s, captions, no 2FA secret), ≤ 2:00 | 9-gate, 16 | 60 | A + B |
+| Video link into README (B), then preflight ALL PASS on that commit | 11, 12 | 10 | B |
+| Submit + check links logged out + screenshot (`review/SUBMISSION_CHECKLIST.md`) | 11-gate | 20 | A + B |
+| Pitch run with a stopwatch (`docs/pitch_deck.html`, ≤ 5:00 with the live demo); check the KBV numbers on slide 2 | 16, 17 | 15 | A + B |
+| Optional, only if time: fresh clone + `setup.sh` (closes gate 2 fully) | 12 | 15 | B |
+
 ## G5 Sun 08:50 (airplane-mode rehearsal gate, scheduled 13:00) – **NO-GO for now** · projected score 7.9/10 (previous: 7.9 at G4, =)
 
 > **Update (A, after B's G5 step 1): PDF attachments now measured.** B ran `eval/check_attachments.py`
