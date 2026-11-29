@@ -83,8 +83,43 @@ class _LlamaSlot:
 
     def complete(self, prompt: str, **kw) -> str:
         with self.lock:
+            if self.shared is not None:
+                self.shared.use(self.adapter)
             out = self.llm.create_completion(prompt=prompt, **kw)
         return out["choices"][0]["text"]
+
+    # Set by Engine._load_shared_4b: several slots share one Llama, `adapter` is this slot's LoRA (or None)
+    shared: Optional["_SharedLora"] = None
+    adapter: Any = None
+
+
+class _SharedLora:
+    """One loaded Llama whose LoRA adapter is switched per call (call only while holding the slot lock).
+
+    The adapter is attached with llama.cpp's adapter API instead of Llama(lora_path=...), because
+    lora_path turns off mmap, and mmap is what keeps the 4B at one copy of its weights in memory.
+    Switching invalidates the cached prompt prefix, so the Llama is reset whenever the adapter changes.
+    """
+
+    def __init__(self, llm):
+        self.llm, self.current = llm, None
+
+    def use(self, adapter) -> None:
+        if adapter is self.current:
+            return
+        import ctypes
+
+        from llama_cpp import llama_cpp as C
+
+        if adapter is None:
+            rc = C.llama_set_adapters_lora(self.llm._ctx.ctx, None, 0, None)
+        else:
+            rc = C.llama_set_adapters_lora(self.llm._ctx.ctx, (C.llama_adapter_lora_p_ctypes * 1)(adapter), 1,
+                                           (ctypes.c_float * 1)(1.0))
+        if rc != 0:
+            raise RuntimeError(f"llama_set_adapters_lora failed ({rc})")
+        self.llm.reset()  # KV cache was computed with the other adapter state
+        self.current = adapter
 
 
 class Engine:
@@ -110,6 +145,35 @@ class Engine:
             log.warning("OFFLINIC_MOCK=1: all models mocked")
             self.warm = True
             return
+        if self.paths.sorter_lora is not None:
+            self._load_shared_4b()
+        else:
+            self._load_separate()
+        self._load_whisper()
+        self._warmup()
+        self.warm = True
+
+    def _load_shared_4b(self) -> None:
+        """4B sorter: chat-4b.gguf is loaded ONCE; tuned = + LoRA, base and chat = without it."""
+        chat = self._chat
+        if not chat.load():
+            for slot in self._sorter.values():
+                slot.error = chat.error
+            return
+        from llama_cpp import llama_cpp as C
+
+        adapter = C.llama_adapter_lora_init(chat.llm._model.model, str(self.paths.sorter_lora).encode())
+        shared = _SharedLora(chat.llm)
+        for slot in (chat, *self._sorter.values()):
+            slot.llm, slot.lock, slot.shared, slot.load_seconds = chat.llm, chat.lock, shared, chat.load_seconds
+        if adapter:
+            self._sorter["tuned"].adapter = adapter
+            log.info("4B sorter: LoRA %s on %s", self.paths.sorter_lora.name, chat.path.name)
+        else:  # labelled in status, exactly like a missing fine-tuned GGUF
+            log.error("could not load LoRA %s; 'tuned' runs on the base weights", self.paths.sorter_lora.name)
+            self.tuned_is_base = True
+
+    def _load_separate(self) -> None:
         base_ok = self._sorter["base"].load()
         if not self._sorter["tuned"].load() and base_ok:
             # Until the fine-tuned GGUF exists, "tuned" shares the base weights (labelled in status).
@@ -118,9 +182,6 @@ class Engine:
             self._sorter["tuned"].error = None
             self.tuned_is_base = True
         self._chat.load()
-        self._load_whisper()
-        self._warmup()
-        self.warm = True
 
     def close(self) -> None:
         """Free every model explicitly, before interpreter shutdown.
@@ -137,6 +198,8 @@ class Engine:
             seen.add(id(llm))
             with slot.lock:
                 try:
+                    if slot.shared is not None:
+                        slot.shared.use(None)  # detach the LoRA (it is freed with the model)
                     llm.close()
                 except Exception:  # pragma: no cover
                     log.exception("closing %s failed", slot.name)
@@ -174,8 +237,11 @@ class Engine:
             return {"datei": s.path.name, "geladen": s.llm is not None,
                     "backend": "llama.cpp" if s.llm is not None else "mock", "fehler": s.error,
                     "ladezeit_s": s.load_seconds}
+        tuned = slot(self._sorter["tuned"])
+        if self.paths.sorter_lora is not None and not self.tuned_is_base:
+            tuned["datei"] = f"{tuned['datei']} + {self.paths.sorter_lora.name}"
         st = {
-            "tuned": {**slot(self._sorter["tuned"]), "ist_basismodell": self.tuned_is_base},
+            "tuned": {**tuned, "ist_basismodell": self.tuned_is_base},
             "base": slot(self._sorter["base"]),
             "chat": slot(self._chat),
             "whisper": {"datei": self.paths.whisper.name, "geladen": self._whisper is not None,
@@ -199,7 +265,10 @@ class Engine:
         slot = self._sorter[model]
         t0 = time.perf_counter()
         if slot.llm is not None:
-            raw = slot.complete(render_qwen3_prompt(mail), **GENERATION_KWARGS)
+            prompt = render_qwen3_prompt(mail)
+            if self.paths.sorter_lora is not None:  # Qwen3-4B-Instruct-2507 has no thinking mode
+                prompt = prompt.removesuffix("<think>\n\n</think>\n\n")
+            raw = slot.complete(prompt, **GENERATION_KWARGS)
             backend = "llama.cpp"
         else:
             raw = _mock_classify(mail, model)

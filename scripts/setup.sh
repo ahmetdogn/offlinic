@@ -129,7 +129,14 @@ if [[ "$NO_MODELS" == 0 ]]; then
     echo "note sorter-tuned.gguf not in scripts/models.sha256 yet - 'tuned' runs on the base weights."
     echo "     Add it with: scripts/install_models.sh <tuned url> <tuned sha256> [<base url> <base sha256>]"
   fi
-  if [[ "$SMALL" == 1 ]]; then fetch chat-1.7b.gguf; else fetch chat-4b.gguf; fi
+  # Default sorter: the 4B LoRA on chat-4b.gguf (one shared 2.5 GB copy for chat + sorter, fits 8 GB Macs).
+  # --small: 1.7B chat model and the 1.7B sorter (picked automatically when the LoRA is absent).
+  if [[ "$SMALL" == 1 ]]; then
+    fetch chat-1.7b.gguf
+  else
+    fetch chat-4b.gguf
+    if [[ -n "$(manifest sorter-4b-lora.gguf)" ]]; then fetch sorter-4b-lora.gguf; fi
+  fi
   fetch ggml-small.bin
   ls -lh "$MODELS"
 fi

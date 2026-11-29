@@ -3,7 +3,10 @@
 # scripts/preflight.sh checks the installed models against this list.
 # Hashes match the LFS sha256 Hugging Face publishes for each file (x-linked-etag).
 #
-# sorter-base / sorter-tuned: the exact Q4_K_M files evaluated in eval/ (tuned = distil labs iteration 2).
+# sorter-4b-lora: the default sorter = distil labs 4B (SLM ebcae9ee, Qwen3-4B-Instruct-2507 LoRA, iteration 3),
+#   applied at runtime on chat-4b.gguf (one shared copy of the 4B weights for chat, base and tuned).
+# sorter-base / sorter-tuned: the 1.7B sorter (iteration 2), OFFLINIC_SORTER=1.7b; exact files evaluated in eval/.
+sorter-4b-lora.gguf 019a6868185137a91c52f138d5d1ca230bc0d59d9f5a22ecbb260166571ebd8c  https://huggingface.co/ahmetdogn/offlinic-models/resolve/main/offlinic-4b-it3-lora-f16.gguf
 sorter-base.gguf  079397b7c90a3095774db45497f76b2118e98b7762d0af437c420d3d129037ad  https://huggingface.co/ahmetdogn/offlinic-models/resolve/main/qwen3-1.7b-base-Q4_K_M.gguf
 sorter-tuned.gguf e8ff4a4bfad18c2fceb308efd29d267c617a89caba4726395525e09d4aa7342f  https://huggingface.co/ahmetdogn/offlinic-models/resolve/main/offlinic-1.7b-it2-Q4_K_M.gguf
 chat-4b.gguf      3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597  https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf

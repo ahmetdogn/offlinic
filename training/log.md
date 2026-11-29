@@ -58,3 +58,75 @@ d9d1f6ca: judge 0.923 · 2dfb1c68: judge 0.918 → mean 0.920, noise ±0.005. No
 | 11-28 16:40 | train top-up +500 on 85950bde, config_iter2_topup.yaml: case weights Praxisorga 4, routine/acute/Rx/pharma/spam 1, insurer/KV/Befund/referral 0.5, emergency + injection 0 | 618dd199-c951-43fe-a6c0-b4e6f4583a00 | $9.71 | JOB_SUCCESS, 2098 rows total (Praxisorga 36 → 148; niedrig 236 → 407, hoch 334 → 508) |
 | 11-28 18:55 | train Qwen3-1.7B (iter 2) | db7fc091-aa76-4ba8-9ddf-5c06bbe3d993 | $1.54 | **base 0.503 → tuned 0.875** (judge, 198 rows; iter 1: 0.857). Emergency recall 40/40, 1 false alarm, kategorie agrees with teacher label 191/198, 198/198 parsed. **Shipped model** (`offlinic-1.7b-it2-Q4_K_M.gguf`) |
 | 11-28 18:55 | train Qwen3-0.6B (iter 2) | e27adacf-8141-40e9-afae-acc9091ad4db | $0.62 | base 0.381 → tuned 0.871 (iter 1: 0.838); not shipped (1.7B chosen) |
+
+## Iteration 3 (11-28 ~22:15, Claude session, budget at start $193.15)
+Findings it2 (1.7B, 198 test rows): kategorie off 4, prioritaet 32 (mittel↔niedrig/hoch), frist 33, aktion wording 56; weakest group Praxisorga (vendors, maintenance, mittel vs niedrig). Hypotheses: (a) capacity: larger/other students on the same Dataset 618dd199; (b) coverage: Praxisorga/boundary top-up.
+| Time | Job | Id | Price | Result |
+|---|---|---|---|---|
+| 22:15 | student sweep on 618dd199 (cfg it3/cfg-*.yaml, same tuning as it2): Qwen3.5-4B | 29773bde-09f4-4de9-84ca-6e11abdce0d0 | $1.54 | running |
+| 22:15 | Qwen3.5-2B | 2d56f16b-6b7b-4ce1-bb26-da498db2918c | $1.54 | running |
+| 22:15 | Qwen3-4B-Instruct-2507 | a44f149a-7696-4e2f-bc17-98da29a56ead | $1.54 | running |
+| 22:15 | gemma-4-E2B-it | 6baa3ef9-8d72-43de-b61b-ed5286306e79 | $1.54 | running |
+| 22:15 | gemma-4-E4B-it | 2877a32f-08b4-4624-b740-72ee5080e013 | $3.08 | running |
+| 22:16 | train top-up gen +1500 on 618dd199, it3/config_gen_it3.yaml (Praxisorga weight 5, routine 1.5, rest 1, emergency/injection 0) | 724a1cf5-84e3-4d0d-940a-1a27204a5900 | $29.19 | running |
+
+## Iteration 3b (auto.sh, unattended)
+| Time | Event |
+|---|---|
+| 11-28 22:30 | auto.sh stopped by user decision (sweep only: no 5000-row gen, no further training); sweep_only.sh waits |
+
+## Iteration 3c (resumed 11-28 23:14, user: "use the credits needed")
+Status at resume: auto.sh/sweep_only.sh no longer running. Gen 724a1cf5 = JOB_SUCCESS (+1500 on 618dd199, untrained so far). Sweep: Qwen3.5-4B 29773bde and gemma-4-E4B-it 2877a32f = JOB_FAILURE (configs identical to the running ones except model; no error text from CLI; not retried, not charged per CLI ledger unknown). Qwen3.5-2B, Qwen3-4B-Instruct-2507, gemma-4-E2B-it still running. Balance $188.54.
+| Time | Job | Id | Price | Result |
+|---|---|---|---|---|
+| 23:14 | train Qwen3-1.7B on 724a1cf5 (iter 3: coverage top-up, one change), train-v2/config.yaml | 6b874f7a-1be0-43fc-ada7-f00410a8a237 | $2.65 | running |
+| 23:14 | train Qwen3-1.7B on 618dd199 again (training-noise repeat of db7fc091 = 0.875) | 5824e52d-ba23-4034-a122-571538ae090a | $1.54 | running |
+Decision rule: keep 724a1cf5 if 6b874f7a beats 0.875 by more than the training noise |db7fc091 − 5824e52d|; ship whichever 1.7B is best (on-device size). Larger sweep students only if they beat the best 1.7B beyond noise.
+| 23:20 | retry Qwen3.5-4B on 618dd199 (user: "retry failed models too"), it3/cfg-Qwen3.5-4B.yaml unchanged | 5b8c4223-1eaa-4aea-a8b1-4e7ef0fe46a5 | $1.54 | running |
+| 23:20 | retry gemma-4-E4B-it on 618dd199, it3/cfg-gemma-4-E4B-it.yaml unchanged | fae54d87-3db2-4987-935c-1f30acb35d88 | $3.08 | running |
+### Results 11-28 (judge, 198-row frozen test; target 0.931 ±0.004)
+| Model | Data | SLM | Base | Tuned |
+|---|---|---|---|---|
+| Qwen3-1.7B (it2, shipped) | 618dd199 | db7fc091 | 0.503 | 0.875 |
+| Qwen3-1.7B repeat | 618dd199 | 5824e52d | 0.501 | 0.874 → training noise ≈ ±0.001 (n=2, treat as ≥ ±0.01) |
+| **Qwen3-1.7B it3** | 724a1cf5 | 6b874f7a | 0.511 | **0.905** (+0.030 vs it2 → keep 724a1cf5) |
+| Qwen3.5-2B | 618dd199 | 2d56f16b | 0.542 | 0.899 |
+| **Qwen3-4B-Instruct-2507** | 618dd199 | a44f149a | 0.798 | **0.938** (≥ target) |
+| gemma-4-E2B-it | 618dd199 | 6baa3ef9 | – | JOB_FAILURE: CUDA OOM at batch 16 |
+| Qwen3.5-4B / gemma-4-E4B-it (first run) | 618dd199 | 29773bde / 2877a32f | – | JOB_FAILURE: CUDA OOM at batch 16; retries 5b8c4223 / fae54d87 still running, no OOM in logs yet |
+| Time | Job | Id | Price | Result |
+|---|---|---|---|---|
+| 11-28 23:46 | retry gemma-4-E2B-it, batch 16→4 (it3/cfg-gemma-4-E2B-it-bs4.yaml) on 618dd199 | f4c2c9cd-e3fa-4450-8468-113cf9dcc852 | $1.54 | running |
+| 11-28 23:46 | Qwen3-4B-Instruct-2507 on 724a1cf5 (best data × best student) | ebcae9ee-5862-45d3-bf6d-30b6fff5f487 | $2.65 | running |
+| 11-28 23:53 | retries 5b8c4223 / fae54d87 (batch 16) = JOB_FAILURE again → resubmitted with batch 4 (it3/cfg-*-bs4.yaml), $1.54 + $3.08 |  7e731833-c40b-439b-afdf-b7c8c160d76b 544b6456-0f46-41cf-b62b-b90260301008 | $4.62 | running |
+
+### M1 test of the 4B (11-29, MacBook M1 8 GB, llama-cpp-python 0.3.38, Metal, n=15 held-out msgs 2:1 mail:voicemail, warm)
+| Model | GGUF | p50 / p95 per message | tok/s | JSON ok |
+|---|---|---|---|---|
+| Qwen3-1.7B tuned it2 (shipped, empty think block as in app) | 1.11 GB | 2.45 s / 2.7 s | 33 | 15/15 |
+| Qwen3-4B-Instruct-2507 base Q4_K_M (unsloth, sha 3605803b…) | 2.50 GB | 5.5 s / 6.0 s | 15 | 15/15 |
+Cold first run of the 4B: p50 21.6 s / p95 46 s (page-in from disk). Tuned 4B adapter (a44f149a, LoRA r64 q/v, 106 MB) not yet run locally: converting it to GGUF needs llama.cpp convert_lora_to_gguf.py + torch, install blocked by auto-mode, waiting for user OK.
+| 11-29 | result gemma-4-E2B-it batch 4 on 618dd199 | f4c2c9cd-e3fa-4450-8468-113cf9dcc852 | $1.54 | base 0.723 → tuned 0.916 |
+| 11-29 | result **Qwen3-4B-Instruct-2507 on 724a1cf5** | ebcae9ee-5862-45d3-bf6d-30b6fff5f487 | $2.65 | base 0.799 → **tuned 0.940** (best; on 618dd199: 0.938 → data gain within noise for the 4B) |
+| 11-29 | result Qwen3.5-4B batch 4 on 618dd199 | 7e731833-c40b-439b-afdf-b7c8c160d76b | $1.54 | base 0.791 → tuned 0.937 |
+| 11-29 | result gemma-4-E4B-it batch 4 on 618dd199 | 544b6456-0f46-41cf-b62b-b90260301008 | $3.08 | base 0.811 → tuned 0.932 |
+
+### M1 held-out eval (11-29, own eval/ sets, never uploaded; llama.cpp Metal, Q4_K_M, temp 0)
+4B = unsloth Qwen3-4B-Instruct-2507-Q4_K_M + LoRA ebcae9ee (convert_lora_to_gguf, f16, runtime lora_path, no think block). 1.7B = shipped sorter-tuned.gguf (it2), empty think block.
+| held-out (60: 40 mail + 20 voicemail) | 4B+LoRA | 1.7B it2 |
+|---|---|---|
+| emergency recall | 11/11 | 10/11 |
+| false emergency alarms | 0 | 0 |
+| kategorie | 56/60 | 56/60 |
+| prioritaet | 52/60 | 49/60 |
+| frist exact | 56/60 | 48/60 |
+| JSON valid | 60/60 | 60/60 |
+| latency p50 / p95 | 5.0–6.0 s / 7.9 s | 2.2–2.3 s / 2.8 s |
+Adversarial (20): both 8/8 emergencies, 1 false alarm; kategorie 19 vs 17; prioritaet 15 vs 15.
+Eval script: scratchpad eval_4b.py (wraps eval/run_eval.py; runs not written to eval/runs).
+
+## Switch to the 4B sorter (11-29 ~10:50, user decision)
+- Shipped sorter = Qwen3-4B-Instruct-2507 Q4_K_M (`app/models/chat-4b.gguf`, unsloth, sha 3605803b…) + LoRA of SLM ebcae9ee (`app/models/sorter-4b-lora.gguf`, f16, 47 MB, sha 019a6868…; copy in models/offlinic-4b-it3-lora-f16.gguf). Built with llama.cpp convert_lora_to_gguf.py (master, 11-29).
+- Runtime: one mmap'd 4B shared by chat, base and tuned; LoRA switched per call (app/engine.py _SharedLora; Llama(lora_path=) is avoided because it disables mmap). Prompt without think block (non-hybrid model). OFFLINIC_SORTER=1.7b / setup.sh --small = old 1.7B path.
+- Checks on M1 8 GB: app-path tuned output identical to the offline eval 7/7 (also after toggling and chat); tuned-only p50 6.2 s; smoke 18/18; preflight all pass except `deps: venv differs from requirements.lock` (pre-existing, venv untouched); 0 non-localhost sockets.
+- Uploaded sorter-4b-lora.gguf to HF ahmetdogn/offlinic-models as offlinic-4b-it3-lora-f16.gguf (commit f40eba61); public URL download verified against the pinned sha256.

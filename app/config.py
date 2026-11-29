@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional
 
 # --------------------------------------------------------------------------- offline lock-down
 _OFFLINE_ENV = {
@@ -64,12 +65,26 @@ class ModelPaths:
     chat: Path
     whisper: Path
     chat_hybrid_thinking: bool  # Qwen3 hybrid models need an empty <think> block
+    # Set when the sorter is the 4B: ONE chat-4b.gguf serves chat, base and tuned (tuned = this LoRA on top)
+    sorter_lora: Optional[Path] = None
 
 
 def model_paths() -> ModelPaths:
-    """Resolve model files. OFFLINIC_CHAT=1.7b selects the small chat model for 8 GB Macs."""
+    """Resolve model files.
+
+    Default (when chat-4b.gguf and sorter-4b-lora.gguf exist): the sorter is the distil labs 4B
+    (Qwen3-4B-Instruct-2507 + LoRA), sharing one loaded copy of chat-4b.gguf with the chat model;
+    "base" is the same weights without the adapter. OFFLINIC_SORTER=1.7b switches back to the 1.7B
+    sorter files; OFFLINIC_CHAT=1.7b selects the small chat model (and implies the 1.7B sorter).
+    """
     chat_choice = os.environ.get("OFFLINIC_CHAT", "auto").lower()
+    sorter_choice = os.environ.get("OFFLINIC_SORTER", "auto").lower()
     chat_4b, chat_17 = MODELS_DIR / "chat-4b.gguf", MODELS_DIR / "chat-1.7b.gguf"
+    lora_4b = MODELS_DIR / "sorter-4b-lora.gguf"
+    if sorter_choice != "1.7b" and chat_choice != "1.7b" and chat_4b.exists() and lora_4b.exists():
+        return ModelPaths(sorter_tuned=chat_4b, sorter_base=chat_4b, chat=chat_4b,
+                          whisper=MODELS_DIR / "ggml-small.bin", chat_hybrid_thinking=False,
+                          sorter_lora=lora_4b)
     if chat_choice == "1.7b" or (chat_choice == "auto" and not chat_4b.exists() and chat_17.exists()):
         chat, hybrid = chat_17, True
     else:

@@ -21,7 +21,8 @@ offline. Cloud Gemini catches 11 of 11, but every message leaves the practice.
 
 | Key numbers (all measured; sources linked) | |
 |---|---|
-| **Emergency recall on our hand-written held-out set** (60 messages, 11 emergencies) | base Qwen3-1.7B **3/11 → fine-tuned 10/11**, 0 false alarms in 49 non-emergencies (95% confidence interval 0.10–0.57 → 0.62–0.98) · Gemini (cloud) 11/11 · keyword rules alone 7/11 ([eval/results.md](eval/results.md)) |
+| **Shipped sorter: distil labs 4B (iteration 3), M1 8 GB, same held-out set** | emergencies **11/11**, 0 false alarms · category 56/60 · priority 52/60 · deadline 56/60 · valid JSON 60/60 · p50 ~6 s per message (1.7B: 10/11 · 56 · 49 · 48 · 60/60 · 2.3 s) · platform score **0.940** (teacher target 0.931) ([training/log.md](training/log.md)) |
+| **Emergency recall on our hand-written held-out set, 1.7B** (60 messages, 11 emergencies) | base Qwen3-1.7B **3/11 → fine-tuned 10/11**, 0 false alarms in 49 non-emergencies (95% confidence interval 0.10–0.57 → 0.62–0.98) · Gemini (cloud) 11/11 · keyword rules alone 7/11 ([eval/results.md](eval/results.md)) |
 | Category / priority accuracy · valid JSON (held-out, same prompt, no repair) | 68% → **93%** · 47% → **82%** · 6/60 → **60/60** (Gemini: 92% · 85% · 60/60) ([eval/results.md](eval/results.md)) |
 | Hidden emergencies + prompt injections (adversarial set, 8 emergencies, 12 non-emergencies) · real audio end-to-end (Gradium text-to-speech → Whisper → model, 5 emergencies) | 0/8 → **8/8**, 1/12 false alarms for base, tuned and Gemini alike · 3/5 → **5/5** ([eval/results.md](eval/results.md), [eval/results_audio.md](eval/results_audio.md)) |
 | distil labs platform score, base → fine-tuned (an LLM judge compares outputs with the large teacher model's labels on a 198-row teacher-generated split, *not* our held-out set) | **0.503 → 0.875** (iteration 2, the shipped model; iteration 1 was 0.857), emergencies 40/40 ([training/log.md](training/log.md)) |
@@ -81,9 +82,9 @@ does not replace a clinician's judgement (see [Safety](#safety-net-and-limits)).
 
 | Component | Model / library | Runs |
 |---|---|---|
-| Sorter "tuned" | Qwen3-1.7B fine-tuned with distil labs (GGUF, Q4_K_M) | in-process, llama.cpp + Metal |
-| Sorter "base" | the same Qwen3-1.7B, not fine-tuned, for the live comparison | in-process |
-| Chat ("ask about this message") | Qwen3-4B-Instruct-2507 Q4_K_M (8 GB Macs: Qwen3-1.7B) | in-process |
+| Sorter "tuned" | Qwen3-4B-Instruct-2507 Q4_K_M + distil labs LoRA (`sorter-4b-lora.gguf`, switched on per call); `--small` / `OFFLINIC_SORTER=1.7b`: Qwen3-1.7B fine-tuned (Q4_K_M) | in-process, llama.cpp + Metal |
+| Sorter "base" | the same 4B without the adapter, for the live comparison | in-process |
+| Chat ("ask about this message") | the same loaded Qwen3-4B-Instruct-2507 (one 2.5 GB copy in memory for chat, base and tuned); `--small`: Qwen3-1.7B | in-process |
 | Speech-to-text | whisper.cpp `ggml-small`, language `de` | in-process |
 | Messages + search | SQLite with SQLCipher (AES-256) and FTS5; key in the macOS Keychain | local file |
 | Cockpit analytics | chDB (ClickHouse embedded in Python) | in-process, no server |
@@ -154,7 +155,8 @@ number). Without Vonage, 2FA works with the app code alone.
 | `./start.command --demo` | replays 30 demo emails and 10 demo voicemails (6 macOS TTS, 4 Gradium) into the inbox (stage fallback if the mic fails). The 4 Gradium files (07–10) are demo-only scripts (`app/demo/voicemail_scripts.jsonl`, made by `eval/make_demo_voicemails.py`): not held-out test cases and not training data, checked for near duplicates (max 5-gram Jaccard 0.19) |
 | `./start.command --mock` | no models, keyword mock (UI development only; `/api/status` reports `mock_aktiv`) |
 | `./start.command --headless --port 8765` | API only, for tests and benchmarks |
-| `OFFLINIC_CHAT=1.7b ./start.command` | small chat model on 8 GB Macs |
+| `OFFLINIC_CHAT=1.7b ./start.command` | small chat model and the 1.7B sorter |
+| `OFFLINIC_SORTER=1.7b ./start.command` | 1.7B sorter (iteration 2) instead of the 4B |
 
 Drop files into `inbox/mail/` (`.eml`, `.json`) or `inbox/voicemail/` (`.wav`, `.m4a`, `.mp3`, …)
 and they appear within seconds.
