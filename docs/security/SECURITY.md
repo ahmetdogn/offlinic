@@ -20,6 +20,26 @@ read it through Offlinic. All data in this repository is synthetic.
 
 ## Two-factor login (Vonage)
 
+**When it is set up: first-start onboarding.** The only first-run credential is the PIN, and it can only
+be claimed with the one-time enrollment code handed to the app window (#9/#10 below). Right after that
+PIN is saved, the UI opens the 2FA dialog as an onboarding step ("Praxis-Postfach absichern"), using the
+session token that this enrollment just issued. Reasons:
+
+- It is the moment with the fewest unknowns: the person who installed the app is at the Mac, and the
+  Mac is still online after `setup.sh`, which the Vonage step needs.
+- Security that has to be found in a settings menu is rarely switched on; offering it at the start is
+  the usual pattern.
+- It stays **optional** ("Später"): 2FA is off until someone activates it, so the offline demo and
+  testers are not blocked. 🛡 in the top bar opens the same dialog later. Off by default is a
+  deliberate trade-off, and stated here so nobody assumes otherwise.
+
+Order in the dialog: (1) recovery number via Vonage SMS, (2) authenticator app. Number first, so the
+recovery path exists before the second factor is switched on. Without Vonage credentials step 1 is
+disabled with an explanation, and step 2 still works (2FA without SMS recovery; the UI warns).
+The dialog suggests scanning the same QR code with several phones (practice phone, staff). That is a
+shared secret, so every phone holding it is a valid second factor. We accept this because a front desk
+is staffed by several people; turning 2FA off and on again issues a new secret and invalidates all of them.
+
 | Step | Network? | What happens |
 |---|---|---|
 | Set up recovery number | yes, once | `POST /api/2fa/telefon` → Vonage Verify v2 sends a 6-digit code by SMS (voice call after 120 s); `…/bestaetigen` checks it. Stored: number in `var/twofa.json` (600) |
@@ -32,6 +52,19 @@ No message content, no patient data. Credentials: Keychain item "Offlinic Vonage
 `VONAGE_API_KEY`/`VONAGE_API_SECRET`). The runtime socket audit (`offline_check.sh`) runs with 2FA off,
 and the static scan allows exactly this one module, lazily imported by `app/twofa.py`.
 
+**Tested:** unit tests with a fake Vonage transport (`app/tests/test_twofa.py`); browser runs of the
+onboarding ("Später" → inbox; activation → dialog closes; 🛡 → normal dialog) and of login with app code
+and with SMS; **real Vonage Verify v2 test on Sun 29 Nov** from the M2 Pro: SMS to a German mobile
+arrived, code verified (`Code korrekt: True`).
+
+**Known limitations**
+- Changing the recovery number needs a logged-in session plus the SMS code to the *new* number, but
+  not the PIN or the current app code. Someone at an unlocked, logged-in Mac could therefore redirect
+  SMS recovery to their own phone. Mitigation today: log out (⏻) when leaving the desk. Fix planned:
+  require PIN + current code to change the number while 2FA is on.
+- Vonage itself is online by nature: SMS recovery and number confirmation need a connection at that
+  moment. The daily login never does.
+
 ## Attack surface and mitigations
 
 | # | Threat | Mitigation | Where | Verified by |
@@ -41,7 +74,7 @@ and the static scan allows exactly this one module, lazily imported by `app/twof
 | 3 | Malicious website in the user's browser calls the local API (CSRF) | Every `/api` call needs `X-Offlinic-Token` (from PIN login, kept in JS memory); no CORS headers, so cross-origin JS can neither read the token nor send the header; `Origin` must be our own | `app/server.py` `guard`, `app/security.py` | `test_api_requires_token`, `test_cross_site_post_rejected`, `test_no_cors_headers` |
 | 4 | DNS rebinding (`evil.com` resolving to 127.0.0.1) | `Host` header must be `127.0.0.1:<port>` / `localhost:<port>`, else 421 | `host_ok()` | `test_dns_rebinding_host_header_rejected` |
 | 5 | Someone at the unlocked front-desk Mac | Local PIN at app start (scrypt, 600 file); 5 wrong PINs → 30 s lockout | `app/security.py` `Auth` | `test_wrong_pin_and_lockout` |
-| 5b | PIN seen over the shoulder / written on a sticky note | **Optional two-factor login** (see below): PIN + TOTP code from an authenticator app, checked offline; Vonage Verify SMS for confirming the recovery number and for recovery. Wrong codes share the PIN's escalating lockout; login tickets expire after 120 s / 5 tries; codes cannot be replayed; TOTP secret in the Keychain | `app/twofa.py`, `app/vonage_verify.py` | `app/tests/test_twofa.py` (RFC 6238 vectors, replay, lockout, ticket limit, SMS recovery, Vonage request contract) |
+| 5b | PIN seen over the shoulder / written on a sticky note | **Optional two-factor login** (see below): PIN + TOTP code from an authenticator app, checked offline; Vonage Verify SMS for confirming the recovery number and for recovery. Wrong codes share the PIN's escalating lockout; login tickets expire after 120 s / 5 tries; codes cannot be replayed; TOTP secret in the Keychain | `app/twofa.py`, `app/vonage_verify.py`; onboarding in `app/ui/app.js` (`openTfa`) | `app/tests/test_twofa.py` (RFC 6238 vectors, replay, lockout, ticket limit, SMS recovery, Vonage request contract); browser run of the onboarding; real Vonage SMS test (29 Nov) |
 | 6 | Data at rest on a lost/stolen Mac, copied backups | **SQLite encrypted with SQLCipher 4 (AES-256)**, FTS5 included; random 256-bit key in the **macOS login Keychain** (not derived from the 4-digit PIN, which would be brute-forced offline); `var/` mode 700, files 600; `secure_delete`; recommended: FileVault on | `app/store.py`, `app/keystore.py` | `test_database_encrypted_at_rest` (no plaintext in file, plain sqlite3 cannot open it), `test_files_are_owner_only` |
 | 7 | Malicious upload (exe renamed .wav, 500 MB, traversal filename) | Extension allow-list + **magic-byte sniffing**; 25 MB cap enforced while streaming; client filename ignored (random UUID name); ffmpeg decode with 5 min cap | `app/server.py` `voicemail`, `sniff_audio()` | `test_exe_renamed_to_wav_rejected`, `test_oversize_rejected`, `test_path_traversal_filename_ignored` |
 | 8 | Inbox folder tricks (symlink to `~/.ssh`, `../`) | Only regular, non-symlink files whose real parent IS the inbox folder; oversize/invalid → `inbox/abgelehnt/` | `safe_inbox_file()`, `app/ingest.py` | `test_inbox_symlink_and_traversal_rejected` |
