@@ -1,5 +1,45 @@
 # Reviews from B (newest on top)
 
+## G5 Sun 08:55 – rehearsal IN PROGRESS (steps 1 + attachment check done; Wi-Fi-off steps 2–8 next)
+
+Demo Mac (M2 Pro 16 GB), commit `4e2c57d`, real models, tuned = iteration 2.
+
+**A's G5 checklist**
+| # | Step | Status | Evidence |
+|---|---|---|---|
+| 1 | pull → `setup.sh` → `preflight.sh` | ✅ | pypdf 6.17.0 from the lock; preflight ALL PASS: 117 tests, 52 pins, 4 model sha OK, smoke 18/18, 0 non-localhost sockets in 32 lsof samples (Wi-Fi on, static + runtime) |
+| 2 | Wi-Fi off → Offlinic.app → PIN, 2FA skipped | ☐ | |
+| 3 | voicemail 08 red at the top, timed | ☐ | |
+| 4 | dm21 toggle base ↔ tuned | ☐ | |
+| 5 | PDF mail sorted + translated offline | ☐ | |
+| 6 | search + chat + cockpit | ☐ | |
+| 7 | `offline_check.sh --save` → evidence committed | ☐ | |
+| 8 | `--demo` replay fallback started once | ☐ | |
+
+**`eval/check_attachments.py` (fine-tuned model, `4e2c57d`): PASS, 14 cases, 1 changed by the attachments, 0 failures**
+```
+id    expected     without attachments      with attachments         note
+at01  Befund       Befund/mittel            Befund/mittel
+at02  Befund       Befund/mittel            Befund/mittel
+at03  Befund       Befund/mittel            Befund/mittel
+at04  Überweisung  Überweisung/mittel       Überweisung/mittel
+at05  Rezept       Rezept/mittel            Rezept/mittel
+at06  Pharma       Pharma/niedrig           Pharma/niedrig
+at07  KV           KV/niedrig               KV/niedrig
+at08  Spam         Spam/niedrig             Spam/niedrig
+at09  notfall      Termin/notfall           Termin/notfall
+at10  notfall      Termin/notfall           Termin/notfall
+at11  notfall      Termin/notfall           Termin/notfall
+at12  Befund       Befund/mittel            Befund/mittel
+at13  Befund       Befund/mittel            Befund/mittel
+at14  notfall      Befund/mittel            Befund/notfall           changed
+```
+at14 (emergency written only inside the PDF) is caught by the model with the PDF text. That is 1 case, so no general "emergencies in attachments" claim in the video or pitch.
+
+**Other B changes since G2:** README Gemini row now reports the judge scores (`d35fed9`); PDF tests skip with a clear reason without pypdf (`f15207f`).
+
+**Open decision:** Vonage SMS vs the "Never online" tagline (README lines 3/13/79, checklist tagline). Waiting for A.
+
 ## G2 Sun 00:10 (pulled forward from 09:00) – projected score 8.0/10 (previous: 7.0 at G1, ↑; A's G3: 7.8)
 
 Run on the demo Mac (M2 Pro 16 GB), commit `d129b00` (incl. A's Tavily safety rules b71c748), real models, tuned = iteration 2.
