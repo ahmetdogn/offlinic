@@ -292,7 +292,7 @@ async function tfaRefresh() {
 // onboarding = true right after the first PIN was set: same dialog, framed as a setup step with "Later".
 async function openTfa(onboarding) {
   const dlg = $("dlg-2fa");
-  $("tfa-qr-block").hidden = true; $("tfa-phone-code-row").hidden = true;
+  tfaClearSecret(); $("tfa-phone-code-row").hidden = true;
   for (const id of ["tfa-pin", "tfa-app-code", "tfa-phone-code", "tfa-off-pin", "tfa-off-code", "tfa-phone-pin", "tfa-phone-totp"]) $(id).value = "";
   $("tfa-onboard").hidden = !onboarding;
   $("tfa-close").textContent = t(onboarding ? "tfa.later" : "add.close");
@@ -301,6 +301,13 @@ async function openTfa(onboarding) {
 }
 $("btn-2fa").addEventListener("click", () => openTfa(false));
 $("tfa-close").addEventListener("click", () => $("dlg-2fa").close());
+// The QR code and the manual text ARE the TOTP secret (docs/API.md): remove them from the page whenever
+// the dialog closes (button, Escape, activation), not just hide them.
+function tfaClearSecret() {
+  $("tfa-qr-block").hidden = true; $("tfa-qr").removeAttribute("src"); $("tfa-secret").textContent = "";
+  $("tfa-app-code").value = "";
+}
+$("dlg-2fa").addEventListener("close", tfaClearSecret);
 async function tfaDo(fn) {
   $("tfa-error").textContent = "";
   try { await fn(); } catch (e) { $("tfa-error").textContent = e.message; }
@@ -330,7 +337,7 @@ $("tfa-app-begin").addEventListener("click", () => tfaDo(async () => {
 }));
 $("tfa-app-activate").addEventListener("click", () => tfaDo(async () => {
   const r = await api("/api/2fa/aktivieren", {json: {code: $("tfa-app-code").value.trim()}});
-  $("tfa-qr-block").hidden = true; $("tfa-qr").removeAttribute("src"); $("tfa-secret").textContent = "";
+  tfaClearSecret();
   toast(t(r.ohne_wiederherstellung ? "tfa.app.onNoRecovery" : "tfa.app.on"), 6000);
   if (!$("tfa-onboard").hidden) { $("dlg-2fa").close(); return; }  // onboarding done
   await tfaRefresh();
