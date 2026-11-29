@@ -14,7 +14,9 @@ Run the backend without models for UI work:
 ## Rules for the UI (security contract)
 
 1. **Login first.** On load call `GET /api/status`. If `pin_gesetzt` is false show "PIN festlegen"
-   (`POST /api/pin`), else show "PIN eingeben" (`POST /api/login`). Both return `{"token": "..."}`.
+   (`POST /api/pin`), else show "PIN eingeben" (`POST /api/login`). Both return `{"token": "..."}`,
+   except `/api/login` with 2FA on: then it returns a `ticket` and the UI asks for the code (below).
+   Right after `POST /api/pin` succeeded, offer the 2FA setup (onboarding, see "Two-factor settings").
 2. **Send the token on every other call** as header `X-Offlinic-Token: <token>`. Keep it in a JS
    variable only (not localStorage). A `401` means: show the PIN screen again.
 3. **Never use `innerHTML` with message data.** Sender, subject, text, summary, transcript, search
@@ -160,7 +162,21 @@ Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start 
 `GET /api/2fa` → `{"aktiv", "telefon", "telefon_bestaetigt_am", "vonage_verfuegbar", …}` ·
 `POST /api/2fa/telefon {"telefon", "pin"?, "code"?}` (Vonage SMS; while 2FA is on, `pin` + current app `code` are required, else `401`) · `POST /api/2fa/telefon/bestaetigen {"code"}` ·
 `POST /api/2fa/einrichten {"pin"}` → `{"secret", "otpauth", "qr_svg"}` (show `qr_svg` only as an
-`<img>` data URL) · `POST /api/2fa/aktivieren {"code"}` · `POST /api/2fa/deaktivieren {"pin", "code"}`.
+`<img>` data URL) · `POST /api/2fa/aktivieren {"code"}` → info + `"ohne_wiederherstellung"` (true if no
+verified number) · `POST /api/2fa/deaktivieren {"pin", "code"}`.
+
+**Onboarding (first start).** There is no separate endpoint: the token returned by `POST /api/pin`
+(first PIN, protected by the one-time enrollment code) is a normal session token, so the UI uses the
+endpoints above right away. Order used by `app/ui/app.js` (`openTfa(true)`):
+
+1. `GET /api/2fa`: if `vonage_verfuegbar` is false, disable the number step and explain why.
+2. `POST /api/2fa/telefon {"telefon"}` → SMS (needs the internet) → `POST /api/2fa/telefon/bestaetigen {"code"}`.
+   2FA is still off here, so no `pin`/`code` are needed.
+3. `POST /api/2fa/einrichten {"pin"}` → show the QR → `POST /api/2fa/aktivieren {"code"}` → close the dialog.
+
+The user may skip it ("Später"); nothing is stored then, and 2FA stays off until set up via 🛡.
+`401` from `/api/2fa/*` means a wrong PIN or code here, not an expired session: show the message, do
+not return to the PIN screen.
 
 ### GET /api/heute[?alle=true]
 
