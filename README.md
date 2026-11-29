@@ -211,7 +211,8 @@ the sorter, so it is not part of the eval numbers above ([docs/EVAL.md](docs/EVA
 
 **Demos and screen recordings:** the QR code and the "enter manually" text are the 2FA secret. Set
 2FA up off camera and never show them (or the phone's authenticator screen) in a demo or video; if
-one was ever on screen, turn 2FA off and on again via 🛡 to get a new secret. Recording rules:
+one was ever on screen, turn 2FA off and on again via 🛡 to get a new secret. The app shows the QR
+only after a click on "QR-Code anzeigen" and removes it from the page as soon as the dialog closes. Recording rules:
 [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) ("Do not"), background in
 [docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-vonage).
 
