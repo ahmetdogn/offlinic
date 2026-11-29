@@ -197,7 +197,7 @@ each one against the code. All 6 are false positives, and none needed a code cha
 | SQL injection via f-string (85) | `app/store.py:180` | Column names come from a fixed dict in code; all values are bound as `?` parameters |
 | SQL injection via f-string (85) | `app/analytics.py:384` | Table name is sanitised and matched against `_SAFE_NAME`; the temp path is quoted with `_q()`; eval/bench analytics only |
 | File inclusion (50) | `app/analytics.py:380` | Writes to a temp file whose name we build ourselves; no user path |
-| File inclusion (50) | `app/server.py:339` | Only the basename is used, the path is resolved and must have the uploads dir as parent |
+| File inclusion (50) | `app/server.py:349` | Only the basename is used, the path is resolved and must have the uploads dir as parent |
 | SSRF (60) | `app/vonage_verify.py:56` | Resolved by removal: the Vonage SMS module was deleted on 29 Nov (2FA is fully offline now) |
 | SSRF (60) | `scripts/smoke.py:72` | Test client: fixed `127.0.0.1` origin, any path that is not `/api/…` is rejected |
 
@@ -215,10 +215,17 @@ file listed above (`app/engine.py`, `app/ingest.py`, `app/server.py`, `app/store
 `scripts/make_demo_pdf_mail.py`) plus `app/tests/test_attachments.py`, `app/ui/app.js` and
 `eval/check_attachments.py`: **0 secrets, 0 new findings.** It found 3 matches, all already in the table
 above and re-checked against the current code. `app/store.py` moved the f-string `INSERT` to line 180. (The third
-match, in `app/vonage_verify.py`, is gone: that module was deleted with the Vonage removal.) **Code changed
-after `845dd0d`:** the Vonage removal (offline recovery codes) touched `app/twofa.py`, `app/server.py`,
-`app/keystore.py`, `app/security.py` and the 2FA UI, so these files need one more local Aikido scan before
-the result holds for the submitted build. Not covered: the Aikido repo feed (GitHub app scans incl. dependencies and licenses), because MCP
+match, in `app/vonage_verify.py`, is gone: that module was deleted with the Vonage removal.) **Second follow-up
+rescan (2026-11-29, commit `270bfa3`): done.** Code changed after `845dd0d`: the Vonage removal (offline
+recovery codes), the forgot-PIN reset via Touch ID / Mac password, the Apple Mail rule and the 4B sorter.
+A local Aikido SAST + secrets + IaC scan covered all 19 code files changed since `845dd0d` (`app/config.py`,
+`deviceauth.py`, `engine.py`, `keystore.py`, `security.py`, `server.py`, `twofa.py`, `app/ui/app.js`,
+`app.css`, `i18n.js`, the 2FA and PIN-reset tests, `scripts/deviceauth.m`, `apple_mail_rule.applescript`,
+`install_apple_mail_rule.sh`, `make_app.sh`, `setup.sh`, `offline_check.sh`, `models.sha256`). The result
+was **0 secrets and 0 new findings**. The only match is the known file-inclusion pattern, now at
+`app/server.py:349`, and the basename-plus-parent check is unchanged. `app/deviceauth.py` calls its helper
+with a fixed argument list (no shell, reason cut to 200 characters). No code changed between `270bfa3`
+and `ca5eba3`. Not covered: the Aikido repo feed (GitHub app scans incl. dependencies and licenses), because MCP
 feed access is disabled for the workspace. Check it in the Aikido dashboard.
 
 ## How to verify yourself
