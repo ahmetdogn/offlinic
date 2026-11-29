@@ -61,7 +61,33 @@ The system prompt treats message text as data and the rule safety net cannot be 
 `scripts/offline_check.sh` runs real classify, transcribe and chat and samples the process's sockets with lsof: 0 non-localhost connections [scripts/preflight.sh output]; on stage we turn Wi-Fi off first.
 
 **How is the data protected on the Mac?**
-Messages are encrypted at rest with SQLCipher (AES-256), key in the macOS Keychain; API only on 127.0.0.1 with PIN login, session token and Host/Origin checks; Aikido scans every push [docs/security/SECURITY.md].
+Messages are encrypted at rest with SQLCipher (AES-256), key in the macOS Keychain; API only on 127.0.0.1 with PIN login (optionally plus a second factor, below), session token and Host/Origin checks; Aikido scans every push [docs/security/SECURITY.md].
+
+## Two-factor login (Vonage)
+
+**How does 2FA work in Offlinic?**
+PIN plus a 6-digit code from an authenticator app on the phone, checked on the Mac itself (RFC 6238), so the daily login works with Wi-Fi off. Vonage Verify is used only to confirm the owner's mobile number at setup and for SMS recovery if the phone is lost [docs/security/SECURITY.md "Two-factor login (Vonage)"].
+
+**Isn't SMS 2FA weak?**
+The daily second factor is not SMS: it is the offline authenticator code. SMS is only the recovery path, and it can only be triggered after the correct PIN, so nobody can spam or phish the owner's phone from outside [app/twofa.py, test_sms_recovery_via_vonage].
+
+**Does 2FA break the offline promise?**
+No. Login never needs the internet. Only confirming the recovery number and SMS recovery do, both on request; Vonage then receives the phone number and the brand "Offlinic", never message content or patient data. The static offline check allows exactly this one module and fails if anything else imports it [scripts/offline_check.sh].
+
+**What if someone at the front desk changes the recovery number?**
+While 2FA is on, changing it needs the PIN and the current app code, then the SMS code on the new phone. We found this gap ourselves while writing the threat model and closed it, with a test [commit 4969bf0, test_changing_recovery_number_needs_pin_and_code_while_2fa_is_on].
+
+**What about brute force on the code?**
+Wrong codes count against the same escalating lockout as wrong PINs (30 s, doubling, up to 1 h); a login ticket after the PIN lives 2 minutes and allows 5 tries; a code cannot be used twice [app/twofa.py, test_wrong_codes_share_the_pin_lockout].
+
+**Several staff share the Mac. Does only the owner's phone work?**
+No: the same QR code can be scanned by several phones (practice phone, staff), and the setup dialog says so. That is a shared secret by design; turning 2FA off and on again issues a new one and invalidates all phones [docs/security/SECURITY.md].
+
+**When is it set up? Is it on by default?**
+It is offered right after the first PIN ("Praxis-Postfach absichern"), while the Mac is still online after setup; it can be skipped ("Später") and set up later via 🛡. So it is off until someone turns it on, a deliberate trade-off so the offline demo and testers are not blocked [README "Two-factor login"].
+
+**Did you test it with the real Vonage API?**
+Yes: on Sun 29 Nov a Verify SMS reached a German mobile and the code was verified (`Code korrekt: True`). The rest is covered by tests with a faked Vonage and browser runs of setup, login and recovery [docs/security/SECURITY.md].
 
 ## The practice
 
