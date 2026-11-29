@@ -54,7 +54,7 @@ PASS  no *.gguf / .env tracked; largest tracked file 660 KB
 | 11 ML skeptic (deep) | 7.5 | hand-written test set, near-dup check, label fixes documented, rescoring reproducible | small n; label review not blind to Gemini |
 | 12 Fresh clone | 7 (↓) | B's 8:47 min run | new dependency `pypdf` since then, not re-run |
 | 13 Code quality | 7.5 | typed interfaces, 114 tests, regression test per bug | big features added after midnight shortly before the freeze |
-| 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67 (G3), 5 languages complete | the UI starts in **English** (`i18n.js`, `lang = "en"`); the spec says German |
+| 14 UX / a11y (deep) | 7.5 | contrast ≥ 4.67 (G3), 5 languages complete | projector not tested. Language decided: default German (`a087d88`), video in English for the international jury |
 | 15 Performance | 8 (B) | tuned 1.1 s p50 on M2 Pro | PDF extraction latency not benchmarked |
 | 16 Vibes (deep) | 6 | demo works end to end (B) | no video, `--demo` not rehearsed |
 | 17 Finale (deep) | 5.5 (↑) | roadmap + sourced market number in QA_DRILL (~56,000 GPs, KBV end of 2025, `b7a3ff5`; check the KBV link once) | no price per practice |
@@ -68,7 +68,7 @@ Projected = 0.4 × 8.5 + 0.3 × 8 + 0.3 × 7 = **7.9**.
 |---|---|---|---|
 | **Feature freeze now.** No new features; only gate failures and demo-breaking bugs | 13, 16 | 0 | A + B |
 | Re-run `setup.sh` (pypdf) + G5 airplane rehearsal on current `main`: first start with 2FA **skipped**, a PDF mail, vm08 toggle, `offline_check.sh --save` | 3, 10, 12 | 25 | B |
-| Switch the UI to Deutsch before recording (or decide: default `de`?) | 14, 16 | 2 | A |
+| ~~Default language~~ done: German by default (`a087d88`). Video in **English**: pick "English" in the language menu before recording (VIDEO_SCRIPT checklist), German messages stay visible | 14, 16 | 0 | A |
 | Record the video (Wi-Fi off, vm08/dm21 toggle, eval table ≥ 3 s, no SMS on screen) | 9, 3, 16 | 60 | A + B |
 | One sentence in README/pitch: "offline by default; the only optional online step is SMS recovery for 2FA, phone number only" + DPA note in SECURITY.md | 8, 10 | 5 | B |
 
