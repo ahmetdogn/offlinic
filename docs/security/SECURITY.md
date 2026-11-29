@@ -63,11 +63,12 @@ text; a used code is removed. Wrong codes share the PIN lockout, and each needs 
 guessing is capped: even an attacker who knows the PIN gets about 5 guesses per hour once the lockout
 has escalated to its 1 h maximum, against 31¹⁰ ≈ 8 × 10¹⁴ possible codes (10 valid), i.e. a chance of
 about 5 × 10⁻¹⁰ per year. The scrypt cost makes guessing from a stolen state file slow as well.
-🛡 shows how many codes are left ("{n} recovery codes left"); a successful recovery login removes one. Minting new
+🛡 shows how many codes are left ("{n} recovery codes left"); a successful recovery login removes one.
+At 2 or fewer, the app warns after every 2FA login and highlights the count (see "Known limitations"). Minting new
 codes needs PIN + app code, so someone at an unlocked, logged-in Mac cannot create codes for themselves.
 
 **Tested:** `app/tests/test_twofa.py` (RFC 6238 vectors, replay, ticket limit, shared lockout, one-time
-recovery codes, no plain codes on disk, regeneration voids the old set and needs PIN + code, static
+recovery codes, no plain codes on disk, regeneration voids the old set and needs PIN + code, low-code warning flag at 2 or fewer, static
 check that `twofa.py` imports no network module) and `app/tests/test_sms2fa.py` (SMS login with a fake
 Vonage client, offline error → authenticator still works, resend cancels the old code, lockout, lazy
 import boundary). `scripts/offline_check.sh` allows exactly one exception: `app/vonage_verify.py`
