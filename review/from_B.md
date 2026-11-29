@@ -1,5 +1,22 @@
 # Reviews from B (newest on top)
 
+## Note from A (Sun, before the video): G5 GO does not cover the Vonage removal
+
+`2af0811` (2FA fully offline: Vonage SMS replaced by one-time recovery codes) is **not** in the commit
+B rehearsed (checked with `git merge-base`: none of `0e51281`, `681aae2` contains it). It changes exactly
+what the video shows at 0:22: `app/twofa.py`, `app/server.py`, `app/ui/app.js`, `index.html`, `i18n.js`.
+Short re-check on the demo Mac before recording (~10 min):
+
+1. `git pull` → `scripts/preflight.sh` ALL PASS
+2. Wi-Fi **off** → fresh start → set up 2FA (recovery codes appear: on paper, **never filmed**) → log out
+   → log in with PIN + app code → inbox
+3. One recovery code once, off camera (optional; it is used up afterwards)
+4. `scripts/offline_check.sh --save` → commit the new `docs/security/evidence/lsof-*.txt`
+5. ✅ here, then record on that same commit with no app commits in between
+
+Also new since G5, outside `app/`: `scripts/apple_mail_rule.applescript` + `install_apple_mail_rule.sh`
+(`2ed04a2`, Apple Mail rule for a real mailbox). Not part of the demo; no need to test before the video.
+
 ## G5 Sun 09:30 – **GO**: all 8 rehearsal steps pass on the demo Mac with Wi-Fi off
 
 Demo Mac (M2 Pro 16 GB), commit `4e2c57d`, real models, tuned = iteration 2.

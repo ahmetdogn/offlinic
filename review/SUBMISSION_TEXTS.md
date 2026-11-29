@@ -1,0 +1,58 @@
+# Submission form texts (copy and paste)
+
+All numbers from `eval/results.md`, `eval/results_audio.md`, `bench/results.md`, `training/log.md` and
+`docs/security/SECURITY.md`. Pick the block that fits each form field. Fill in the Loom link before submitting.
+
+## Project name
+Offlinic
+
+## Tagline / one-liner
+Your practice inbox. Sorted by AI. Never online.
+
+## Short description (253 characters)
+Offlinic sorts a medical practice's emails and voicemails with a small model fine-tuned via distil labs, entirely on the practice's Mac with Wi-Fi off. Emergencies go to the top in red: 3/11 to 10/11 caught on hand-written held-out data, 0 false alarms.
+
+## Track
+distil labs – Going Offline
+
+## Problem
+Every morning a German GP practice opens dozens of emails and answering-machine voicemails, and an emergency can sit far down the queue. AI could sort this in seconds, but patient messages are covered by medical confidentiality (§ 203 German Criminal Code) and are health data under GDPR Art. 9, so sending them to a cloud AI is not an option.
+
+## Solution
+Offlinic is a macOS app that runs entirely on the practice's own Mac. Emails (including the text of PDF attachments) and voicemails come in. Whisper transcribes the voicemails locally, and a 1.7B model fine-tuned with distil labs sorts every message into category, priority, action, deadline and a one-line summary. Possible emergencies jump to the top in red, with the reason. A rule safety net for red-flag symptoms can only raise a priority, never lower it. A human reads and decides every message: Offlinic is inbox triage, not diagnosis.
+
+## How it works
+One Python process: a pywebview window → FastAPI on 127.0.0.1 only → models loaded in-process (llama-cpp-python with Metal, whisper.cpp) → SQLite + FTS5 encrypted with SQLCipher for messages and search → embedded ClickHouse (chDB) for the practice cockpit. There is no server, no telemetry and no outbound connection at runtime. The two-factor login, including recovery codes, is checked on the Mac too.
+
+## Results
+60 hand-written held-out messages, never used in training; same prompt and parser for every model.
+- Emergencies caught: base Qwen3-1.7B **3/11 → fine-tuned 10/11**, 0 false alarms in 49 routine messages (Gemini in the cloud: 11/11, but the data leaves the device)
+- Category 68% → 93%, priority 47% → 82%, valid JSON 6/60 → 60/60
+- Hidden emergencies and prompt injections: 0/8 → 8/8; real phone audio end to end: 3/5 → 5/5
+- ~1.1 s per message on a 16 GB Mac; €0 API cost vs $2.73 per 1,000 messages for Gemini
+- 0 outbound connections, measured with lsof while classifying, transcribing and chatting with Wi-Fi off
+
+## Partner technologies
+- **distil labs:** turned 57 hand-written seeds into 1,592 validated training rows and fine-tuned the 1.7B model that runs in the app.
+- **ClickHouse (chDB):** embedded in the app for the practice cockpit (volume per category, emergencies, response times, model latency) and for eval and benchmark runs as tables. Runs offline.
+- **Aikido:** scans the repo for code, dependencies, secrets and IaC. The repo scan is at 0 critical / 0 high / 0 medium / 0 low after fixes; before/after in `docs/security/SECURITY.md`.
+- **Gemini:** development and evaluation only. It drafted hard training examples (corrected by hand), served as the cloud comparison model, and acted as the summary judge. Never used in the app.
+- **Gradium:** voiced our hand-written voicemail test set in 19 German voices for the end-to-end audio eval. Development only.
+- **Tavily:** audited the red-flag safety net against official health guidance pages. Development only.
+
+## Side challenges (if the form asks)
+- **Aikido – Most Secure Build:** threat model, SQLCipher encryption at rest with the key in the macOS Keychain, API bound to 127.0.0.1 with session token and Host/Origin checks, upload validation, pinned dependencies and model hashes, fully offline 2FA. Aikido findings fixed; before/after in `docs/security/SECURITY.md`.
+- **ClickHouse – Best Build on ClickHouse:** chDB runs inside the app process, with no server and offline, for the cockpit analytics and the eval/benchmark tables. Queries are in `app/analytics.py`; why chDB is explained in `docs/TECH_STACK.md`.
+
+## Challenges we ran into
+Getting a 1.7B model to produce exact JSON and catch emergencies hidden in noisy, Whisper-transcribed voicemails; keeping the test set clean (hand-written, near-duplicate check against training data); and proving "offline" with measurements instead of claims.
+
+## What's next
+Integration with practice management software, pilots in real practices, and other professions bound by confidentiality: lawyers, tax advisors, therapists.
+
+## Links
+- Repo: https://github.com/ahmetdogn/offlinic
+- Video: *(Loom link)*
+
+## Team
+Ahmet Dogan (TU Berlin) · Deniston Antony (Uni Bonn)
