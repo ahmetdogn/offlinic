@@ -141,3 +141,18 @@ base4b misses tv03, ad08, ad09, ad10 (all → hoch). Gemini cost rescored with t
 - venv: installed pypdf==6.17.0 (runtime dep from the PDF feature, was missing), removed 26 eval-only packages so the venv equals requirements.lock (reinstall: pip install -r eval/requirements.txt).
 - Preflight 11-29 12:05 on the M1: ALL PASS (126 tests, deps match lock, 6 model hashes, smoke 18\/18, 0 non-localhost sockets).
 - Demo toggle (11-29 ~12:30): with the 4B no demo message shows an emergency contrast (dm21/dm13/dm26/vm08: base and tuned both notfall). Added demo mail dm31 (new text, max 5-gram Jaccard 0.089 vs every eval/demo case; safety net does not fire): base 4B Termin/hoch → tuned 4B Termin/notfall, 2× each via the app Engine on the M1. VIDEO_SCRIPT, voice-over, captions and eval slide switched to dm31 and the 4B numbers (15/19 → 19/19). Not yet checked on the M2 Pro.
+
+### Held-out eval of the 1.7B it3 (11-29 ~12:45, M1 8 GB, own eval/ sets) — not shipped
+SLM 6b874f7a (Qwen3-1.7B on 724a1cf5; distil judge 0.905 vs it2 0.875). Adapter = PEFT LoRA r64 q/v (51 MB F32) → GGUF LoRA f16 (26 MB, own converter with the `gguf` package, no torch), applied at runtime on sorter-base.gguf (Qwen3-1.7B Q4_K_M), empty think block kept. it2 rerun on the same M1 for latency. Runs and results kept in the scratchpad, not in eval/runs (eval/results.md unchanged).
+| held-out (60) | 1.7B it2 | 1.7B it3 | 4B it3 (shipped) |
+|---|---|---|---|
+| emergency recall | 10/11 | 10/11 | 11/11 |
+| false emergency alarms | 0/49 | 0/49 | 0/49 |
+| kategorie | 56/60 | 57/60 | 56/60 |
+| prioritaet | 49/60 | 49/60 | 52/60 |
+| frist exact | 48/60 | 52/60 | 56/60 |
+| JSON valid (no repair) | 60/60 | 59/60 (te31 repaired) | 60/60 |
+| latency p50 / p95 (M1) | 2.9 / 7.1 s | 3.1 / 5.4 s | 5.7 / 8.3 s |
+Adversarial (20): both 8/8 emergencies; false alarms it2 1/12 (ad12), it3 2/12 (ad12, ad11); kategorie 17 vs 18, prioritaet 15 vs 16, frist 19 vs 18.
+- Both 1.7B still miss te04 (heavy bleeding on anticoagulants → hoch).
+- Recommendation (not yet decided): keep it2 as the --small sorter. it3 gains on deadlines (+4) but adds a false alarm and does not fix te04; the app's 1.7B path also expects a merged GGUF, not a LoRA.
