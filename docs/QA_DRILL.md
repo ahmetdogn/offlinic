@@ -13,7 +13,7 @@ Key numbers to know by heart (eval/results.md, Sat 21:20, iteration 2; held-out 
 | Rules only (`app/safety.py`) | 7/11 | – (no categories) | 0 ms | no |
 | Gemini (cloud) | 11/11 | 60/60 | 5.5 s | **yes** |
 
-Also: category 68% → 93% (Gemini 92%), priority 47% → 82% (85%); adversarial emergencies 0/8 → 8/8; real audio end-to-end 3/5 → 5/5. The one miss: te04 (bleeding while on blood thinners) rated "hoch". [eval/results.md, eval/results_audio.md] · distil labs platform judge score (198-row test split): base 0.501 → tuned 0.857 (iteration 1) [training/log.md]
+Also: category 68% → 93% (Gemini 92%), priority 47% → 82% (85%); adversarial emergencies 0/8 → 8/8; real audio end-to-end 3/5 → 5/5. The one miss: te04 (bleeding while on blood thinners) rated "hoch". [eval/results.md, eval/results_audio.md] · distil labs platform judge score (198-row test split): base 0.503 → tuned 0.875 (iteration 2, the shipped model; iteration 1: 0.857) [training/log.md]
 
 ## The model
 
@@ -51,6 +51,18 @@ We tested the full path with 20 voicemails spoken by 19 Gradium voices over a si
 **What if it misses an emergency?**
 Three layers: the fine-tuned model, a rule safety net for red-flag symptoms (chest pain, breathlessness, stroke signs, …) that can only raise priority and shows why, and a "Lebensgefahr? 112" hint. A person reads every message; Offlinic only decides the order. Measured: the fine-tuned model alone catches 10/11; the one miss (bleeding on blood thinners, rated "hoch") is still high priority, not lost.
 
+**Why does it miss te04?**
+te04 is a patient on Marcumar (a blood thinner) bleeding heavily for 20 minutes. The fine-tuned model rates it "hoch", not "notfall", and the safety net does not catch it either [eval/results.md, docs/EVAL.md]. We did not fix it on purpose: adding a rule or training data for this exact case after seeing the test result would make the test set worthless. A third training round was possible but would have needed a fresh test set before the deadline. So it stays the one disclosed miss: still near the top as "hoch", not lost, and a person reads it.
+
+**Did you tune the safety net on the test set?**
+No. Every rule change came from the demo messages, security findings or public emergency guidance (Tavily audit), and the eval rows were rerun afterwards: rules alone still 7/11 held-out with 0 false alarms [docs/EVAL.md "Safety-net version", eval/red_flag_audit.md]. The latest patterns (asthma, low blood sugar) changed no held-out result.
+
+**Why does the safety net ignore PDF attachments?**
+Doctors' letters list past history ("Aufnahme wegen Brustschmerzen"), so scanning them raised false emergencies. The net now reads only the subject and the mail body; the model still reads the PDF text. An emergency written only inside a PDF is caught by the model alone [README "PDF attachments", commit 782331d]. Our held-out numbers cover message text only.
+
+**Can the summary be wrong?**
+Yes. Example: on demo voicemail 08 the model sets the priority right but summarizes "Insulinlos", while the caller says she may have injected insulin twice [docs/EVAL.md Limitations]. We have not scored summaries for accuracy (the summary judge was never run). That is why the transcript is always shown and staff decide; the summary is a reading aid.
+
 **Is this a medical device?**
 We position it as inbox triage and workflow support: it sorts messages for staff and never diagnoses or advises patients; a human makes every decision. We have not done a formal regulatory (MDR) assessment; that would come before any real deployment.
 
@@ -70,6 +82,9 @@ PIN plus a 6-digit code from an authenticator app on the phone, checked on the M
 
 **Isn't SMS 2FA weak?**
 The daily second factor is not SMS: it is the offline authenticator code. SMS is only the recovery path, and it can only be triggered after the correct PIN, so nobody can spam or phish the owner's phone from outside [app/twofa.py, test_sms_recovery_via_vonage].
+
+**Your tagline says "Never online". Is that true?**
+Offline by default: sorting, search, chat, transcription and the daily login work with Wi-Fi off, and the socket check finds 0 outbound connections [docs/security/evidence/]. The one optional online step is SMS recovery for 2FA; it sends only the owner's phone number to Vonage, and only when someone asks for a code. A practice that turns it on needs a data processing agreement with Vonage [docs/security/SECURITY.md].
 
 **Does 2FA break the offline promise?**
 No. Login never needs the internet. Only confirming the recovery number and SMS recovery do, both on request; Vonage then receives the phone number and the brand "Offlinic", never message content or patient data. The static offline check allows exactly this one module and fails if anything else imports it [scripts/offline_check.sh].
