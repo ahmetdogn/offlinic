@@ -8,6 +8,9 @@ the SAME parser (parse_output_with_status), temperature 0, seed 42.
     .venv/bin/python eval/run_eval.py predict --name tuned --gguf models/offlinic-1.7b-Q4_K_M.gguf
     .venv/bin/python eval/run_eval.py predict --name gemini --gemini      # needs GEMINI_API_KEY in .env
     .venv/bin/python eval/run_eval.py predict --name rules --rules        # regex safety net only
+    # shipped 4B sorter (Qwen3-4B-Instruct-2507 + distil labs LoRA, iteration 3) and its base, same prompt
+    .venv/bin/python eval/run_eval.py predict --name base4b  --gguf app/models/chat-4b.gguf --no-think
+    .venv/bin/python eval/run_eval.py predict --name tuned4b --gguf app/models/chat-4b.gguf --lora app/models/sorter-4b-lora.gguf
     # 2) score -> eval/results.md, eval/results.json (for chDB), eval/wins.md
     .venv/bin/python eval/run_eval.py score [--judge]                     # --judge: Gemini rates summaries 1-5
 
@@ -40,7 +43,7 @@ SETS = {
     "voicemail": EVAL / "testset_voicemail.jsonl",
     "adversarial": EVAL / "adversarial.jsonl",
 }
-ORDER = ["base", "tuned", "tuned+safety", "gemini", "rules"]
+ORDER = ["base", "tuned", "tuned+safety", "base4b", "tuned4b", "tuned4b+safety", "gemini", "rules"]
 
 
 def load_env() -> None:
@@ -71,12 +74,22 @@ def safety_text(c: dict) -> str:
 
 
 class LlamaBackend:
-    def __init__(self, gguf: str):
+    """Local GGUF via llama.cpp. `lora`: a distil labs LoRA adapter on top of `gguf` (the shipped 4B
+    sorter = Qwen3-4B-Instruct-2507 + sorter-4b-lora.gguf). `think=False` drops the empty think block,
+    as app/engine.py does for the non-hybrid 4B; it defaults to False whenever a LoRA is given."""
+
+    def __init__(self, gguf: str, lora: str | None = None, think: bool | None = None):
         from llama_cpp import Llama  # imported lazily: only needed for local models
-        self.llm = Llama(model_path=gguf, n_ctx=4096, n_gpu_layers=-1, seed=42, verbose=False)
+        kw = {"lora_path": lora} if lora else {}
+        self.llm = Llama(model_path=gguf, n_ctx=4096, n_gpu_layers=-1, seed=42, verbose=False, **kw)
+        self.think = (lora is None) if think is None else think
+
+    def prompt(self, c: dict) -> str:
+        p = render_qwen3_prompt(c)
+        return p if self.think else p.removesuffix("<think>\n\n</think>\n\n")
 
     def __call__(self, c: dict) -> tuple[str, dict]:
-        out = self.llm.create_completion(prompt=render_qwen3_prompt(c), stop=["<|im_end|>"], **GENERATION_KWARGS)
+        out = self.llm.create_completion(prompt=self.prompt(c), stop=["<|im_end|>"], **GENERATION_KWARGS)
         u = out.get("usage", {})
         return out["choices"][0]["text"], {"in_tokens": u.get("prompt_tokens"), "out_tokens": u.get("completion_tokens")}
 
@@ -140,7 +153,9 @@ def predict(a) -> None:
     load_env()
     RUNS.mkdir(parents=True, exist_ok=True)
     if a.gguf:
-        backend, info = LlamaBackend(a.gguf), {"backend": "llama.cpp", "model": Path(a.gguf).name}
+        backend = LlamaBackend(a.gguf, a.lora, False if a.no_think else None)
+        model = Path(a.gguf).name + (f" + {Path(a.lora).name}" if a.lora else "")
+        info = {"backend": "llama.cpp", "model": model}
     elif a.gemini:
         model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
         backend, info = GeminiBackend(model), {"backend": "gemini", "model": model}
@@ -189,14 +204,14 @@ def load_runs() -> dict[str, dict[str, dict]]:
     runs = {}
     for p in sorted(RUNS.glob("*.jsonl")):
         runs[p.stem] = {r["id"]: r for r in map(json.loads, p.read_text().splitlines())}
-    if "tuned" in runs:  # tuned model + always-on red-flag backstop, exactly as the app runs it
+    for name in [n for n in ("tuned", "tuned4b") if n in runs]:  # + always-on red-flag backstop, as in the app
         from app.safety import apply_backstop
         cases = {c["id"]: c for c in load_cases()}
-        runs["tuned+safety"] = {}
-        for i, r in runs["tuned"].items():
+        runs[f"{name}+safety"] = {}
+        for i, r in runs[name].items():
             t = dict(r["triage"])
             t["prioritaet"] = apply_backstop(safety_text(cases[i]), t["prioritaet"])["final_prioritaet"]
-            runs["tuned+safety"][i] = {**r, "triage": t}
+            runs[f"{name}+safety"][i] = {**r, "triage": t}
     return runs
 
 
@@ -260,7 +275,7 @@ def judge_summaries(cases: list[dict], runs: dict) -> dict:
     """Gemini as judge: rate each local summary 1-5 against the hand-written reference."""
     gem = GeminiBackend(os.environ.get("GEMINI_JUDGE_MODEL", os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")))
     scores = {}
-    for name in ("base", "tuned", "gemini"):
+    for name in ("base", "tuned", "base4b", "tuned4b", "gemini"):
         if name not in runs:
             continue
         vals = []
@@ -367,6 +382,8 @@ def main() -> None:
     g.add_argument("--gguf")
     g.add_argument("--gemini", action="store_true")
     g.add_argument("--rules", action="store_true")
+    p.add_argument("--lora", help="LoRA adapter GGUF on top of --gguf (shipped 4B sorter)")
+    p.add_argument("--no-think", action="store_true", help="no empty think block (non-hybrid 4B base)")
     p.add_argument("--limit", type=int)
     s = sub.add_parser("score")
     s.add_argument("--judge", action="store_true")

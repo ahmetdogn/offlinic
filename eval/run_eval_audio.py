@@ -10,6 +10,8 @@ by base / tuned / Gemini with the same prompt and parser as eval/run_eval.py.
     .venv/bin/python eval/run_eval_audio.py predict --name base  --gguf models/qwen3-1.7b-base-Q4_K_M.gguf
     .venv/bin/python eval/run_eval_audio.py predict --name tuned --gguf models/offlinic-1.7b-Q4_K_M.gguf
     .venv/bin/python eval/run_eval_audio.py predict --name gemini --gemini
+    .venv/bin/python eval/run_eval_audio.py predict --name base4b  --gguf app/models/chat-4b.gguf --no-think
+    .venv/bin/python eval/run_eval_audio.py predict --name tuned4b --gguf app/models/chat-4b.gguf --lora app/models/sorter-4b-lora.gguf
     .venv/bin/python eval/run_eval_audio.py score                 # -> eval/results_audio.md / .json
 
 Gradium is used only here (development / evaluation). Audio files stay out of git (eval/audio/).
@@ -165,7 +167,9 @@ def predict(a) -> None:
     RUNS.mkdir(parents=True, exist_ok=True)
     tr = {r["id"]: r for r in map(json.loads, (EVAL / "audio_transcripts.jsonl").read_text().splitlines())}
     if a.gguf:
-        backend, info = LlamaBackend(a.gguf), {"backend": "llama.cpp", "model": Path(a.gguf).name}
+        backend = LlamaBackend(a.gguf, a.lora, False if a.no_think else None)
+        model = Path(a.gguf).name + (f" + {Path(a.lora).name}" if a.lora else "")
+        info = {"backend": "llama.cpp", "model": model}
     else:
         model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
         backend, info = GeminiBackend(model), {"backend": "gemini", "model": model}
@@ -195,14 +199,14 @@ def score(_a) -> None:
     tr = {r["id"]: r for r in map(json.loads, (EVAL / "audio_transcripts.jsonl").read_text().splitlines())}
     cast = {m["id"]: m for m in json.loads((EVAL / "audio_cast.json").read_text())}
     runs = {p.stem: {r["id"]: r for r in map(json.loads, p.read_text().splitlines())} for p in sorted(RUNS.glob("*.jsonl"))}
-    if "tuned" in runs:
+    for name in [n for n in ("tuned", "tuned4b") if n in runs]:  # + always-on red-flag backstop, as in the app
         from app.safety import apply_backstop
-        runs["tuned+safety"] = {}
-        for i, r in runs["tuned"].items():
+        runs[f"{name}+safety"] = {}
+        for i, r in runs[name].items():
             t = dict(r["triage"])
             t["prioritaet"] = apply_backstop(tr[i]["transkript"], t["prioritaet"])["final_prioritaet"]
-            runs["tuned+safety"][i] = {**r, "triage": t}
-    names = [n for n in ("base", "tuned", "tuned+safety", "gemini") if n in runs]
+            runs[f"{name}+safety"][i] = {**r, "triage": t}
+    names = [n for n in ("base", "tuned", "tuned+safety", "base4b", "tuned4b", "tuned4b+safety", "gemini") if n in runs]
 
     speech = [r for r in tr.values() if r["audio_s"] and cast[r["id"]]["voice"]]
     wers = [r["wer"] for r in speech]
@@ -265,6 +269,8 @@ def main() -> None:
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--gguf")
     g.add_argument("--gemini", action="store_true")
+    p.add_argument("--lora", help="LoRA adapter GGUF on top of --gguf (shipped 4B sorter)")
+    p.add_argument("--no-think", action="store_true", help="no empty think block (non-hybrid 4B base)")
     sub.add_parser("score")
     a = ap.parse_args()
     if a.cmd == "synth":
