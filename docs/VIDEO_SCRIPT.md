@@ -26,6 +26,11 @@
 > shots or the setup list (in the onboarding 2FA is still off, so no extra fields there). Q&A answer
 > below. If you open 🛡 on camera with 2FA on, the number step shows two extra fields (PIN, code): expected.
 >
+> **⚠ Change Sun (commit 63bf4f7): closing the 2FA dialog now removes the QR code and secret from the
+> page** (button, Escape or activation), not just hides them. Live demo of the dialog: stop before
+> "Show QR code"; if it was clicked by mistake, close the dialog at once, then turn 2FA off and on via 🛡
+> after the demo (a secret that was on screen counts as exposed). No change to the shots.
+>
 > **⚠ Change Sun (commits 2af8802, 5651d95, 44e7964): PDF attachments are read.** The text of a PDF
 > attachment is read on the Mac, translated into English if it is in another language, shown under
 > "Attachments" (expandable), and **translated together with the email** when staff press Translate.
@@ -132,7 +137,7 @@ that is not in `eval/results.md` or `bench/results.md`.
 - Do not call it a diagnosis tool: "inbox triage", "workflow support".
 - Do not claim a real-practice time saving as fact; if mentioned, say "estimate".
 - Do not show the PIN, real names or anything not synthetic.
-- Do not show the 2FA QR code, the "enter manually" secret or the phone's authenticator screen: they are the second factor.
+- Do not show the 2FA QR code, the "enter manually" secret or the phone's authenticator screen: they are the second factor. In a live demo of the dialog, stop before "Show QR code". If it appears by mistake: close the dialog (the app then removes it from the page), and get a new secret afterwards (🛡: turn 2FA off and on).
 - Do not link 2FA to the eval numbers: the eval table (1:20) measures the sorter only. Say "measured on our held-out set" for the model, and keep the 2FA shot (0:22) about login, not results.
 - Do not trigger the Vonage SMS on camera: it needs the internet, and Wi-Fi is off in the video.
 - Do not say the safety net covers attachments, or that scans/photos are read: the net scans the email
