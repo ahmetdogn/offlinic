@@ -177,8 +177,10 @@ endpoints above right away. Order used by `app/ui/app.js` (`openTfa(true)`):
 
 The user may skip it ("Später"); nothing is stored then, and 2FA stays off until set up via 🛡.
 
-**Data leaving the Mac.** Only `POST /api/2fa/telefon` and `POST /api/login/2fa/sms` contact Vonage
-(`api.nexmo.com`), and they send only the phone number, the brand "Offlinic", locale and code length.
+**Data leaving the Mac.** Only four endpoints contact Vonage (`api.nexmo.com`):
+`POST /api/2fa/telefon` and `POST /api/login/2fa/sms` send the phone number, the brand "Offlinic",
+locale and code length; `POST /api/2fa/telefon/bestaetigen` and `POST /api/login/2fa/sms/pruefen` send
+only Vonage's request ID and the entered code for checking.
 The number is personal data (not health data), so a practice that uses them needs a data processing
 agreement with Vonage (GDPR Art. 28); not concluded by us, that is the practice's step
 ([docs/security/SECURITY.md](security/SECURITY.md) "Known limitations"). Every other endpoint stays on
