@@ -147,8 +147,12 @@ Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN alr
 
 | Endpoint | Body | Response |
 |---|---|---|
-| `POST /api/login/2fa` | `{"ticket", "code"}` (authenticator code) | `{"token"}` |
-| `POST /api/login/2fa/wiederherstellung` | `{"ticket", "code"}` (one-time recovery code, e.g. `abcde-fghjk`) | `{"token"}`; the code is used up |
+| `POST /api/login/2fa` | `{"ticket", "code"}` (authenticator code) | `{"token", "wiederherstellungscodes_uebrig", "wiederherstellungscodes_knapp"}` |
+| `POST /api/login/2fa/wiederherstellung` | `{"ticket", "code"}` (one-time recovery code, e.g. `abcde-fghjk`) | same as above; the code is used up |
+
+`wiederherstellungscodes_knapp` is true at 2 or fewer unused recovery codes: the UI then shows a
+warning right after login ("Only {n} recovery codes left …", or "No recovery codes left" at 0) and
+highlights the count in 🛡. `GET /api/2fa` returns the same two fields.
 
 Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start over) · `429` lockout
 (shared with wrong PINs). Everything is checked locally: no endpoint opens a connection.

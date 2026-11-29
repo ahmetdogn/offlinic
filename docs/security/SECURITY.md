@@ -78,8 +78,9 @@ the Keychain) only after the first correct code. Recovery codes are removed from
 
 **Known limitations**
 - Recovery codes are only as safe as the paper they are printed on. Keep them away from the Mac.
-- There is no automatic warning when the codes run low; 🛡 shows the count. With 0 left, a lost phone
-  can no longer be bridged until a new set is created (PIN + app code), so create one after using a code.
+- With 0 codes left, a lost phone can no longer be bridged until a new set is created (PIN + app code).
+  The app warns: at 2 or fewer unused codes, a notice right after every 2FA login and a highlighted
+  count in 🛡 ("Only {n} recovery codes left …"; added 29 Nov, `test_login_reports_when_recovery_codes_run_low`).
 - If both the phone and the recovery codes are lost, the way back is turning 2FA off from a logged-in
   session (needs PIN + app code) or, without either, resetting `var/twofa.json` with admin access.
 

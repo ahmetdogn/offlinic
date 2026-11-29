@@ -219,3 +219,19 @@ def test_twofa_is_fully_offline():
            {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     assert not mods & {"socket", "urllib.request", "http.client", "requests", "httpx", "ssl"}
     assert not any(w in src.lower() for w in ("vonage", "nexmo", "twilio", "sms"))
+
+
+def test_login_reports_when_recovery_codes_run_low(env):
+    """After login the UI gets the remaining count and a 'low' flag at <= RECOVERY_LOW codes."""
+    c, two, _ = env
+    _, codes = _enable(c)
+    anon = TestClient(c.app, base_url=f"http://127.0.0.1:{PORT}")
+    path = "/api/login/2fa/wiederherstellung"
+    for i in range(tf.RECOVERY_N):
+        ticket = anon.post("/api/login", json={"pin": PIN}).json()["ticket"]
+        r = anon.post(path, json={"ticket": ticket, "code": codes[i]}).json()
+        left = tf.RECOVERY_N - i - 1
+        assert r["wiederherstellungscodes_uebrig"] == left
+        assert r["wiederherstellungscodes_knapp"] is (left <= tf.RECOVERY_LOW)
+    info = c.get("/api/2fa").json()
+    assert info["wiederherstellungscodes_uebrig"] == 0 and info["wiederherstellungscodes_knapp"] is True

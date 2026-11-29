@@ -37,6 +37,7 @@ ISSUER = "Offlinic"
 STEP_S, DIGITS, WINDOW = 30, 6, 1
 TICKET_TTL_S, TICKET_MAX_TRIES = 120, 5
 RECOVERY_N, RECOVERY_LEN = 10, 10
+RECOVERY_LOW = 2  # at or below this many unused codes the UI warns after login and in the 🛡 dialog
 RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # no 0/o, 1/l/i: easy to read off paper
 
 
@@ -156,8 +157,10 @@ class TwoFactor:
 
     def info(self) -> dict:
         st = self._state()
+        left = len(st.get("recovery", {}).get("hashes", []))
         return {"aktiv": bool(st.get("aktiv")), "offline_code": "totp",
-                "wiederherstellungscodes_uebrig": len(st.get("recovery", {}).get("hashes", []))}
+                "wiederherstellungscodes_uebrig": left,
+                "wiederherstellungscodes_knapp": bool(st.get("aktiv")) and left <= RECOVERY_LOW}
 
     # ------------------------------------------------------------ recovery codes
     def _new_recovery(self, st: dict) -> list[str]:

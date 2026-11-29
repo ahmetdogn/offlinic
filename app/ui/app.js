@@ -254,6 +254,10 @@ $("pin-form").addEventListener("submit", async (ev) => {
       const r = await api(path, {json: {ticket: S.tfa.ticket, code}});
       $("pin-error").textContent = "";
       await loggedIn(r.token);
+      if (r.wiederherstellungscodes_knapp) {  // few or no recovery codes left: say so right after login
+        const n = r.wiederherstellungscodes_uebrig;
+        toast(t(n === 0 ? "tfa.rec.none" : "tfa.rec.low", {n}), 10000);
+      }
     } catch (e) {
       $("pin-error").textContent = e.message;
       if (/PIN/.test(e.message)) { S.tfa = null; showPin(); $("pin-error").textContent = e.message; }
@@ -308,7 +312,10 @@ async function tfaRefresh() {
   S.tfaInfo = st;
   $("tfa-badge").textContent = t(st.aktiv ? "tfa.on" : "tfa.offState");
   $("tfa-badge").className = "badge " + (st.aktiv ? "badge--ok" : "badge--warn");
-  $("tfa-rec-state").textContent = st.aktiv ? t("tfa.rec.left", {n: st.wiederherstellungscodes_uebrig}) : "";
+  $("tfa-rec-state").textContent = !st.aktiv ? "" : st.wiederherstellungscodes_knapp
+    ? t(st.wiederherstellungscodes_uebrig === 0 ? "tfa.rec.none" : "tfa.rec.low", {n: st.wiederherstellungscodes_uebrig})
+    : t("tfa.rec.left", {n: st.wiederherstellungscodes_uebrig});
+  $("tfa-rec-state").classList.toggle("tfa__warn", !!(st.aktiv && st.wiederherstellungscodes_knapp));
   $("tfa-app").hidden = st.aktiv; $("tfa-off").hidden = !st.aktiv;
   $("tfa-rec").hidden = !st.aktiv || !$("tfa-rec-block").hidden;
 }

@@ -286,12 +286,19 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
 
     @app.post("/api/login/2fa")
     def login_2fa(body: TicketCodeIn):
-        return {"token": _2fa(twofa and twofa.login_totp, body.ticket, body.code, audit="login_2fa_app")}
+        token = _2fa(twofa and twofa.login_totp, body.ticket, body.code, audit="login_2fa_app")
+        return {"token": token, **_rec_left()}
 
     @app.post("/api/login/2fa/wiederherstellung")
     def login_2fa_recovery(body: TicketCodeIn):
-        return {"token": _2fa(twofa and twofa.login_recovery, body.ticket, body.code,
-                              audit="login_2fa_wiederherstellungscode")}
+        token = _2fa(twofa and twofa.login_recovery, body.ticket, body.code,
+                     audit="login_2fa_wiederherstellungscode")
+        return {"token": token, **_rec_left()}
+
+    def _rec_left() -> dict:
+        """Remaining recovery codes, so the UI can warn right after login when they run low."""
+        info = twofa.info()
+        return {k: info[k] for k in ("wiederherstellungscodes_uebrig", "wiederherstellungscodes_knapp")}
 
     @app.get("/api/2fa")
     def twofa_info():
