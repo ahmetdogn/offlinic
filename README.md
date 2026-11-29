@@ -84,7 +84,7 @@ does not replace a clinician's judgement (see [Safety](#safety-net-and-limits)).
 | Sorter "tuned" | Qwen3-1.7B fine-tuned with distil labs (GGUF, Q4_K_M) | in-process, llama.cpp + Metal |
 | Sorter "base" | the same Qwen3-1.7B, not fine-tuned, for the live comparison | in-process |
 | Chat ("ask about this message") | Qwen3-4B-Instruct-2507 Q4_K_M (8 GB Macs: Qwen3-1.7B) | in-process |
-| Speech-to-text | whisper.cpp `ggml-small`, language `de` | in-process |
+| Speech-to-text | whisper.cpp `ggml-small`, language auto-detected (German unless whisper is confident otherwise) | in-process |
 | Messages + search | SQLite with SQLCipher (AES-256) and FTS5; key in the macOS Keychain | local file |
 | Cockpit analytics | chDB (ClickHouse embedded in Python) | in-process, no server |
 
