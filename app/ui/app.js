@@ -374,6 +374,16 @@ $("mk-save").addEventListener("click", () => mkDo(async () => {
   $("mk-badge").textContent = t("mk.count", {n: r.verbunden.length});
   $("mk-saved").textContent = t("mk.saved");
 }));
+// Mail rules only fire for new mail: this pulls in what is already in the ticked inboxes (30 days).
+$("mk-import").addEventListener("click", () => mkDo(async () => {
+  const btn = $("mk-import"), state = $("mk-import-state");
+  btn.disabled = true; state.textContent = t("mk.import.running");
+  try {
+    const r = await api("/api/mailkonten/import", {method: "POST"});
+    state.textContent = r.konten === 0 ? t("mk.import.noAccounts")
+      : t("mk.import.done", {n: r.importiert, s: r.bereits}) + (r.gekappt ? " " + t("mk.import.more") : "");
+  } catch (e) { state.textContent = ""; throw e; } finally { btn.disabled = false; }
+}));
 $("mk-close").addEventListener("click", () => $("dlg-mail").close());
 // The QR code and the manual text ARE the TOTP secret (docs/API.md): remove them from the page whenever
 // the dialog closes (button, Escape, activation), not just hide them.

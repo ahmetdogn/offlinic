@@ -222,6 +222,12 @@ selection in `verbunden` is still returned. `regel_skript`: the Mail rule script
 `POST /api/mailkonten` `{"ids": ["151EF31E-…"]}` → `{"verbunden": [...]}`. Replaces the selection
 (max 50 Mail account ids, UUID format, else 400). An empty list disconnects all accounts.
 
+`POST /api/mailkonten/import` (no body) → `{"importiert": 31, "bereits": 0, "zu_gross": 0, "konten": 1, "gekappt": false}`.
+Saves the inbox mail of the ticked accounts from the last 30 days into `inbox/mail/` (Mail rules
+only see new mail). Max 500 per call (`gekappt: true`: call again); Message-IDs in
+`var/mail_imported.txt` are skipped; mails over 25 MB are counted in `zu_gross`. 503 when Mail is
+closed.
+
 ### GET /api/heute[?alle=true]
 
 All open messages (any day) plus messages done today. Sorted: open first, then `notfall` → `niedrig`,

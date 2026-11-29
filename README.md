@@ -251,14 +251,17 @@ mail rule hands every new message to a small script. The script saves a message 
    accounts dialog opens, macOS asks whether Offlinic may control Mail (Automation): **Allow**, or
    the list stays empty.
 
-To import older mail of a ticked account once: select the messages in Mail and use
-Message → Apply Rules (⌥⌘L).
+Mail rules only see newly arriving mail. To pull in what is already there, press **Import existing
+mails** in the same dialog: Offlinic asks Mail (Apple Events, on this Mac) for the inbox of each
+ticked account from the last 30 days and saves it the same way (up to 500 per click). Message-IDs
+already saved, by the import or by the rule, are listed in `var/mail_imported.txt` and skipped, so
+pressing it twice imports nothing twice.
 
 How it fits together: the selection is `var/mail_accounts.txt` (Mail account ids, owner-only). The
 accounts dialog asks Mail on this Mac for its accounts via Apple Events and does not start Mail
 if it is closed. The script writes to a `.part` file and renames it to `.eml` when complete, so
 the watcher never reads a half-written mail; files are created owner-only (`0600`). Applying the
-rule twice to the same message imports it twice.
+rule by hand (⌥⌘L) to a message it already saved imports it twice.
 
 ## Demo in 6 steps
 
