@@ -3,10 +3,10 @@
 Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form once at the start and check its fields against this list.
 
 ## By 12:00 – rehearsal passed (G5 = GO)
-- [ ] B has ticked the 8-step G5 checklist on the demo Mac (`review/from_A.md` → G5), ✅ in `review/from_B.md`
-- [ ] New lsof evidence in `docs/security/evidence/`, pushed
+- [x] B has ticked the 8-step G5 checklist on the demo Mac (`review/from_A.md` → G5), ✅ in `review/from_B.md`
+- [x] New lsof evidence in `docs/security/evidence/`, pushed
 - [x] `pypdf` installed on the demo Mac; `eval/check_attachments.py` → **PASS 14/14**, at14 red, at13 calm (B, M2 Pro, `4e2c57d`, table in `review/from_B.md` G5; no app/eval code changed since). Say "in our test", never "catches emergencies in attachments"
-- [ ] PDF demo mail dry run: `scripts/make_demo_pdf_mail.py` → open "Labor Nord" → **Translate → English**: mail **and** PDF text in English. Do it in the app session you record in (the translation is then cached)
+- [x] PDF demo mail dry run: `scripts/make_demo_pdf_mail.py` → open "Labor Nord" → **Translate → English**: mail **and** PDF text in English. Do it in the app session you record in (the translation is then cached)
 - [ ] From here: **no app commits**
 
 ## 12:00–12:45 – video (Loom, on the demo Mac)
