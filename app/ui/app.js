@@ -316,6 +316,7 @@ async function tfaRefresh() {
     ? t(st.wiederherstellungscodes_uebrig === 0 ? "tfa.rec.none" : "tfa.rec.low", {n: st.wiederherstellungscodes_uebrig})
     : t("tfa.rec.left", {n: st.wiederherstellungscodes_uebrig});
   $("tfa-rec-state").classList.toggle("tfa__warn", !!(st.aktiv && st.wiederherstellungscodes_knapp));
+  $("tfa-entry-now").textContent = st.app_eintrag ? t("tfa.entry.now", {name: st.app_eintrag}) : "";
   $("tfa-app").hidden = st.aktiv; $("tfa-off").hidden = !st.aktiv;
   $("tfa-rec").hidden = !st.aktiv || !$("tfa-rec-block").hidden;
 }
@@ -378,7 +379,7 @@ $("mk-close").addEventListener("click", () => $("dlg-mail").close());
 // the dialog closes (button, Escape, activation), not just hide them.
 function tfaClearSecret() {
   $("tfa-qr-block").hidden = true; $("tfa-qr").removeAttribute("src"); $("tfa-secret").textContent = "";
-  $("tfa-app-code").value = "";
+  $("tfa-entry").textContent = ""; $("tfa-app-code").value = "";
 }
 $("dlg-2fa").addEventListener("close", () => { tfaClearSecret(); hideRecoveryCodes(); });
 async function tfaDo(fn) {
@@ -416,19 +417,23 @@ $("tfa-app-begin").addEventListener("click", () => tfaDo(async () => {
   $("tfa-qr").hidden = !r.qr_svg;
   if (r.qr_svg) $("tfa-qr").src = "data:image/svg+xml;base64," + btoa(r.qr_svg);
   $("tfa-secret").textContent = r.secret;
+  // Authenticator apps add a new entry per scan and never replace one: name the current entry.
+  $("tfa-entry").textContent = t("tfa.entry", {name: r.app_eintrag});
   $("tfa-qr-block").hidden = false; $("tfa-app-code").focus();
 }));
 $("tfa-app-activate").addEventListener("click", () => tfaDo(async () => {
   const r = await api("/api/2fa/aktivieren", {json: {code: $("tfa-app-code").value.trim()}});
   tfaClearSecret();
-  toast(t("tfa.app.on"), 6000);
+  toast(r.alter_app_eintrag ? t("tfa.app.on") + " " + t("tfa.entry.dead", {name: r.alter_app_eintrag}) : t("tfa.app.on"),
+        r.alter_app_eintrag ? 12000 : 6000);
   await tfaRefresh();
   showRecoveryCodes(r.wiederherstellungscodes);  // onboarding closes after "I have saved them"
 }));
 $("tfa-off-btn").addEventListener("click", () => tfaDo(async () => {
-  await api("/api/2fa/deaktivieren", {json: {pin: $("tfa-off-pin").value.trim(), code: $("tfa-off-code").value.trim()}});
+  const r = await api("/api/2fa/deaktivieren", {json: {pin: $("tfa-off-pin").value.trim(), code: $("tfa-off-code").value.trim()}});
   $("tfa-off-pin").value = ""; $("tfa-off-code").value = "";
-  toast(t("tfa.off.done"));
+  // The old entry stays in the phone app (offline: nothing can remove it from here) but is dead now.
+  toast(r.alter_app_eintrag ? t("tfa.off.done") + " " + t("tfa.entry.dead", {name: r.alter_app_eintrag}) : t("tfa.off.done"), 12000);
   await tfaRefresh();
 }));
 async function waitReady() {

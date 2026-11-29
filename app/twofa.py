@@ -77,6 +77,20 @@ def totp_match(secret: str, code: str, after_step: int = -1, at: Optional[float]
     return hit
 
 
+def new_account_label() -> str:
+    """Account name of the app entry, unique per setup: 'Praxis (29.11.2026 14.05)'.
+
+    Authenticator apps never replace an entry with the same name, they add a second one. With the
+    setup time in the name the user can tell the current entry from old, dead ones. No ':' (the
+    otpauth label separator)."""
+    return f"Praxis ({dt.datetime.now().strftime('%d.%m.%Y %H.%M')})"
+
+
+def _entry_name(label: Optional[str]) -> Optional[str]:
+    """How the entry reads in the app. Setups before unique labels used plain 'Praxis'."""
+    return f"{ISSUER} – {label or 'Praxis'}"
+
+
 def otpauth_uri(secret: str, account: str) -> str:
     label = urllib.parse.quote(f"{ISSUER}:{account}")
     q = urllib.parse.urlencode({"secret": secret, "issuer": ISSUER, "algorithm": "SHA1",
@@ -131,6 +145,7 @@ class TwoFactor:
         self._lock = threading.RLock()
         self._tickets: dict[str, dict] = {}
         self._pending_secret: Optional[str] = None  # enrollment: shown as QR, not yet confirmed
+        self._pending_label: Optional[str] = None   # account name of that QR entry in the app
 
     # ------------------------------------------------------------ persistence
     def _state(self) -> dict:
@@ -159,6 +174,7 @@ class TwoFactor:
         st = self._state()
         left = len(st.get("recovery", {}).get("hashes", []))
         return {"aktiv": bool(st.get("aktiv")), "offline_code": "totp",
+                "app_eintrag": _entry_name(st.get("konto")) if st.get("aktiv") else None,
                 "wiederherstellungscodes_uebrig": left,
                 "wiederherstellungscodes_knapp": bool(st.get("aktiv")) and left <= RECOVERY_LOW}
 
@@ -212,12 +228,21 @@ class TwoFactor:
     def totp_begin(self, pin: str) -> dict:
         if not self.auth.verify_pin(pin):
             raise TwoFactorError(401, "PIN falsch")
-        secret = new_secret()
         with self._lock:
-            self._pending_secret = secret
-        uri = otpauth_uri(secret, "Praxis")
+            # Showing the QR again (button clicked twice, dialog reopened) keeps the same secret:
+            # otherwise every scan leaves one more dead entry in the authenticator app.
+            if not self._pending_secret:
+                self._pending_secret = new_secret()
+                self._pending_label = new_account_label()
+            secret, label = self._pending_secret, self._pending_label
+            st = self._state()
+        uri = otpauth_uri(secret, label)
+        # The phone app cannot be reached from here (offline): when this replaces an earlier setup,
+        # name the old entry so the user deletes it in the app (it stops working on activation).
+        old = _entry_name(st.get("konto")) if st.get("aktiv") else None
         return {"secret": " ".join(secret[i:i + 4] for i in range(0, len(secret), 4)),
-                "otpauth": uri, "qr_svg": qr_svg(uri)}
+                "otpauth": uri, "qr_svg": qr_svg(uri), "app_eintrag": _entry_name(label),
+                "alter_app_eintrag": old}
 
     def totp_activate(self, code: str) -> dict:
         with self._lock:
@@ -228,15 +253,17 @@ class TwoFactor:
         if step is None:
             self.auth.note_failure()
             raise TwoFactorError(401, "Code aus der App stimmt nicht. Uhrzeit von Mac und Handy prüfen.")
-        keystore.secret_put(self.data_dir, "totp", secret)
+        keystore.secret_put(self.data_dir, "totp", secret)  # replaces (and so voids) any old secret
         with self._lock:
             st = self._state()
-            st.update({"aktiv": True, "last_step": step,
+            old = _entry_name(st.get("konto")) if st.get("aktiv") else None
+            st.update({"aktiv": True, "last_step": step, "konto": self._pending_label,
                        "aktiviert_am": dt.datetime.now().replace(microsecond=0).isoformat()})
             codes = self._new_recovery(st)
             self._save(st)
-            self._pending_secret = None
+            self._pending_secret = self._pending_label = None
         out = self.info()
+        out["alter_app_eintrag"] = old  # now dead: the UI asks to delete it in the app
         out["wiederherstellungscodes"] = codes  # shown once, never again
         return out
 
@@ -246,13 +273,18 @@ class TwoFactor:
         if not self._totp_ok(code):
             self.auth.note_failure()
             raise TwoFactorError(401, "Code aus der App stimmt nicht")
-        st = self._state()
-        st["aktiv"] = False
-        st.pop("last_step", None)
-        st.pop("recovery", None)
-        self._save(st)
+        with self._lock:
+            st = self._state()
+            old = _entry_name(st.get("konto"))
+            st["aktiv"] = False
+            for k in ("last_step", "recovery", "konto"):
+                st.pop(k, None)
+            self._save(st)
+            self._pending_secret = self._pending_label = None
         keystore.secret_delete(self.data_dir, "totp")
-        return self.info()
+        out = self.info()
+        out["alter_app_eintrag"] = old  # dead now: the UI asks to delete it in the app
+        return out
 
     def _totp_ok(self, code: str) -> bool:
         secret = keystore.secret_get(self.data_dir, "totp")

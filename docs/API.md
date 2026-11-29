@@ -171,8 +171,8 @@ Errors: `400` invalid PIN (macOS is not asked) · `401` not confirmed, PIN uncha
 
 ### Two-factor settings (token required)
 
-`GET /api/2fa` → `{"aktiv", "offline_code": "totp", "wiederherstellungscodes_uebrig"}` ·
-`POST /api/2fa/einrichten {"pin"}` → `{"secret", "otpauth", "qr_svg"}` (show `qr_svg` only as an
+`GET /api/2fa` → `{"aktiv", "offline_code": "totp", "app_eintrag", "wiederherstellungscodes_uebrig"}` ·
+`POST /api/2fa/einrichten {"pin"}` → `{"secret", "otpauth", "qr_svg", "app_eintrag", "alter_app_eintrag"}` (show `qr_svg` only as an
 `<img>` data URL; `secret`, `otpauth` and the QR *are* the TOTP secret: render them only after the
 user clicked "QR-Code anzeigen", never log them, and remove them from the DOM (not just hide them)
 whenever the dialog closes: button, Escape or after `aktivieren` (`tfaClearSecret` on the dialog's
@@ -181,6 +181,12 @@ whenever the dialog closes: button, Escape or after `aktivieren` (`tfaClearSecre
 `"wiederherstellungscodes": [10 codes]` (shown once; removed from the DOM like the QR when the dialog
 closes) · `POST /api/2fa/wiederherstellungscodes {"pin", "code"}` → new set, old set void ·
 `POST /api/2fa/deaktivieren {"pin", "code"}`.
+
+**Old entries in the authenticator app.** Apps add a new entry per scan and never replace one with the
+same name, and Offlinic (offline) cannot reach the phone. So every setup gets its own account name with
+the setup time (`app_eintrag`, e.g. `Offlinic – Praxis (29.11.2026 14.05)`), a second "QR-Code anzeigen"
+before activation returns the same secret (no extra dead entry), and `aktivieren`/`deaktivieren` return
+`alter_app_eintrag`: the entry that stopped working, which the UI asks the user to delete in the app.
 
 **Onboarding (first start).** There is no separate endpoint: the token returned by `POST /api/pin`
 (first PIN, protected by the one-time enrollment code) is a normal session token, so the UI uses the
