@@ -139,7 +139,7 @@ not installed yet and "tuned" currently uses base weights.
 Request `{"pin": "4711"}` (4–8 digits). Response `{"token": "..."}`.
 `POST /api/pin` additionally requires `"enroll": "<code>"`, the one-time first-run code the launcher
 passes to the native window in the URL fragment (`#enroll=<code>`; headless: `OFFLINIC_ENROLL_CODE=` on stdout).
-Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN already set / not set yet · `429` locked for 30 s after 5 wrong PINs.
+Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN already set / not set yet · `429` locked after 5 wrong PINs (30 s, doubling per round, max 1 h; wrong 2FA codes count too).
 
 **With two-factor login on**, a correct PIN returns no token but
 `{"zweiter_faktor": "totp", "ticket": "...", "gueltig_s": 120, "wiederherstellung_sms": true, "an": "+49 … 678"}`.
