@@ -179,6 +179,10 @@ The user may skip it ("Später"); nothing is stored then, and 2FA stays off unti
 `401` from `/api/2fa/*` means a wrong PIN or code here, not an expired session: show the message, do
 not return to the PIN screen.
 
+The eval scripts (`eval/run_eval.py`, `eval/run_eval_audio.py`) do not use this API: they load the
+models directly, so login and 2FA never apply to them and do not affect the eval numbers
+([docs/EVAL.md](EVAL.md#limitations)).
+
 ### GET /api/heute[?alle=true]
 
 All open messages (any day) plus messages done today. Sorted: open first, then `notfall` → `niedrig`,
