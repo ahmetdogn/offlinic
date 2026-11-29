@@ -110,4 +110,7 @@ Offlinic detects the caller's language, transcribes it in that language, transla
 
 - **Who pays:** the practice (owner). **Why now:** small fine-tuned models now run fast enough on a normal Mac, so private AI no longer needs a server or the cloud.
 - **Roadmap:** PVS integration, pilots in real practices, other professions bound by confidentiality (lawyers, tax advisors, therapists).
-- **Market size:** only quote a sourced number; we have none in the repo yet.
+- **Market size:** say *"Our target users are the practice teams behind almost 56,000 GPs in German statutory care (KBV, end of 2025)."* Exact: 55,778 Hausärztinnen und Hausärzte at the end of 2025, 55,435 at the end of 2024 ([KBV press release 2026](https://www.kbv.de/presse/pressemitteilungen/2026/kritischer-trend-setzt-sich-fort-mehr-aerzte-und-trotzdem-weniger-zeit), [Arztzahlstatistik 2025](https://www.kbv.de/praxis/tools-und-services/praxisnachrichten/2026/03-12/arztzahlstatistik-2025-mehr-aerzte-und-trotzdem-weniger-zeit)). Supporting, same release: about **5,000 GP seats are vacant**, and almost **40 % of GPs are 60 or older**: less doctor time, more load on the staff ("mehr Ärzte und trotzdem weniger Zeit").
+  - These numbers came from search results; the KBV pages could not be opened from the cloud session. **Open the KBV link once before the pitch and check them.**
+  - Say "56,000 GPs", never "56,000 practices": several GPs often share one practice, and we have no sourced practice count.
+  - No market size in euros: pricing is not decided (see "What does it cost the practice?").
