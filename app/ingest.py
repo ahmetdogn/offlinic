@@ -155,7 +155,7 @@ class Ingest:
                 mail, quelle = job.payload["mail"], job.payload["quelle"]
                 mail["eingang"] = mail.get("eingang") or _now()  # None from the API model too
                 prepare_attachments(mail, self.engine)
-            result = self.engine.classify(sorter_view(mail), "tuned")
+            result = self.engine.classify(sorter_view(mail), "tuned", safety_text=safety_text(mail))
             if text_original:  # safety net also reads the caller's original words (English red flags)
                 from app.safety import apply_backstop
                 net = apply_backstop(text_original, result["final_prioritaet"])
@@ -442,7 +442,8 @@ def _safe_name(name: Optional[str]) -> str:
 
 
 def sorter_view(mail: dict) -> dict:
-    """The mail as the sorter and the safety net see it: the body, then each attachment.
+    """The mail as the sorter model sees it: the body, then each attachment. (The safety net
+    scans `safety_text(mail)` instead: the mail's own words only.)
 
     Read PDFs are shown with their text (German version if one was made at ingest, else the
     original), cut so that body + attachments stay inside the sorter's 4,000-character window
@@ -452,6 +453,13 @@ def sorter_view(mail: dict) -> dict:
         return mail
     body = (mail.get("text") or "").rstrip()
     return {**mail, "text": (body + "\n\n" if body else "") + attachment_note(mail["anhaenge"], len(body))}
+
+
+def safety_text(mail: dict) -> str:
+    """What the red-flag safety net scans: subject + the mail's own text, never attachment text.
+    A discharge letter's history ("Aufnahme wegen Brustschmerzen") must not raise an emergency;
+    the model reads the PDF and judges whether it is acute."""
+    return f"{mail.get('betreff') or ''}\n{mail.get('text') or ''}"
 
 
 SORTER_BUDGET = 3800      # characters for body + attachments (sorter window: 4,000)

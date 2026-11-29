@@ -187,8 +187,12 @@ class Engine:
         return st
 
     # ------------------------------------------------------------------ classify
-    def classify(self, mail: Mail, model: ModelName = "tuned") -> dict[str, Any]:
+    def classify(self, mail: Mail, model: ModelName = "tuned",
+                 safety_text: Optional[str] = None) -> dict[str, Any]:
         """Triage one message. Returns the model's triage plus the safety-net verdict.
+
+        `safety_text`: what the red-flag safety net scans; default subject + text. The inbox passes
+        the mail's own words only, so PDF text (which the model does read) cannot trigger it.
 
         Keys: kategorie, prioritaet, aktion, frist, zusammenfassung (model output, parsed),
         final_prioritaet (after the red-flag backstop), sicherheitsnetz, modell, backend,
@@ -206,8 +210,9 @@ class Engine:
             backend = "mock"
         latency_ms = round((time.perf_counter() - t0) * 1000, 1)
         triage, parse_status = parse_output_with_status(raw)
-        safety = apply_backstop(f"{mail.get('betreff') or ''}\n{mail.get('text') or ''}",
-                                triage["prioritaet"])
+        if safety_text is None:
+            safety_text = f"{mail.get('betreff') or ''}\n{mail.get('text') or ''}"
+        safety = apply_backstop(safety_text, triage["prioritaet"])
         if safety["final_prioritaet"] == "notfall":
             triage = {**triage, "aktion": EMERGENCY_AKTION}  # emergency invariant: no contradictory action
         return {

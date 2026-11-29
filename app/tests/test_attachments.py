@@ -99,9 +99,9 @@ def test_inbox_eml_with_pdf_end_to_end(offlinic, client):
     seen = []
     orig = offlinic.engine.classify
 
-    def spy(mail, model="tuned"):
+    def spy(mail, model="tuned", **kw):
         seen.append(mail)
-        return orig(mail, model)
+        return orig(mail, model, **kw)
 
     mail_dir = offlinic.ingest.inbox / "mail"
     mail_dir.mkdir(parents=True, exist_ok=True)
@@ -239,8 +239,21 @@ def test_emergency_only_inside_the_pdf_is_red(offlinic, client):
     mail = parse_mail_bytes(_eml("Siehe Anhang.", [("Bericht.pdf", pdf, "application/pdf")]), ".eml")
     j = wait_job(client, offlinic.ingest.submit_mail(mail, quelle="test", enforce_limit=False).id)
     d = client.get(f"/api/nachricht/{j['nachricht_id']}").json()
-    assert d["final_prioritaet"] == "notfall"
-    assert "Brustschmerzen" in d["sicherheitsnetz"]["treffer"]
+    assert d["final_prioritaet"] == "notfall"            # the (mock) model read it in the PDF
+    assert d["sicherheitsnetz"]["treffer"] == []         # the safety net does not read attachments
+
+
+def test_safety_net_ignores_pdf_history_but_not_the_mail(offlinic):
+    from app.ingest import safety_text, sorter_view
+
+    pdf = make_pdf(["Entlassbrief Herr Peter Beispiel",
+                    "Aufnahme wegen Brustschmerzen, Herzinfarkt ausgeschlossen. Entlassung beschwerdefrei."])
+    eng = offlinic.engine
+    for body, expect in (("Zur Kenntnisnahme.", []), ("Er hat jetzt wieder Atemnot!", ["Atemnot"])):
+        mail = parse_mail_bytes(_eml(body, [("Entlassbrief.pdf", pdf, "application/pdf")]), ".eml")
+        r = eng.classify(sorter_view(mail), "base", safety_text=safety_text(mail))  # base mock ignores red flags
+        assert r["sicherheitsnetz"]["treffer"] == expect
+        assert (r["final_prioritaet"] == "notfall") == bool(expect)
 
 
 class _FakeEngine:

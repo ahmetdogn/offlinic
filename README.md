@@ -216,16 +216,16 @@ and they appear within seconds.
 - On our held-out set the safety net adds **no** extra catches (tuned and tuned+safety are both
   10/11): the rules were deliberately not tuned on test cases. It is a backstop for listed
   red-flag symptoms the model might miss in real use, not a source of our measured gain.
-- **PDF attachments are read, by staff and by the sorter.** The text layer of a PDF is read
-  locally (pypdf, in a separate process with a time and memory limit, max 30 pages), translated into
-  English if it is in another language, and translated again with the email when staff press
-  Translate. The sorter and the safety net read the PDF text after the mail body (a German version
-  if the PDF is in another language), shortened so everything fits the sorter's 4,000-character
-  window. So an emergency written only in an attached letter turns red. Trade-off: the safety net
-  also fires on past symptoms in a discharge letter ("Aufnahme wegen Brustschmerzen"), which then
-  shows as an emergency; a false alarm costs a minute, a miss can cost a life. Our held-out
-  evaluation covers message text only; `eval/check_attachments.py` checks PDF cases on the real
-  model. Scanned PDFs and images are not read (no OCR).
+- **PDF attachments are read, by staff and by the sorter model, not by the safety net.** The text
+  layer of a PDF is read locally (pypdf, in a separate process with a time and memory limit, max 30
+  pages), translated into English if it is in another language, and translated again with the email
+  when staff press Translate. The sorter model reads the PDF text after the mail body (a German
+  version if the PDF is in another language), shortened to fit its 4,000-character window. The
+  red-flag safety net scans only the mail's own subject and text: a discharge letter's history
+  ("Aufnahme wegen Brustschmerzen") must not turn every hospital letter red. So an emergency written
+  only in an attachment is caught by the model alone, without the rule backstop.
+  `eval/check_attachments.py` checks PDF cases on the real model; our held-out evaluation covers
+  message text only. Scanned PDFs and images are not read (no OCR).
 - Test sets are small (60 held-out + 20 adversarial cases). We report counts and confidence
   intervals, not just percentages: [docs/EVAL.md](docs/EVAL.md).
 

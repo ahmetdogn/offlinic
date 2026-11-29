@@ -72,10 +72,11 @@ async function api(path, opts = {}) {
   "audio": true,                        // voicemail audio available
   "sprache": "de",                      // spoken language of a voicemail (whisper detection); "de" for emails
   "anhaenge": [                         // .eml attachments from the inbox folder, [] otherwise. The sorter
-    {"name": "Laborbefund.pdf",         // and safety net read, after the body: "[Anhang: Laborbefund.pdf
+    {"name": "Laborbefund.pdf",         // model reads, after the body: "[Anhang: Laborbefund.pdf
      "typ": "application/pdf",          // (PDF, 240 KB, 2 Seiten) – Inhalt:]" + PDF text + "[Ende Anhang]"
                                         // (other files: "… – Inhalt nicht gelesen]"); "text" stays the
-                                        // sender's own words.
+                                        // sender's own words. The safety net scans subject +
+                                        // "text" only, never attachment text.
      "bytes": 245760,
      // PDFs only (images, Word, zip: the three keys above only):
      "text": "Laborbefund für …",       // text layer, read locally in a time-limited child process

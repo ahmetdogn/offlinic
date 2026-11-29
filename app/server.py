@@ -366,14 +366,17 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
             m = store.get(body.id)
             if m is None:
                 raise HTTPException(404, "Nachricht nicht gefunden")
-            mail = {k: m[k] for k in ("kanal", "absender", "betreff", "text", "eingang")}
+            mail = {k: m[k] for k in ("kanal", "absender", "betreff", "text", "eingang", "anhaenge")}
         elif body.nachricht is not None:
             mail = body.nachricht.model_dump()
             # The arrival time anchors relative deadlines ("bis Freitag"): set it BEFORE classifying.
             mail["eingang"] = mail.get("eingang") or dt.datetime.now().replace(microsecond=0).isoformat()
         else:
             raise HTTPException(400, "id oder nachricht angeben")
-        result = engine.classify(mail, model)
+        from app.ingest import safety_text, sorter_view
+
+        # Same input as the inbox: the model reads attachments, the safety net only the mail itself.
+        result = engine.classify(sorter_view(mail), model, safety_text=safety_text(mail))
         out = {"id": body.id, **result}
         if body.speichern and body.id is None and model == "tuned":
             out["id"] = store.insert(mail, result, quelle="api")

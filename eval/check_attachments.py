@@ -9,8 +9,9 @@ the "[Anhang: …]" line, and for a read PDF its text). German PDFs only, so no 
     .venv/bin/python eval/check_attachments.py            # fine-tuned model from app/models/
     OFFLINIC_MOCK=1 .venv/bin/python eval/check_attachments.py   # plumbing only, no model
 
-Pass: every emergency is "notfall" with the attachments (including one written only inside a
-PDF), and no case loses its expected category because of them. Rows marked "changed" are worth a look either way. Fictional senders only.
+Pass: every emergency is "notfall" with the attachments (at14: written only inside a PDF, so
+the MODEL must catch it: the safety net scans the mail's own words only), and no case loses its
+expected category because of them. Rows marked "changed" are worth a look either way. Fictional senders only.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.engine import Engine  # noqa: E402
-from app.ingest import parse_mail_bytes, sorter_view  # noqa: E402
+from app.ingest import parse_mail_bytes, safety_text, sorter_view  # noqa: E402
 from app.pdftext import build_pdf  # noqa: E402
 
 PDF = b"%PDF-1.4\n" + b"0" * 180_000
@@ -73,7 +74,7 @@ CASES = [
      [("Entlassbrief_Beispiel.pdf", build_pdf(["Entlassbrief Herr Peter Beispiel",
                                                 "Aufnahme am 10.11.2026 wegen Brustschmerzen, Herzinfarkt ausgeschlossen.",
                                                 "Entlassung beschwerdefrei. Kontrolle beim Hausarzt in 2 Wochen."]),
-       "application/pdf")], "Befund", False),  # past symptom: watch for a false "raised by safety net"
+       "application/pdf")], "Befund", False),  # past symptom: the safety net does not read PDFs
     ("at14", "Pflegeheim Sonnenhof <pflege@sonnenhof.example.de>", "Bericht", "Siehe Anhang.",
      [("Bericht_Muster.pdf", build_pdf(["Bericht an die Hausarztpraxis",
                                          "Frau Erika Muster hat seit 30 Minuten starke Brustschmerzen und Atemnot.",
@@ -107,7 +108,7 @@ def main() -> int:
     for cid, sender, subject, body, files, exp_cat, exp_notfall in CASES:
         mail = parse_mail_bytes(eml(sender, subject, body, files), ".eml")
         before = engine.classify({k: v for k, v in mail.items() if k != "anhaenge"}, "tuned")
-        after = engine.classify(sorter_view(mail), "tuned")
+        after = engine.classify(sorter_view(mail), "tuned", safety_text=safety_text(mail))
         b = f"{before['kategorie']}/{before['final_prioritaet']}"
         a = f"{after['kategorie']}/{after['final_prioritaet']}"
         notes = []
