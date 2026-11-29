@@ -78,6 +78,17 @@ the Keychain) only after the first correct code. Recovery codes are removed from
 - If both the phone and the recovery codes are lost, the way back is turning 2FA off from a logged-in
   session (needs PIN + app code) or, without either, resetting `var/twofa.json` with admin access.
 
+**Forgotten PIN (offline, Touch ID / Mac password).** "Forgot PIN?" on the login screen sets a new
+PIN only after macOS confirmed the Mac's owner with Touch ID, Apple Watch or the Mac login password
+(Apple LocalAuthentication, `app/deviceauth.py` + the native helper `scripts/deviceauth.m`). Offlinic
+only learns yes/no, nothing goes online, and the reset is in the audit log (`pin_reset`). Design
+choices: no session is issued by a reset, every open session ends, and **2FA is not bypassed** (with
+2FA on, the next login still needs the authenticator or a recovery code). Rationale: whoever can
+unlock this macOS account already has the app's files and the database key in the login Keychain, so
+the PIN adds nothing against that person; it protects against someone at an unlocked reception Mac
+who does not know the Mac password. One dialog at a time, 2-minute timeout. Tested: `app/tests/test_pin_reset.py`
+(9 tests, dialog stubbed) and live on the demo Mac (Touch ID → new PIN works, old PIN rejected).
+
 ## Attack surface and mitigations
 
 | # | Threat | Mitigation | Where | Verified by |

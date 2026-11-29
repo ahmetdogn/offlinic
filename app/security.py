@@ -108,6 +108,20 @@ class Auth:
             self._gen += 1
             self._tokens.clear()
 
+    def reset_pin(self, pin: str) -> None:
+        """Replace a forgotten PIN after the Mac's owner was confirmed by macOS (app/deviceauth.py).
+
+        Every session ends (set_pin) and the lockout is cleared. No token is issued: the next login
+        goes through PIN (+ second factor, if 2FA is on) as usual, so 2FA is never bypassed.
+        """
+        with self._lock:
+            if not self.pin_set():
+                raise FileNotFoundError("Noch keine PIN gesetzt")
+            self.set_pin(pin)
+            self._fails = 0
+            self._rounds = 0
+            self._locked_until = 0.0
+
     def login(self, pin: str) -> Optional[str]:
         """Return a new session token, or None. Locks out for 30 s after 5 wrong PINs."""
         return self._verify(pin, issue=True)

@@ -212,6 +212,9 @@ function showPin(keepInput) {
   $("pin-input").hidden = code; $("pin-input").required = !code;
   $("code-input").hidden = !code; $("code-input").required = code; $("code-links").hidden = !code;
   $("code-rec").hidden = !(code && S.tfa.rec && S.tfa.mode !== "rec");
+  // "Forgot PIN?": only when a PIN exists and this Mac offers Touch ID / Mac-password confirmation
+  $("pin-forgot").hidden = first || code || S.pinReset || !(S.status && S.status.pin_reset);
+  $("pin-reset-back").hidden = !S.pinReset;
   if (code) {
     const rec = S.tfa.mode === "rec";  // recovery code: letters + dash, not the 6-digit app code
     $("code-input").inputMode = rec ? "text" : "numeric";
@@ -222,6 +225,13 @@ function showPin(keepInput) {
     $("pin-hint").textContent = t(rec ? "tfa.login.hintRec" : "tfa.login.hint");
     $("pin-submit").textContent = t("tfa.confirm");
     if (!keepInput) { $("code-input").value = ""; setTimeout(() => $("code-input").focus(), 50); }
+    return;
+  }
+  if (S.pinReset) {
+    $("pin-title").textContent = t("pin.reset.title");
+    $("pin-hint").textContent = t("pin.reset.hint");
+    $("pin-submit").textContent = t("pin.reset.submit");
+    if (!keepInput) { $("pin-input").value = ""; $("pin-error").textContent = ""; setTimeout(() => $("pin-input").focus(), 50); }
     return;
   }
   $("pin-title").textContent = t(first ? "pin.title.set" : "pin.title.enter");
@@ -252,6 +262,19 @@ $("pin-form").addEventListener("submit", async (ev) => {
     return;
   }
   const pin = $("pin-input").value.trim();
+  if (S.pinReset) {  // new PIN, confirmed by macOS (Touch ID or Mac password), offline
+    $("pin-submit").disabled = true; $("pin-error").textContent = "";
+    $("pin-hint").textContent = t("pin.reset.wait");
+    try {
+      await api("/api/pin/reset", {json: {pin}});
+      S.pinReset = false; showPin();
+      $("pin-hint").textContent = t("pin.reset.done");
+    } catch (e) {
+      $("pin-hint").textContent = t("pin.reset.hint");
+      $("pin-error").textContent = e.message; $("pin-input").select();
+    } finally { $("pin-submit").disabled = false; }
+    return;
+  }
   const first = S.status && S.status.pin_gesetzt === false;
   try {
     const enroll = (new URLSearchParams(location.hash.replace(/^#/, ""))).get("enroll") || "";
@@ -274,6 +297,8 @@ $("code-rec").addEventListener("click", () => {
   showPin();
 });
 $("code-back").addEventListener("click", () => { S.tfa = null; showPin(); });
+$("pin-forgot").addEventListener("click", () => { S.pinReset = true; S.tfa = null; showPin(); });
+$("pin-reset-back").addEventListener("click", () => { S.pinReset = false; showPin(); });
 
 // ------------------------------------------------------------------ two-factor settings dialog
 async function tfaRefresh() {

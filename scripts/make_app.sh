@@ -46,6 +46,15 @@ xcrun clang -arch arm64 -O2 -Wall -o "$APP/Contents/MacOS/Offlinic" \
   -DOFFLINIC_ROOT="\"$ROOT\"" "$ROOT/scripts/launcher.c"
 chmod 755 "$APP/Contents/MacOS/Offlinic"
 
+# "Forgot PIN?": tiny helper that asks macOS for Touch ID or the Mac password (scripts/deviceauth.m,
+# LocalAuthentication, offline). Lives in the venv, not in git; without it the reset is simply offered not.
+if [[ -d "$ROOT/.venv/bin" ]]; then
+  xcrun clang -arch arm64 -O2 -Wall -fobjc-arc -framework Foundation -framework LocalAuthentication \
+    -o "$ROOT/.venv/bin/offlinic-deviceauth" "$ROOT/scripts/deviceauth.m" \
+    && codesign --force --sign - "$ROOT/.venv/bin/offlinic-deviceauth" >/dev/null 2>&1 \
+    || echo "note: Touch ID helper not built (PIN reset via Touch ID unavailable)"
+fi
+
 # Ad-hoc signature: gives macOS a stable identity for the microphone permission.
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || echo "note: codesign failed (app still works)"
 touch "$APP"  # refresh Finder's icon cache

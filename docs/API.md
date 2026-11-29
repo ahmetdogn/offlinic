@@ -116,7 +116,7 @@ async function api(path, opts = {}) {
 
 ```json
 {
-  "app": "Offlinic", "api_version": "1", "pin_gesetzt": true, "offline": true,
+  "app": "Offlinic", "api_version": "1", "pin_gesetzt": true, "pin_reset": true, "offline": true,
   "datum": "2026-11-29", "warteschlange": 0,
   "modelle": {
     "tuned":   {"datei": "sorter-tuned.gguf", "geladen": true, "backend": "llama.cpp",
@@ -152,6 +152,18 @@ Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN alr
 
 Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start over) · `429` lockout
 (shared with wrong PINs). Everything is checked locally: no endpoint opens a connection.
+
+### POST /api/pin/reset (forgot PIN, public)
+
+Request `{"pin": "13579"}` (the NEW PIN, 4–8 digits). The server asks macOS to confirm the Mac's
+owner: Apple's own dialog for **Touch ID or the Mac login password** (LocalAuthentication, via the
+helper `.venv/bin/offlinic-deviceauth`, built by `scripts/make_app.sh`). Offline; no secret passes
+through Offlinic. The call returns when the user has answered (max. 2 min).
+Response `{"ok": true, "zweiter_faktor": false}`: **no token**, every session has ended, the lockout
+is cleared; log in with the new PIN (plus the authenticator code if `zweiter_faktor` is true: a
+reset never skips 2FA). Show the "Forgot PIN?" link only if `GET /api/status` says `"pin_reset": true`.
+Errors: `400` invalid PIN (macOS is not asked) · `401` not confirmed, PIN unchanged · `409` no PIN yet
+(first run uses the enrollment code) or a dialog is already open · `503` no helper / not macOS.
 
 ### Two-factor settings (token required)
 
