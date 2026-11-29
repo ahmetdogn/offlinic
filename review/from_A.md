@@ -13,7 +13,8 @@
 > **Before recording, B (~10 min; *updated Sun ~11:20*, same steps as the checklist item "2FA re-check"
 > and the note at the top of `from_B.md`):** `git pull` (must include `4aed986`, the SMS-login revert) →
 > `scripts/preflight.sh` ALL PASS → Wi-Fi off → fresh start → set up 2FA (recovery codes on paper, never
-> filmed) → log out → PIN + app code → inbox → voicemail red → dm21 toggle → `offline_check.sh --save`,
+> filmed) → log out → PIN + app code → inbox → (optional, off camera: one recovery code once; it is
+> used up) → voicemail red → dm21 toggle → `offline_check.sh --save`,
 > evidence pushed. (First version said "PIN login, 2FA skipped": that skips the 0:22 shot.) Vonage is no longer a partner
 > technology: drop it from the video end card, the form and the pitch (done in captions/voice-over).
 > **Follow-up (A, Sun ~11:10): Vonage also out of the form.** `review/SUBMISSION_CHECKLIST.md` no longer
