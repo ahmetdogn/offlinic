@@ -36,7 +36,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] Project name **Offlinic**, tagline "Your practice inbox. Sorted by AI. Never online.", track **distil labs – Going Offline**
 - [ ] Repo link `https://github.com/ahmetdogn/offlinic` + Loom link
 - [ ] Partner technologies (≥ 4): distil labs, ClickHouse/chDB, Aikido, Gemini, Gradium (plus Tavily)
-- [ ] Side challenges, if the form asks (five apply): Aikido "Most Secure Build", ClickHouse "Best Build on ClickHouse", Gradium "Best use of voice with Gradium" (voicemail audio test set + demo voicemails), Google DeepMind "Best use of Gemini" (cloud comparison in the eval), Tavily "Best use of Tavily" (safety-net audit against official health sites)
+- [ ] Side challenges, if the form asks (five apply): Aikido "Most Secure Build", ClickHouse "Best Build on ClickHouse", Gradium "Best use of voice with Gradium" (voicemail audio test set + demo voicemails), Google DeepMind "Best use of Gemini" (cloud comparison in the eval), Tavily "Best use of Tavily" (safety-net audit against official health sites). One ready-to-paste block per challenge in `review/SUBMISSION_TEXTS.md` → "Side challenges" (all five; numbers checked against `eval/results.md` / `results_audio.md`). Vonage is no longer used: do not enter its challenge
 - [ ] Both team members with name and GitHub account
 - [ ] **Open both links in an incognito window, logged out**: repo publicly readable, Loom set to "anyone with the link"
 - [ ] Submit, **screenshot the confirmation**, share it in the team chat
