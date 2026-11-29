@@ -14,7 +14,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 - [ ] Flow as in `docs/VIDEO_SCRIPT.md`: problem (§ 203) → **Wi-Fi visibly off** → emergency voicemail red at the top → base ↔ tuned toggle (dm21) → search + chat → eval table → **translate the PDF demo mail (mail + PDF text)** → cockpit + Aikido + "runs fully offline"
 - [ ] Key number **3/11 → 10/11** on screen for at least 3 s: film `docs/video_eval_slide.html` full screen (or use `docs/video_eval_slide.png`)
 - [ ] English captions for every German UI moment: load `docs/video_captions_en.srt` (22 cues, incl. the PDF lab report at 1:38–1:50); re-time if the cut differs from the shot list
-- [ ] **No 2FA QR code, no secret, no SMS code** on screen
+- [ ] **No 2FA QR code, no secret, no recovery codes** on screen
 - [ ] No claim that the safety net covers attachments, that scans/photos are read (no OCR), or that the held-out eval numbers include attachments (the attachment check is separate). The attachment-check result (PASS 14/14, PDF-only emergency red) is **Q&A only**: not in the video, the captions or the eval slide (one tested case; `docs/VIDEO_SCRIPT.md` "Do not")
 - [ ] Length **≤ 2:00**, audio understandable, opens with the problem, not the logo
 
@@ -34,7 +34,7 @@ Shared by A and B: tick the boxes (`[x]`) and push. Open the submission form onc
 ## 13:15–13:30 – submit
 - [ ] Project name **Offlinic**, tagline "Your practice inbox. Sorted by AI. Never online.", track **distil labs – Going Offline**
 - [ ] Repo link `https://github.com/ahmetdogn/offlinic` + Loom link
-- [ ] Partner technologies (≥ 4): distil labs, ClickHouse/chDB, Aikido, Gemini, Gradium (plus Tavily, Vonage)
+- [ ] Partner technologies (≥ 4): distil labs, ClickHouse/chDB, Aikido, Gemini, Gradium (plus Tavily)
 - [ ] Side challenges, if the form asks: Aikido "Most Secure Build", ClickHouse "Best Build on ClickHouse"
 - [ ] Both team members with name and GitHub account
 - [ ] **Open both links in an incognito window, logged out**: repo publicly readable, Loom set to "anyone with the link"

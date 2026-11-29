@@ -7,9 +7,7 @@
 #   scripts/offline_check.sh --save     # keep the lsof log in docs/security/evidence/ (airplane-mode run)
 #
 # 1. STATIC: no http(s):// URL in app code or UI except localhost and the SVG XML namespace.
-#    One documented exception: app/vonage_verify.py (opt-in 2FA SMS via Vonage Verify, api.nexmo.com
-#    only, phone number only). It is checked separately below: it may be imported by app/twofa.py
-#    only, and only lazily inside a function, so classify/transcribe/chat never load it.
+#    No exceptions: 2FA (authenticator code + recovery codes) is checked locally as well.
 # 2. RUNTIME: starts the real app headless, runs classify (base+tuned) + transcribe + chat via the
 #    API (scripts/smoke.py) and samples the process's sockets with lsof every 0.5 s. Any socket that
 #    is not 127.0.0.1 (listen or connected) = FAIL. The full lsof log is saved for the jury.
@@ -28,7 +26,7 @@ fail=0
 ALLOW='127\.0\.0\.1|localhost|\{config\.HOST\}|www\.w3\.org/(2000/svg|1999/xlink)|evil\.example|example\.(de|com)'
 hits="$(grep -rnoE "https?://[^\"' )>]+" app shared \
           --include='*.py' --include='*.js' --include='*.html' --include='*.css' --include='*.svg' \
-          --exclude-dir=tests --exclude-dir=models --exclude=vonage_verify.py 2>/dev/null | grep -vE "$ALLOW" || true)"
+          --exclude-dir=tests --exclude-dir=models 2>/dev/null | grep -vE "$ALLOW" || true)"
 if [[ -z "$hits" ]]; then
   echo "PASS  offline: no external URLs in app/, app/ui/, shared/"
 else
@@ -43,16 +41,14 @@ if grep -q '"HF_HUB_OFFLINE": "1"' app/config.py && grep -q '"TRANSFORMERS_OFFLI
 else echo "FAIL  offline: offline env vars missing in app/config.py"; fail=1; fi
 # no network client libraries used by app code
 net="$(grep -rnE "^\s*(import|from) (requests|httpx|aiohttp|urllib3|socket)\b|urllib\.request" app --include='*.py' \
-        --exclude-dir=tests --exclude=vonage_verify.py | grep -v "app/main.py:.*import socket" || true)"
+        --exclude-dir=tests | grep -v "app/main.py:.*import socket" || true)"
 if [[ -z "$net" ]]; then echo "PASS  offline: app code imports no HTTP client (socket only for picking a localhost port)"
 else echo "FAIL  offline: network client imports:"; echo "$net" | sed 's/^/      /'; fail=1; fi
-# the one opt-in exception: Vonage 2FA SMS. Only api.nexmo.com, only lazily imported by twofa.py
-vurls="$(grep -noE "https?://[^\"' )>]+" app/vonage_verify.py 2>/dev/null | grep -vE "https://(api\.nexmo\.com|developer\.vonage\.com/)" || true)"
-vimp="$(grep -rnE "(import|from) app\.vonage_verify|from app import vonage_verify" app --include='*.py' --exclude-dir=tests \
-        | grep -vE "^app/twofa\.py:[0-9]+:[[:space:]]{8,}from app\.vonage_verify import" || true)"
-if [[ -z "$vurls" && -z "$vimp" ]]; then
-  echo "PASS  offline: only exception is opt-in 2FA SMS (app/vonage_verify.py -> api.nexmo.com), lazily imported by app/twofa.py"
-else echo "FAIL  offline: Vonage module escaped its boundary:"; echo "$vurls$vimp" | sed 's/^/      /'; fail=1; fi
+# no SMS / phone-verification provider anywhere in app code (2FA stays offline)
+sms="$(grep -rniE "vonage|nexmo|twilio|messagebird" app --include='*.py' --include='*.js' --include='*.html' \
+        --exclude-dir=tests 2>/dev/null || true)"
+if [[ -z "$sms" ]]; then echo "PASS  offline: no exceptions; 2FA incl. recovery is checked locally (no SMS provider)"
+else echo "FAIL  offline: SMS provider references in app code:"; echo "$sms" | sed 's/^/      /'; fail=1; fi
 
 [[ "$STATIC_ONLY" == 1 ]] && exit $fail
 

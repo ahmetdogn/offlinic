@@ -15,10 +15,8 @@ local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practic
 > Criminal Code) and are health data under GDPR Art. 9. Sending them to a cloud AI is not an
 > option for most practices. Offlinic opens no outbound network connection at runtime, and we
 > check it on every run (`scripts/offline_check.sh` samples open sockets with lsof, below).
-> **One opt-in exception:** if the practice sets up SMS recovery for the two-factor login, Vonage
-> receives the owner's phone number, and only at the moment someone asks for an SMS code. Never
-> message content or patient data. Sorting, search, chat and the daily login all work with Wi-Fi off
-> ([details](#two-factor-login-optional-vonage)).
+> No exceptions: the optional two-factor login, including recovery, is checked on the Mac too
+> ([details](#two-factor-login-optional-fully-offline)).
 
 ### Key result: emergencies caught rise from **3 of 11 → 10 of 11** after fine-tuning
 
@@ -183,45 +181,37 @@ open Offlinic.app                # or double-click Offlinic.app / drag it to the
 
 Turn Wi-Fi off first if you like: nothing changes. On first start you choose a 4–8 digit PIN.
 
-### Two-factor login (optional, Vonage)
+### Two-factor login (optional, fully offline)
 
 Login = PIN + a 6-digit code from any authenticator app. The code is checked on the Mac (RFC 6238),
-so the daily login still works with Wi-Fi off. Vonage Verify is used only for the two steps that need
-a phone channel; it receives the phone number and nothing else.
+so login **and** recovery work with Wi-Fi off. No SMS, no phone number, no outside service.
 
 **First start (onboarding).** Right after "Save PIN" the app offers to secure the inbox
-("Praxis-Postfach absichern"). Best done now, while the Mac is still online after setup:
+("Praxis-Postfach absichern"):
 
-1. **Recovery number:** enter the owner's mobile number → Vonage sends an SMS code (a call after
-   2 min if no SMS arrives) → enter it. Needs `scripts/vonage_setup.sh` once (Vonage API key + secret
-   into the macOS Keychain).
-2. **Authenticator app:** confirm with the PIN → scan the QR code (generated locally) → enter the
+1. **Authenticator app:** confirm with the PIN → scan the QR code (generated locally) → enter the
    first code → 2FA is on. Tip: scan the same QR code with several phones (practice phone, staff), so
    login never depends on one person.
+2. **Recovery codes:** ten one-time codes (`abcde-fghjk`) are shown once → print or write them down
+   → "Habe ich gesichert". Only scrypt hashes are stored on the Mac.
 
-"Später" skips it; 🛡 in the top bar opens the same dialog any time (set up, change, turn off).
-Without Vonage set up, 2FA works with the app code alone (no SMS recovery).
-**GDPR:** the owner's mobile number is personal data (not health data, and no patient data goes to
-Vonage). Exactly what Vonage receives: to send a code, the phone number, the brand "Offlinic",
-language and code length; to check a code, only Vonage's request ID and the entered code (four
-endpoints, all on request: [docs/API.md](docs/API.md), "Data leaving the Mac"). A practice that turns on SMS recovery needs a data processing agreement with Vonage
-(GDPR Art. 28) and should check where Vonage processes the data; we have not concluded one, that is
-the practice's step. Without SMS recovery nothing leaves the Mac.
+"Später" skips it; 🛡 in the top bar opens the same dialog any time (set up, new recovery codes,
+turn off). New recovery codes need the PIN and a current app code, and void the old set.
 
-**Login:** PIN → "Code aus der App" → inbox. **Phone lost:** "Kein Handy-Code? Code per SMS" on the
-login screen sends a Vonage code to the verified number (needs a connection at that moment, and the
-PIN first, so nobody can trigger SMS to the owner's phone). Wrong codes count against the same lockout
-as wrong PINs. Texts in all five UI languages (de, en, tr, uk, ar). Tested end to end with the real
-Vonage API on Sun 29 Nov (SMS to a German mobile, code verified); details in
-[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-vonage). 2FA does not touch
-the sorter, so it is not part of the eval numbers above ([docs/EVAL.md](docs/EVAL.md#limitations)).
+**Login:** PIN → "Code aus der App" → inbox. **Phone lost:** "Handy weg? Wiederherstellungscode
+nutzen" on the login screen → PIN + one recovery code (each works once). Wrong codes count against
+the same lockout as wrong PINs. Texts in all five UI languages (de, en, tr, uk, ar). Details in
+[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-offline).
+2FA does not touch the sorter, so it is not part of the eval numbers above
+([docs/EVAL.md](docs/EVAL.md#limitations)). Nothing about 2FA leaves the Mac: no phone number, no SMS.
 
-**Demos and screen recordings:** the QR code and the "enter manually" text are the 2FA secret. Set
-2FA up off camera and never show them (or the phone's authenticator screen) in a demo or video; if
-one was ever on screen, turn 2FA off and on again via 🛡 to get a new secret. The app shows the QR
-only after a click on "QR-Code anzeigen" and removes it from the page as soon as the dialog closes. Recording rules:
+**Demos and screen recordings:** the QR code, the "enter manually" text and the recovery codes are
+2FA secrets. Set 2FA up off camera and never show them (or the phone's authenticator screen) in a demo
+or video; if a QR code was ever on screen, turn 2FA off and on again via 🛡 to get a new secret; if
+recovery codes were, create a new set. The app shows the QR only after a click on "QR-Code anzeigen"
+and removes QR and recovery codes from the page as soon as the dialog closes. Recording rules:
 [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) ("Do not"), background in
-[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-vonage).
+[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-offline).
 
 | Option | What it does |
 |---|---|
@@ -298,7 +288,6 @@ and they appear within seconds.
 | **Gemini** | drafts of seed and hard-case training examples (corrected by hand) and the cloud comparison model in the eval (`eval/run_eval.py`) and the summary judge (`--judge`, Gemini 3.8 Flash, 1–5 vs hand-written reference: base 2.67 → tuned 3.60, Gemini 4.90 rating its own summaries; [eval/results.md](eval/results.md)) | no (dev / eval only, never imported by `app/`) |
 | **Gradium** | text-to-speech for a realistic voicemail audio test set | no (eval only) |
 | **Tavily** | searches trusted health sites for official emergency warning signs to audit the red-flag safety net (`eval/audit_red_flags.py`) | no (dev only) |
-| **Vonage** (Verify v2) | two-factor login: SMS code (voice call as fallback) to confirm the owner's mobile number during setup (offered right after the first PIN), and SMS recovery when the authenticator phone is lost (`app/twofa.py`, `app/vonage_verify.py`) | **yes, opt-in**: the daily second factor is an authenticator code checked offline; Vonage is contacted only when someone asks for an SMS code, and receives only the phone number (plus, to check it, the entered code), never patient data |
 
 ## Repository layout
 

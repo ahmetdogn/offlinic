@@ -211,11 +211,15 @@ function showPin(keepInput) {
   const code = !!(S.tfa && S.tfa.ticket);  // second step of a 2FA login
   $("pin-input").hidden = code; $("pin-input").required = !code;
   $("code-input").hidden = !code; $("code-input").required = code; $("code-links").hidden = !code;
-  $("code-sms").hidden = !(code && S.tfa.sms && S.tfa.mode !== "sms");
+  $("code-rec").hidden = !(code && S.tfa.rec && S.tfa.mode !== "rec");
   if (code) {
-    const sms = S.tfa.mode === "sms";
-    $("pin-title").textContent = t(sms ? "tfa.login.titleSms" : "tfa.login.title");
-    $("pin-hint").textContent = sms ? t("tfa.login.hintSms", {an: S.tfa.an || ""}) : t("tfa.login.hint");
+    const rec = S.tfa.mode === "rec";  // recovery code: letters + dash, not the 6-digit app code
+    $("code-input").inputMode = rec ? "text" : "numeric";
+    $("code-input").maxLength = rec ? 12 : 10;
+    if (rec) $("code-input").removeAttribute("pattern"); else $("code-input").setAttribute("pattern", "[0-9]{4,10}");
+    $("code-input").setAttribute("aria-label", t(rec ? "tfa.rec.code" : "tfa.code"));
+    $("pin-title").textContent = t(rec ? "tfa.login.titleRec" : "tfa.login.title");
+    $("pin-hint").textContent = t(rec ? "tfa.login.hintRec" : "tfa.login.hint");
     $("pin-submit").textContent = t("tfa.confirm");
     if (!keepInput) { $("code-input").value = ""; setTimeout(() => $("code-input").focus(), 50); }
     return;
@@ -233,10 +237,10 @@ async function loggedIn(token) {
 }
 $("pin-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  if (S.tfa && S.tfa.ticket) {  // step 2: authenticator code (offline) or Vonage SMS code
+  if (S.tfa && S.tfa.ticket) {  // step 2: authenticator code or one-time recovery code (both offline)
     const code = $("code-input").value.trim();
     try {
-      const path = S.tfa.mode === "sms" ? "/api/login/2fa/sms/pruefen" : "/api/login/2fa";
+      const path = S.tfa.mode === "rec" ? "/api/login/2fa/wiederherstellung" : "/api/login/2fa";
       const r = await api(path, {json: {ticket: S.tfa.ticket, code}});
       $("pin-error").textContent = "";
       await loggedIn(r.token);
@@ -253,7 +257,7 @@ $("pin-form").addEventListener("submit", async (ev) => {
     const enroll = (new URLSearchParams(location.hash.replace(/^#/, ""))).get("enroll") || "";
     const r = await api(first ? "/api/pin" : "/api/login", {json: first ? {pin, enroll} : {pin}});
     if (r.zweiter_faktor) {
-      S.tfa = {ticket: r.ticket, sms: r.wiederherstellung_sms, an: r.an, mode: "app"};
+      S.tfa = {ticket: r.ticket, rec: r.wiederherstellung, mode: "app"};
       $("pin-error").textContent = "";
       showPin();
       return;
@@ -264,13 +268,10 @@ $("pin-form").addEventListener("submit", async (ev) => {
     $("pin-error").textContent = e.message; $("pin-input").select();
   }
 });
-$("code-sms").addEventListener("click", async () => {
-  try {
-    const r = await api("/api/login/2fa/sms", {json: {ticket: S.tfa.ticket}});
-    S.tfa.mode = "sms"; S.tfa.an = r.an || S.tfa.an;
-    $("pin-error").textContent = "";
-    showPin();
-  } catch (e) { $("pin-error").textContent = e.message; }
+$("code-rec").addEventListener("click", () => {
+  S.tfa.mode = "rec";
+  $("pin-error").textContent = "";
+  showPin();
 });
 $("code-back").addEventListener("click", () => { S.tfa = null; showPin(); });
 
@@ -282,18 +283,15 @@ async function tfaRefresh() {
   S.tfaInfo = st;
   $("tfa-badge").textContent = t(st.aktiv ? "tfa.on" : "tfa.offState");
   $("tfa-badge").className = "badge " + (st.aktiv ? "badge--ok" : "badge--warn");
-  $("tfa-phone-state").textContent = st.telefon ? t("tfa.phone.done", {an: st.telefon})
-    : (st.vonage_verfuegbar ? "" : t("tfa.phone.noVonage"));
-  $("tfa-phone-send").disabled = !st.vonage_verfuegbar;
+  $("tfa-rec-state").textContent = st.aktiv ? t("tfa.rec.left", {n: st.wiederherstellungscodes_uebrig}) : "";
   $("tfa-app").hidden = st.aktiv; $("tfa-off").hidden = !st.aktiv;
-  // While 2FA is on, changing the recovery number needs PIN + current app code (app/twofa.py).
-  $("tfa-phone-guard").hidden = !st.aktiv; $("tfa-phone-guard-hint").hidden = !st.aktiv;
+  $("tfa-rec").hidden = !st.aktiv || !$("tfa-rec-block").hidden;
 }
 // onboarding = true right after the first PIN was set: same dialog, framed as a setup step with "Later".
 async function openTfa(onboarding) {
   const dlg = $("dlg-2fa");
-  tfaClearSecret(); $("tfa-phone-code-row").hidden = true;
-  for (const id of ["tfa-pin", "tfa-app-code", "tfa-phone-code", "tfa-off-pin", "tfa-off-code", "tfa-phone-pin", "tfa-phone-totp"]) $(id).value = "";
+  tfaClearSecret(); hideRecoveryCodes();
+  for (const id of ["tfa-pin", "tfa-app-code", "tfa-off-pin", "tfa-off-code", "tfa-rec-pin", "tfa-rec-totp"]) $(id).value = "";
   $("tfa-onboard").hidden = !onboarding;
   $("tfa-close").textContent = t(onboarding ? "tfa.later" : "add.close");
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
@@ -307,24 +305,34 @@ function tfaClearSecret() {
   $("tfa-qr-block").hidden = true; $("tfa-qr").removeAttribute("src"); $("tfa-secret").textContent = "";
   $("tfa-app-code").value = "";
 }
-$("dlg-2fa").addEventListener("close", tfaClearSecret);
+$("dlg-2fa").addEventListener("close", () => { tfaClearSecret(); hideRecoveryCodes(); });
 async function tfaDo(fn) {
   $("tfa-error").textContent = "";
   try { await fn(); } catch (e) { $("tfa-error").textContent = e.message; }
 }
-$("tfa-phone-send").addEventListener("click", () => tfaDo(async () => {
-  const body = {telefon: $("tfa-phone-input").value.trim()};
-  if (S.tfaInfo && S.tfaInfo.aktiv) { body.pin = $("tfa-phone-pin").value.trim(); body.code = $("tfa-phone-totp").value.trim(); }
-  const r = await api("/api/2fa/telefon", {json: body});
-  $("tfa-phone-pin").value = ""; $("tfa-phone-totp").value = "";
-  $("tfa-phone-code-row").hidden = false; $("tfa-phone-code").focus();
-  toast(t("tfa.sms.sent", {an: r.an}));
-}));
-$("tfa-phone-confirm").addEventListener("click", () => tfaDo(async () => {
-  await api("/api/2fa/telefon/bestaetigen", {json: {code: $("tfa-phone-code").value.trim()}});
-  $("tfa-phone-code-row").hidden = true;
-  toast(t("tfa.phone.ok"));
+// Recovery codes are shown exactly once (after turning 2FA on, or after "New codes").
+function showRecoveryCodes(codes) {
+  const list = $("tfa-rec-list");
+  list.replaceChildren(...codes.map((c) => h("li", {text: c})));
+  $("tfa-rec-block").hidden = false; $("tfa-rec").hidden = true;
+  $("tfa-rec-saved").focus();
+}
+function hideRecoveryCodes() { $("tfa-rec-list").replaceChildren(); $("tfa-rec-block").hidden = true; }
+$("tfa-rec-print").addEventListener("click", () => {
+  document.body.classList.add("print-codes");
+  window.print();
+  document.body.classList.remove("print-codes");
+});
+$("tfa-rec-saved").addEventListener("click", () => tfaDo(async () => {
+  hideRecoveryCodes();
+  if (!$("tfa-onboard").hidden) { $("dlg-2fa").close(); return; }  // onboarding done
   await tfaRefresh();
+}));
+$("tfa-rec-new").addEventListener("click", () => tfaDo(async () => {
+  const r = await api("/api/2fa/wiederherstellungscodes", {json: {pin: $("tfa-rec-pin").value.trim(), code: $("tfa-rec-totp").value.trim()}});
+  $("tfa-rec-pin").value = ""; $("tfa-rec-totp").value = "";
+  toast(t("tfa.rec.newDone"));
+  showRecoveryCodes(r.wiederherstellungscodes);
 }));
 $("tfa-app-begin").addEventListener("click", () => tfaDo(async () => {
   const r = await api("/api/2fa/einrichten", {json: {pin: $("tfa-pin").value.trim()}});
@@ -338,9 +346,9 @@ $("tfa-app-begin").addEventListener("click", () => tfaDo(async () => {
 $("tfa-app-activate").addEventListener("click", () => tfaDo(async () => {
   const r = await api("/api/2fa/aktivieren", {json: {code: $("tfa-app-code").value.trim()}});
   tfaClearSecret();
-  toast(t(r.ohne_wiederherstellung ? "tfa.app.onNoRecovery" : "tfa.app.on"), 6000);
-  if (!$("tfa-onboard").hidden) { $("dlg-2fa").close(); return; }  // onboarding done
+  toast(t("tfa.app.on"), 6000);
   await tfaRefresh();
+  showRecoveryCodes(r.wiederherstellungscodes);  // onboarding closes after "I have saved them"
 }));
 $("tfa-off-btn").addEventListener("click", () => tfaDo(async () => {
   await api("/api/2fa/deaktivieren", {json: {pin: $("tfa-off-pin").value.trim(), code: $("tfa-off-code").value.trim()}});

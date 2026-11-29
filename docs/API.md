@@ -142,49 +142,41 @@ passes to the native window in the URL fragment (`#enroll=<code>`; headless: `OF
 Errors: `403` enrollment code missing/wrong · `401` PIN falsch · `409` PIN already set / not set yet · `429` locked after 5 wrong PINs (30 s, doubling per round, max 1 h; wrong 2FA codes count too).
 
 **With two-factor login on**, a correct PIN returns no token but
-`{"zweiter_faktor": "totp", "ticket": "...", "gueltig_s": 120, "wiederherstellung_sms": true, "an": "+49 … 678"}`.
-Then (public endpoints, ticket instead of token):
+`{"zweiter_faktor": "totp", "ticket": "...", "gueltig_s": 120, "wiederherstellung": true}`
+(`wiederherstellung`: unused recovery codes exist). Then (public endpoints, ticket instead of token):
 
 | Endpoint | Body | Response |
 |---|---|---|
-| `POST /api/login/2fa` | `{"ticket", "code"}` (authenticator, offline) | `{"token"}` |
-| `POST /api/login/2fa/sms` | `{"ticket"}` | sends a Vonage SMS to the verified number: `{"gesendet": true, "an"}` |
-| `POST /api/login/2fa/sms/pruefen` | `{"ticket", "code"}` | `{"token"}` |
+| `POST /api/login/2fa` | `{"ticket", "code"}` (authenticator code) | `{"token"}` |
+| `POST /api/login/2fa/wiederherstellung` | `{"ticket", "code"}` (one-time recovery code, e.g. `abcde-fghjk`) | `{"token"}`; the code is used up |
 
 Errors: `401` code wrong / ticket expired (message contains "PIN erneut": start over) · `429` lockout
-(shared with wrong PINs) · `502` no connection to Vonage · `503` Vonage not set up.
+(shared with wrong PINs). Everything is checked locally: no endpoint opens a connection.
 
 ### Two-factor settings (token required)
 
-`GET /api/2fa` → `{"aktiv", "telefon", "telefon_bestaetigt_am", "vonage_verfuegbar", …}` ·
-`POST /api/2fa/telefon {"telefon", "pin"?, "code"?}` (Vonage SMS; while 2FA is on, `pin` + current app `code` are required, else `401`) · `POST /api/2fa/telefon/bestaetigen {"code"}` ·
+`GET /api/2fa` → `{"aktiv", "offline_code": "totp", "wiederherstellungscodes_uebrig"}` ·
 `POST /api/2fa/einrichten {"pin"}` → `{"secret", "otpauth", "qr_svg"}` (show `qr_svg` only as an
 `<img>` data URL; `secret`, `otpauth` and the QR *are* the TOTP secret: render them only after the
 user clicked "QR-Code anzeigen", never log them, and remove them from the DOM (not just hide them)
 whenever the dialog closes: button, Escape or after `aktivieren` (`tfaClearSecret` on the dialog's
 `close` event in `app/ui/app.js`), so the dialog can be shown in a demo without exposing them; recording rules in
-[docs/VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) "Do not") · `POST /api/2fa/aktivieren {"code"}` → info + `"ohne_wiederherstellung"` (true if no
-verified number) · `POST /api/2fa/deaktivieren {"pin", "code"}`.
+[docs/VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) "Do not") · `POST /api/2fa/aktivieren {"code"}` → info +
+`"wiederherstellungscodes": [10 codes]` (shown once; removed from the DOM like the QR when the dialog
+closes) · `POST /api/2fa/wiederherstellungscodes {"pin", "code"}` → new set, old set void ·
+`POST /api/2fa/deaktivieren {"pin", "code"}`.
 
 **Onboarding (first start).** There is no separate endpoint: the token returned by `POST /api/pin`
 (first PIN, protected by the one-time enrollment code) is a normal session token, so the UI uses the
 endpoints above right away. Order used by `app/ui/app.js` (`openTfa(true)`):
 
-1. `GET /api/2fa`: if `vonage_verfuegbar` is false, disable the number step and explain why.
-2. `POST /api/2fa/telefon {"telefon"}` → SMS (needs the internet) → `POST /api/2fa/telefon/bestaetigen {"code"}`.
-   2FA is still off here, so no `pin`/`code` are needed.
-3. `POST /api/2fa/einrichten {"pin"}` → show the QR → `POST /api/2fa/aktivieren {"code"}` → close the dialog.
+1. `POST /api/2fa/einrichten {"pin"}` → show the QR → `POST /api/2fa/aktivieren {"code"}`.
+2. Show the returned `wiederherstellungscodes` once (print / write down) → "Habe ich gesichert" closes the dialog.
 
 The user may skip it ("Später"); nothing is stored then, and 2FA stays off until set up via 🛡.
 
-**Data leaving the Mac.** Only four endpoints contact Vonage (`api.nexmo.com`):
-`POST /api/2fa/telefon` and `POST /api/login/2fa/sms` send the phone number, the brand "Offlinic",
-locale and code length; `POST /api/2fa/telefon/bestaetigen` and `POST /api/login/2fa/sms/pruefen` send
-only Vonage's request ID and the entered code for checking.
-The number is personal data (not health data), so a practice that uses them needs a data processing
-agreement with Vonage (GDPR Art. 28); not concluded by us, that is the practice's step
-([docs/security/SECURITY.md](security/SECURITY.md) "Known limitations"). Every other endpoint stays on
-the Mac.
+**Data leaving the Mac.** None. No endpoint, 2FA included, opens an outbound connection
+(`scripts/offline_check.sh`).
 `401` from `/api/2fa/*` means a wrong PIN or code here, not an expired session: show the message, do
 not return to the PIN screen.
 

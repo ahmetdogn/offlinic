@@ -31,8 +31,8 @@ from app.security import (
 log = logging.getLogger("offlinic.server")
 
 API_VERSION = "1"
-PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/login/2fa", "/api/login/2fa/sms",
-              "/api/login/2fa/sms/pruefen"}
+PUBLIC_API = {"/api/status", "/api/login", "/api/pin", "/api/login/2fa",
+              "/api/login/2fa/wiederherstellung"}
 
 
 class MailIn(BaseModel):
@@ -71,12 +71,6 @@ class TicketIn(BaseModel):
 
 class TicketCodeIn(TicketIn):
     code: str = Field(..., min_length=4, max_length=12)
-
-
-class PhoneIn(BaseModel):
-    telefon: str = Field(..., min_length=5, max_length=30)
-    pin: Optional[str] = Field(None, max_length=8)    # required while 2FA is on (change of number)
-    code: Optional[str] = Field(None, max_length=12)  # current authenticator code, same condition
 
 
 class CodeIn(BaseModel):
@@ -271,26 +265,19 @@ def create_app(engine, store, analytics, ingest, auth: Auth, port: int, twofa=No
     def login_2fa(body: TicketCodeIn):
         return {"token": _2fa(twofa and twofa.login_totp, body.ticket, body.code, audit="login_2fa_app")}
 
-    @app.post("/api/login/2fa/sms")
-    def login_2fa_sms(body: TicketIn):
-        return _2fa(twofa and twofa.recovery_start, body.ticket, audit="login_2fa_sms_gesendet")
-
-    @app.post("/api/login/2fa/sms/pruefen")
-    def login_2fa_sms_check(body: TicketCodeIn):
-        return {"token": _2fa(twofa and twofa.recovery_check, body.ticket, body.code,
-                              audit="login_2fa_sms")}
+    @app.post("/api/login/2fa/wiederherstellung")
+    def login_2fa_recovery(body: TicketCodeIn):
+        return {"token": _2fa(twofa and twofa.login_recovery, body.ticket, body.code,
+                              audit="login_2fa_wiederherstellungscode")}
 
     @app.get("/api/2fa")
     def twofa_info():
         return _2fa(twofa and twofa.info)
 
-    @app.post("/api/2fa/telefon")
-    def twofa_phone(body: PhoneIn):
-        return _2fa(twofa and twofa.phone_start, body.telefon, body.pin, body.code, audit="2fa_telefon_sms")
-
-    @app.post("/api/2fa/telefon/bestaetigen")
-    def twofa_phone_confirm(body: CodeIn):
-        return _2fa(twofa and twofa.phone_confirm, body.code, audit="2fa_telefon_bestaetigt")
+    @app.post("/api/2fa/wiederherstellungscodes")
+    def twofa_recovery_codes(body: PinCodeIn):
+        return _2fa(twofa and twofa.recovery_regenerate, body.pin, body.code,
+                    audit="2fa_wiederherstellungscodes_neu")
 
     @app.post("/api/2fa/einrichten")
     def twofa_begin(body: PinIn):

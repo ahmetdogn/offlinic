@@ -30,7 +30,7 @@ One or two sentences to say out loud; the detailed answers with sources follow b
 - *How do you prove it's offline?* "A script samples the app's network sockets while it classifies, transcribes and chats: zero outside connections. And on stage the Wi-Fi is off."
 - *Does it read attachments?* "PDFs, yes – on the Mac, in a separate locked-down process. Staff see the text and can translate it with the email; you saw that in the demo. Scans and photos aren't read yet."
 - *What if the emergency is only in the PDF?* "Then the model has to catch it – the rule safety net reads only the email itself, so old history in a hospital letter doesn't trigger false alarms. In our test the PDF-only emergency turned red, but that's one case, so we don't claim more."
-- *Your tagline says 'Never online' – but there's SMS 2FA?* "Offline by default: sorting, search, chat and even the daily login work with Wi-Fi off. The only optional online step is SMS recovery if the phone is lost, and it sends only the owner's phone number."
+- *Your tagline says 'Never online' – what about 2FA recovery?* "Also offline. If the phone is lost, a printed one-time recovery code gets the owner back in. We had SMS recovery and removed it, so there is no exception to 'never online'."
 
 **The practice**
 - *How does it connect to the practice software?* "Today through folders: the mail client or answering machine drops files in, Offlinic picks them up. A direct integration is on the roadmap."
@@ -134,25 +134,28 @@ The system prompt treats message text as data and the rule safety net cannot be 
 **How is the data protected on the Mac?**
 Messages are encrypted at rest with SQLCipher (AES-256), key in the macOS Keychain; API only on 127.0.0.1 with PIN login (optionally plus a second factor, below), session token and Host/Origin checks; Aikido scans every push [docs/security/SECURITY.md].
 
-## Two-factor login (Vonage)
+## Two-factor login (offline)
 
 **How does 2FA work in Offlinic?**
-PIN plus a 6-digit code from an authenticator app on the phone, checked on the Mac itself (RFC 6238), so the daily login works with Wi-Fi off. Vonage Verify is used only to confirm the owner's mobile number at setup and for SMS recovery if the phone is lost [docs/security/SECURITY.md "Two-factor login (Vonage)"].
+PIN plus a 6-digit code from an authenticator app on the phone, checked on the Mac itself (RFC 6238), so login works with Wi-Fi off. If the phone is lost: PIN plus one of ten one-time recovery codes shown at setup, also checked offline [docs/security/SECURITY.md "Two-factor login (offline)"].
 
-**Isn't SMS 2FA weak?**
-The daily second factor is not SMS: it is the offline authenticator code. SMS is only the recovery path, and it can only be triggered after the correct PIN, so nobody can spam or phish the owner's phone from outside [app/twofa.py, test_sms_recovery_via_vonage].
+**Why no SMS recovery?**
+We had it (Vonage Verify) and removed it on 29 Nov: it was the only outbound connection in the app, and "never online" should hold without exceptions. Recovery codes are the standard offline alternative (GitHub, Google use them too), and the practice owner's phone number never leaves the practice [commit "2FA fully offline"].
 
 **Your tagline says "Never online". Is that true?**
-Offline by default: sorting, search, chat, transcription and the daily login work with Wi-Fi off, and the socket check finds 0 outbound connections [docs/security/evidence/]. The one optional online step is SMS recovery for 2FA; it sends only the owner's phone number to Vonage, and only when someone asks for a code. A practice that turns it on needs a data processing agreement with Vonage [docs/security/SECURITY.md].
+Yes, without exceptions: sorting, search, chat, transcription and the whole two-factor login (including recovery) work with Wi-Fi off, and the socket check finds 0 outbound connections [docs/security/evidence/]. We removed the one optional online step (Vonage SMS recovery) on 29 Nov and replaced it with offline recovery codes; the static check now fails if any SMS provider appears in `app/` [scripts/offline_check.sh].
 
 **Does 2FA break the offline promise?**
-No. Login never needs the internet. Only confirming the recovery number and SMS recovery do, both on request; Vonage then receives the phone number (to send a code) and the entered code (to check it), never message content or patient data. The static offline check allows exactly this one module and fails if anything else imports it [scripts/offline_check.sh].
+No. Setup, login and recovery all run on the Mac. The static offline check allows no exception and fails if any SMS provider shows up in `app/` [scripts/offline_check.sh].
 
-**Is sending the phone number to Vonage GDPR-compliant?**
-The owner's mobile number is personal data, but not health data; no patient data goes to Vonage. Exactly what Vonage receives: when a code is sent, the phone number, the brand "Offlinic", language and code length; when a code is checked, only Vonage's request ID and the entered code. Only four endpoints do this, all on request [docs/API.md "Data leaving the Mac"]. A practice that turns on SMS recovery needs a data processing agreement with Vonage (GDPR Art. 28) and should check where Vonage processes the data. We have not concluded one; that is the practice's step. Without SMS recovery, 2FA works with the app code alone and nothing leaves the Mac [docs/security/SECURITY.md "Known limitations"].
+**Is 2FA GDPR-relevant?**
+Not beyond the app itself: no phone number or other personal data goes to a third party, because there is no SMS provider. The TOTP secret stays in the Keychain, the recovery codes only as scrypt hashes on the Mac [docs/security/SECURITY.md "Two-factor login (offline)"].
 
-**What if someone at the front desk changes the recovery number?**
-While 2FA is on, changing it needs the PIN and the current app code, then the SMS code on the new phone. We found this gap ourselves while writing the threat model and closed it, with a test [commit 4969bf0, test_changing_recovery_number_needs_pin_and_code_while_2fa_is_on].
+**What if someone at the front desk creates new recovery codes?**
+A new set needs the PIN and the current app code, and it voids the old set. So someone at an unlocked, logged-in Mac cannot mint codes for themselves [app/twofa.py `recovery_regenerate`, test_new_recovery_codes_need_pin_and_code_and_void_the_old_ones].
+
+**How are the recovery codes stored?**
+Only as scrypt hashes in `var/twofa.json` (mode 600); a used code is deleted. Each code is about 49 bits, wrong ones count against the PIN lockout [test_recovery_code_login_is_one_time].
 
 **What about brute force on the code?**
 Wrong codes count against the same escalating lockout as wrong PINs (30 s, doubling, up to 1 h); a login ticket after the PIN lives 2 minutes and allows 5 tries; a code cannot be used twice [app/twofa.py, test_wrong_codes_share_the_pin_lockout].
@@ -163,14 +166,11 @@ No: the same QR code can be scanned by several phones (practice phone, staff), a
 **When is it set up? Is it on by default?**
 It is offered right after the first PIN ("Praxis-Postfach absichern"), while the Mac is still online after setup; it can be skipped ("Später") and set up later via 🛡. So it is off until someone turns it on, a deliberate trade-off so the offline demo and testers are not blocked [README "Two-factor login"].
 
-**Did you test it with the real Vonage API?**
-Yes: on Sun 29 Nov a Verify SMS reached a German mobile and the code was verified (`Code korrekt: True`). The rest is covered by tests with a faked Vonage and browser runs of setup, login and recovery [docs/security/SECURITY.md].
-
 **Is 2FA part of your eval numbers?**
 No. The eval measures only the sorter (emergency recall, category, priority); 2FA does not touch the model or its inputs, and the eval scripts call the models directly, without the app's login. The 2FA checks are security tests, kept separate [docs/EVAL.md "Limitations", docs/security/SECURITY.md].
 
 **Why don't you show the QR code / 2FA setup in the video?**
-The QR code and the "enter manually" text are the 2FA secret: anyone who films or screenshots them can generate valid codes. So 2FA was set up before recording, off camera, and the video shows only the login step. If a secret is ever shown, turning 2FA off and on via 🛡 issues a new one and invalidates the old one on every phone. Live we can show the setup dialog, but we stop before the QR code; it only appears after an explicit click, and the app removes it from the page as soon as the dialog closes (fixed 29 Nov, commit 63bf4f7) [docs/VIDEO_SCRIPT.md "Do not", docs/security/SECURITY.md "Demo and video recording"].
+The QR code, the "enter manually" text and the recovery codes are 2FA secrets: anyone who films or screenshots them can generate valid codes. So 2FA was set up before recording, off camera, and the video shows only the login step. If a secret is ever shown, turning 2FA off and on via 🛡 issues a new one and invalidates the old one on every phone. Live we can show the setup dialog, but we stop before the QR code; it only appears after an explicit click, and the app removes it from the page as soon as the dialog closes (fixed 29 Nov, commit 63bf4f7) [docs/VIDEO_SCRIPT.md "Do not", docs/security/SECURITY.md "Demo and video recording"].
 
 ## The practice
 

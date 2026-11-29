@@ -139,7 +139,7 @@
     </g></svg></div>
     <h1>Offlinic</h1>
     <div class="tag">Your practice inbox. Sorted by AI. Never online.</div>
-    <div class="partners">Built with <b>distil labs</b> · <b>ClickHouse (chDB)</b> · <b>Aikido</b> · <b>Gemini</b> · <b>Gradium</b> · <b>Tavily</b> · <b>Vonage</b><br>
+    <div class="partners">Built with <b>distil labs</b> · <b>ClickHouse (chDB)</b> · <b>Aikido</b> · <b>Gemini</b> · <b>Gradium</b> · <b>Tavily</b><br>
       Ahmet Dogan (TU Berlin) · Deniston Antony (Uni Bonn) · Big Berlin Hack 2026</div>
   </div>
 </section>
@@ -222,14 +222,14 @@
 </section>
 
 <!-- 7 TRUST -->
-<section class="slide" data-notes="<b>3:35–4:00.</b> &quot;Trust is the product. We prove offline with a socket check – zero outbound connections. Messages are encrypted at rest, Aikido scans every push, and the only optional online step is SMS recovery for two-factor login, which sends just a phone number. And we're honest about limits: it assists, a human decides.&quot; If asked about PDFs: read in a separate, time-limited process on the Mac; the safety net reads only the email itself; scans are not read (no OCR); separate 14-case attachment check PASS (docs/QA_DRILL.md).">
+<section class="slide" data-notes="<b>3:35–4:00.</b> &quot;Trust is the product. We prove offline with a socket check – zero outbound connections. Messages are encrypted at rest, Aikido scans every push, and even two-factor login, recovery included, runs on the Mac: no exceptions. And we're honest about limits: it assists, a human decides.&quot; If asked about PDFs: read in a separate, time-limited process on the Mac; the safety net reads only the email itself; scans are not read (no OCR); separate 14-case attachment check PASS (docs/QA_DRILL.md).">
   <div class="eyebrow">Trust</div>
   <h1>Offline by proof, <em>not by promise.</em></h1>
   <div class="grid g2">
     <div class="card"><h3>Offline, measured</h3><p>lsof socket check during classify, transcribe and chat: 0 outbound connections. No CDN, no web fonts, no telemetry.</p></div>
     <div class="card"><h3>Secure by default</h3><p>SQLCipher encryption at rest, key in the macOS Keychain · API on 127.0.0.1 only · PIN + optional 2FA · Aikido: all findings fixed or checked.</p></div>
     <div class="card"><h3>Safety net</h3><p>Red-flag rules (audited against official health pages via Tavily) can raise a message to emergency, never lower it – and show why.</p></div>
-    <div class="card"><h3>Honest limits</h3><p>1 held-out emergency missed (rated "high", still on top). Summaries are a reading aid. Only optional online step: SMS recovery – phone number only.</p></div>
+    <div class="card"><h3>Honest limits</h3><p>1 held-out emergency missed (rated "high", still on top). Summaries are a reading aid. No online step at all, 2FA recovery included.</p></div>
   </div>
   <div class="foot"><span>docs/security/SECURITY.md · docs/EVAL.md (limitations)</span><span class="mark">Offlinic</span></div>
 </section>

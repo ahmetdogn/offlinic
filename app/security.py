@@ -1,8 +1,8 @@
 """Local security controls.
 
 - PIN login at app start (scrypt hash in var/pin.json, mode 600).
-- Optional second factor (app/twofa.py): authenticator code checked offline; Vonage Verify SMS only
-  for phone verification at setup and for recovery. Wrong codes share the PIN lockout below.
+- Optional second factor (app/twofa.py): authenticator code checked offline, one-time recovery
+  codes for a lost phone (also offline). Wrong codes share the PIN lockout below.
 - Per-session token returned by /api/login; required as header X-Offlinic-Token on every /api call.
   A website open in the user's browser cannot read it (no CORS) and cannot set custom headers on a
   "simple" cross-site request, so CSRF fails.
