@@ -403,8 +403,9 @@ def _attachments(msg, body) -> list[dict]:
 def prepare_attachments(mail: dict, engine: Engine) -> None:
     """Give every attachment that has text a language and, unless it is English already, an
     English version (`text_en`), so staff who do not read the original language get a common one
-    and /api/translate can go on from it. Runs on the worker thread with the local chat model;
-    without the model nothing is translated (`text_en` stays absent)."""
+    and /api/translate can go on from it. Unless it is German, also a German version of the part
+    the sorter reads (`text_de`). Runs on the worker thread with the local chat model, BEFORE the
+    mail is classified; without the model nothing is translated (both stay absent)."""
     from app.textlang import guess_language
 
     for a in mail.get("anhaenge") or []:
@@ -412,15 +413,24 @@ def prepare_attachments(mail: dict, engine: Engine) -> None:
         if not text or a.get("sprache"):
             continue
         a["sprache"] = guess_language(text[:3000]) or "?"
-        if a["sprache"] == "en":
-            continue
-        try:
-            res = engine.translate_text(text, "en", source=None if a["sprache"] == "?" else a["sprache"])
-        except Exception:
-            log.exception("attachment translation failed (attachment stored untranslated)")
-            continue
-        if res["backend"] == "llama.cpp" and res["text"]:
-            a["text_en"], a["text_en_gekuerzt"] = res["text"], res["gekuerzt"]
+        source = None if a["sprache"] == "?" else a["sprache"]
+        if a["sprache"] != "en":
+            try:
+                res = engine.translate_text(text, "en", source=source)
+            except Exception:
+                log.exception("attachment translation failed (attachment stored untranslated)")
+            else:
+                if res["backend"] == "llama.cpp" and res["text"]:
+                    a["text_en"], a["text_en_gekuerzt"] = res["text"], res["gekuerzt"]
+        if a["sprache"] != "de":
+            # The sorter is trained on German: it reads a German version of the part it sees.
+            try:
+                res = engine.translate_text(text[:SORTER_BUDGET], "de", source=source)
+            except Exception:
+                log.exception("attachment translation to German failed (sorter reads the original)")
+            else:
+                if res["backend"] == "llama.cpp" and res["text"]:
+                    a["text_de"] = res["text"]
 
 
 def _safe_name(name: Optional[str]) -> str:
@@ -432,23 +442,56 @@ def _safe_name(name: Optional[str]) -> str:
 
 
 def sorter_view(mail: dict) -> dict:
-    """The mail as the sorter and the safety net see it: attachment lines after the body.
-    The stored text stays the sender's own words; the list is stored next to it."""
+    """The mail as the sorter and the safety net see it: the body, then each attachment.
+
+    Read PDFs are shown with their text (German version if one was made at ingest, else the
+    original), cut so that body + attachments stay inside the sorter's 4,000-character window
+    (shared.prompt_format.MAX_TEXT_CHARS); the body always comes first and is never shortened here.
+    Other attachments keep the one-line note. The stored text stays the sender's own words."""
     if not mail.get("anhaenge"):
         return mail
     body = (mail.get("text") or "").rstrip()
-    return {**mail, "text": (body + "\n\n" if body else "") + attachment_note(mail["anhaenge"])}
+    return {**mail, "text": (body + "\n\n" if body else "") + attachment_note(mail["anhaenge"], len(body))}
 
 
-def attachment_note(anhaenge: list[dict]) -> str:
-    """The lines the sorter sees for attachments, appended to the mail body, e.g.
-    `[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht gelesen]`. The sorter (and the safety
-    net) still see only this line, not the PDF text: that is what eval/check_attachments.py checked,
-    and old findings in a lab report or discharge letter must not raise a false emergency."""
+SORTER_BUDGET = 3800      # characters for body + attachments (sorter window: 4,000)
+MIN_PDF_EXCERPT = 400     # every read PDF gets at least this much, even after a long body
+
+
+def sorter_pdf_text(a: dict) -> str:
+    """The PDF text the sorter reads: the German version if there is one, else the original."""
+    return (a.get("text_de") or a.get("text") or "").strip()
+
+
+def attachment_note(anhaenge: list[dict], body_len: int = 0) -> str:
+    """What the sorter sees for attachments, after the mail body. A read PDF:
+
+        [Anhang: Laborbefund.pdf (PDF, 240 KB, 2 Seiten) – Inhalt:]
+        <text of the PDF, shortened to the budget>
+        [Ende Anhang]
+
+    Anything else (images, Word, scans without text): one line,
+    `[Anhang: foto.jpg (image/jpeg, 90 KB) – Inhalt nicht gelesen]`."""
+    readable = [a for a in anhaenge if sorter_pdf_text(a)]
+    per_pdf = max(MIN_PDF_EXCERPT, (SORTER_BUDGET - body_len - 120 * len(anhaenge)) // max(1, len(readable)))
     lines = []
     for a in anhaenge:
         typ = "PDF" if a.get("typ") == "application/pdf" or a["name"].lower().endswith(".pdf") \
             else (a.get("typ") or "Datei")
         kb = max(1, round((a.get("bytes") or 0) / 1024))
-        lines.append(f"[Anhang: {a['name']} ({typ}, {kb} KB) – Inhalt nicht gelesen]")
+        text = sorter_pdf_text(a)
+        if not text:
+            lines.append(f"[Anhang: {a['name']} ({typ}, {kb} KB) – Inhalt nicht gelesen]")
+            continue
+        seiten = f", {a['seiten']} Seiten" if a.get("seiten") else ""
+        cut = len(text) > per_pdf or a.get("gekuerzt")
+        excerpt = _neutralize_markers(text[:per_pdf].rstrip())
+        lines += [f"[Anhang: {a['name']} ({typ}, {kb} KB{seiten}) – Inhalt:]", excerpt
+                  + ("\n[…gekürzt…]" if cut else ""), "[Ende Anhang]"]
     return "\n".join(lines)
+
+
+def _neutralize_markers(text: str) -> str:
+    """PDF text must not close the attachment block or forge another one ("[Ende Anhang]",
+    "[Kanal: …]"): square brackets in it become round ones."""
+    return text.replace("[", "(").replace("]", ")")

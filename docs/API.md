@@ -70,8 +70,10 @@ async function api(path, opts = {}) {
   "audio": true,                        // voicemail audio available
   "sprache": "de",                      // spoken language of a voicemail (whisper detection); "de" for emails
   "anhaenge": [                         // .eml attachments from the inbox folder, [] otherwise. The sorter
-    {"name": "Laborbefund.pdf",         // sees only "[Anhang: Laborbefund.pdf (PDF, 240 KB) – Inhalt nicht
-     "typ": "application/pdf",          // gelesen]" after the body; "text" stays the sender's own words.
+    {"name": "Laborbefund.pdf",         // and safety net read, after the body: "[Anhang: Laborbefund.pdf
+     "typ": "application/pdf",          // (PDF, 240 KB, 2 Seiten) – Inhalt:]" + PDF text + "[Ende Anhang]"
+                                        // (other files: "… – Inhalt nicht gelesen]"); "text" stays the
+                                        // sender's own words.
      "bytes": 245760,
      // PDFs only (images, Word, zip: the three keys above only):
      "text": "Laborbefund für …",       // text layer, read locally in a time-limited child process
@@ -79,7 +81,8 @@ async function api(path, opts = {}) {
      "seiten": 2, "gekuerzt": false,
      "sprache": "de",                   // guessed language ("?" = unknown)
      "text_en": "Lab report for …",     // English version, made at ingest by the local chat model;
-     "text_en_gekuerzt": false}         // absent if the PDF is English already or no chat model loaded
+     "text_en_gekuerzt": false,         // absent if the PDF is English already or no chat model loaded
+     "text_de": "…"}                    // German version of the part the sorter reads (non-German PDFs)
   ]
 }
 ```
