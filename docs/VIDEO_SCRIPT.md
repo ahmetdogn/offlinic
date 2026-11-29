@@ -95,6 +95,9 @@ that is not in `eval/results.md` or `bench/results.md`.
 - *"What if someone at the desk changes the recovery number?"* They need the PIN and the current code
   from the app, then the SMS code on the new phone. We found this gap ourselves while writing the
   threat model and closed it (with a test).
+- *"Is 2FA part of your eval numbers?"* No. The eval measures only the sorter; 2FA does not touch the
+  model or its inputs, and the eval scripts run the models without the app's login (docs/EVAL.md
+  "Limitations"). The 2FA checks are security tests (docs/security/SECURITY.md).
 - *"Does 2FA break the offline promise?"* No. Login never needs the internet; only number confirmation
   and SMS recovery do, and Vonage receives only the phone number.
 
@@ -104,6 +107,7 @@ that is not in `eval/results.md` or `bench/results.md`.
 - Do not claim a real-practice time saving as fact; if mentioned, say "estimate".
 - Do not show the PIN, real names or anything not synthetic.
 - Do not show the 2FA QR code, the "enter manually" secret or the phone's authenticator screen: they are the second factor.
+- Do not link 2FA to the eval numbers: the eval table (1:20) measures the sorter only. Say "measured on our held-out set" for the model, and keep the 2FA shot (0:22) about login, not results.
 - Do not trigger the Vonage SMS on camera: it needs the internet, and Wi-Fi is off in the video.
 
 ## Stage fallback (live pitch)
