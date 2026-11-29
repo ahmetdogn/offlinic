@@ -54,12 +54,12 @@ What the app stores, where, and how it is deleted. All of it stays on the practi
 | Messages, transcripts, model results, FTS5 index, PDF attachment text and its translations (`anhaenge` column) | `var/offlinic.db` (`OFFLINIC_DATA_DIR`, `app/config.py:32`) | SQLCipher AES-256 (`app/store.py:90`), key in the macOS login Keychain (`app/keystore.py`), file mode 600, `PRAGMA secure_delete=ON` |
 | Voicemail audio | `var/uploads/` | directory 700, files 600; a failed upload is removed at once (`app/ingest.py:175`) |
 | Analytics tables | `var/chdb/` | inside the encrypted snapshot (`app/analytics.py`) |
-| Original inbox files (mails, voicemails from the inbox folder) | `inbox/verarbeitet/`, rejected ones in `inbox/abgelehnt/` (`app/ingest.py:201`) | files 600, **not encrypted** (FileVault recommended) |
+| Original inbox files (mails, voicemails from the inbox folder) | `inbox/in_arbeit/` until the message is sorted and stored, then `inbox/verarbeitet/`; unreadable or unsortable ones in `inbox/abgelehnt/`. Files left in `in_arbeit/` by a stopped run go back into the inbox at the next start (`app/ingest.py`, `recover_pending`) | files 600, **not encrypted** (FileVault recommended) |
 | Audit log (who did what, no message content) | `audit_log` table in the same database (`app/store.py:61`) | same as above |
 
 **Retention, as built:** nothing is deleted automatically. A message marked `erledigt` leaves the
 "Heute" view after the day it was done, but stays searchable. To delete everything, quit the app and
-remove the `var/` folder plus `inbox/verarbeitet/` and `inbox/abgelehnt/` (the archived originals are
+remove the `var/` folder plus `inbox/in_arbeit/`, `inbox/verarbeitet/` and `inbox/abgelehnt/` (the archived originals are
 not inside `var/`); without the database file the Keychain key unlocks nothing.
 
 **Retention, as intended (not implemented):** the inbox is a work queue, not the patient record.

@@ -1,8 +1,10 @@
 """Ingest pipeline: inbox folders + uploads -> (transcribe) -> classify -> SQLite + chDB.
 
 One worker thread drains a queue, so the API and UI never block on inference. A watcher thread
-polls inbox/mail/ (*.eml, *.json) and inbox/voicemail/ (audio) every 2 s; processed files move to
-inbox/verarbeitet/, rejected ones to inbox/abgelehnt/.
+polls inbox/mail/ (*.eml, *.json) and inbox/voicemail/ (audio) every 2 s. A picked-up file waits in
+inbox/in_arbeit/ (original name kept) until its message is sorted and stored, then moves to
+inbox/verarbeitet/; files that cannot be read or sorted go to inbox/abgelehnt/. If Offlinic stops
+before a file is sorted, the next start puts it back into the inbox, so nothing is lost.
 """
 
 from __future__ import annotations
@@ -72,6 +74,8 @@ class Ingest:
 
     # ------------------------------------------------------------------ public
     def start(self, watch: bool = True) -> None:
+        if watch:
+            self.recover_pending()
         t = threading.Thread(target=self._worker, name="offlinic-worker", daemon=True)
         t.start()
         self._threads.append(t)
@@ -174,9 +178,11 @@ class Ingest:
                 except Exception:
                     log.exception("chDB insert failed (message is stored anyway)")
             job.nachricht_id, job.status = nid, "fertig"
+            self._finish(job, "verarbeitet")
         except Exception as e:
             log.exception("job %s failed", job.id)
             job.status, job.fehler = "fehler", str(e)[:200]
+            self._finish(job, "abgelehnt")
             if job.kind == "voicemail" and job.nachricht_id is None:
                 # A failed job never reaches the store, so nothing references the file: remove it.
                 try:
@@ -185,6 +191,43 @@ class Ingest:
                     log.warning("could not remove failed upload for job %s", job.id)
 
     # ------------------------------------------------------------------ folder watcher
+    PENDING = "in_arbeit"  # picked up, not yet sorted and stored
+
+    def recover_pending(self) -> int:
+        """Put files left in in_arbeit/ by a stopped run back into the inbox to be sorted again."""
+        pending = self.inbox / self.PENDING
+        n = 0
+        try:
+            entries = sorted(pending.iterdir())
+        except FileNotFoundError:
+            return 0
+        for f in entries:
+            if not f.is_file() or f.is_symlink():
+                continue
+            name = f.name.split("__", 1)[1] if "__" in f.name else f.name
+            sub = "mail" if Path(name).suffix.lower() in (".eml", ".json") else "voicemail"
+            target = self.inbox / sub / name
+            if target.exists():
+                target = target.with_name(f"{target.stem}-{uuid.uuid4().hex[:6]}{target.suffix}")
+            try:
+                target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                os.replace(f, target)
+                n += 1
+            except OSError:
+                log.warning("could not recover %s", f.name)
+        if n:
+            log.info("recovered %d unsorted inbox file(s) from %s/", n, self.PENDING)
+        return n
+
+    def _finish(self, job: Job, sub: str) -> None:
+        """Archive the job's inbox file (if it came from the folder) once the job is done."""
+        archived = job.payload.pop("archiv", None)
+        if archived:
+            try:
+                self._move(Path(archived), sub)
+            except OSError:
+                log.warning("could not archive inbox file of job %s", job.id)
+
     def _watch(self) -> None:
         mail_dir, vm_dir = self.inbox / "mail", self.inbox / "voicemail"
         while not self._stop.is_set():
@@ -206,8 +249,11 @@ class Ingest:
                 log.exception("watcher error")
             self._stop.wait(2.0)
 
-    def _move(self, f: Path, sub: str, fd: Optional[int] = None) -> Optional[Path]:
-        """Archive an inbox entry. With `fd`, move only if the entry still IS the opened inode."""
+    def _move(self, f: Path, sub: str, fd: Optional[int] = None, keep_name: bool = False) -> Optional[Path]:
+        """Archive an inbox entry. With `fd`, move only if the entry still IS the opened inode.
+
+        keep_name: prefix the original name instead of renaming (in_arbeit/, so a restart can put
+        the file back under its own name; voicemail file names carry the caller)."""
         if fd is not None:
             try:
                 cur, opened = os.stat(f, follow_symlinks=False), os.fstat(fd)
@@ -216,7 +262,12 @@ class Ingest:
             if (cur.st_dev, cur.st_ino) != (opened.st_dev, opened.st_ino):
                 log.warning("inbox entry %s was replaced during processing; left untouched", f.name)
                 return None
-        dest = self.inbox / sub / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}{f.suffix.lower()}"
+        name = f.name.split("__", 1)[1] if "__" in f.name else f.name
+        if keep_name:
+            dest = self.inbox / sub / f"{uuid.uuid4().hex[:8]}__{name}"
+        else:
+            dest = self.inbox / sub / f"{dt.datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}{f.suffix.lower()}"
+        dest.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         shutil.move(str(f), dest)
         try:  # moves preserve the producer's mode (e.g. 0644); archived health data must be owner-only
             # fchmod on a no-follow descriptor: never chmod a symlink's target.
@@ -251,11 +302,14 @@ class Ingest:
                 log.warning("rejected %s: %s", f.name, e)
                 self._move(f, "abgelehnt", fd)
                 return
-            if self._move(f, "verarbeitet", fd) is None:
+            pending = self._move(f, self.PENDING, fd, keep_name=True)
+            if pending is None:
                 return
         finally:
             os.close(fd)
-        self.submit_mail(mail, quelle="ordner", enforce_limit=False)  # capacity checked by _watch
+        job = Job(id=uuid.uuid4().hex[:12], kind="mail",
+                  payload={"mail": mail, "quelle": "ordner", "archiv": str(pending)})
+        self._enqueue(job, enforce_limit=False)  # capacity checked by _watch
 
     def _ingest_audio_file(self, f: Path, vm_dir: Path) -> None:
         fd = open_inbox_file(f, vm_dir)
@@ -302,7 +356,8 @@ class Ingest:
                 self._move(f, "abgelehnt", fd)
                 return
             absender = _caller_from_name(f.stem)
-            if self._move(f, "verarbeitet", fd) is None:
+            pending = self._move(f, self.PENDING, fd, keep_name=True)
+            if pending is None:
                 dest.unlink(missing_ok=True)
                 return
             audio_dest, dest = dest, None
@@ -312,7 +367,11 @@ class Ingest:
             raise
         finally:
             os.close(fd)
-        self.submit_voicemail(audio_dest, absender=absender, quelle="ordner", enforce_limit=False)
+        # The archive path is part of the payload before the job is queued (the worker may run at once).
+        job = Job(id=uuid.uuid4().hex[:12], kind="voicemail",
+                  payload={"audio": str(audio_dest), "absender": absender, "quelle": "ordner",
+                           "eingang": None, "archiv": str(pending)})
+        self._enqueue(job, enforce_limit=False)  # capacity checked by _watch
 
 
 def _now() -> str:
