@@ -143,6 +143,9 @@ Offline by default: sorting, search, chat, transcription and the daily login wor
 **Does 2FA break the offline promise?**
 No. Login never needs the internet. Only confirming the recovery number and SMS recovery do, both on request; Vonage then receives the phone number and the brand "Offlinic", never message content or patient data. The static offline check allows exactly this one module and fails if anything else imports it [scripts/offline_check.sh].
 
+**Is sending the phone number to Vonage GDPR-compliant?**
+The owner's mobile number is personal data, but not health data; no patient data goes to Vonage. A practice that turns on SMS recovery needs a data processing agreement with Vonage (GDPR Art. 28) and should check where Vonage processes the data. We have not concluded one; that is the practice's step. Without SMS recovery, 2FA works with the app code alone and nothing leaves the Mac [docs/security/SECURITY.md "Known limitations"].
+
 **What if someone at the front desk changes the recovery number?**
 While 2FA is on, changing it needs the PIN and the current app code, then the SMS code on the new phone. We found this gap ourselves while writing the threat model and closed it, with a test [commit 4969bf0, test_changing_recovery_number_needs_pin_and_code_while_2fa_is_on].
 
