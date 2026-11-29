@@ -11,7 +11,7 @@ Short re-check on the demo Mac before recording (~10 min):
 2. Wi-Fi **off** → fresh start → set up 2FA (recovery codes appear: on paper, **never filmed**) → log out
    → log in with PIN + app code → inbox
 3. One recovery code once, off camera (optional; it is used up afterwards)
-4. Voicemail → red at the top; dm21 toggle base ↔ tuned *(added Sun ~11:25, as in the checklist and `from_A`)*
+4. Voicemail → red at the top; dm31 toggle base ↔ tuned (base hoch → tuned NOTFALL) *(added Sun ~11:25; dm21 → dm31 Sun ~12:40 for the 4B, as in the checklist)*
 5. `scripts/offline_check.sh --save` → commit the new `docs/security/evidence/lsof-*.txt`
 6. ✅ here and in `review/SUBMISSION_CHECKLIST.md` ("2FA re-check"), then record on that same commit with
    no app commits in between
