@@ -185,6 +185,12 @@ Vonage API on Sun 29 Nov (SMS to a German mobile, code verified); details in
 [docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-vonage). 2FA does not touch
 the sorter, so it is not part of the eval numbers above ([docs/EVAL.md](docs/EVAL.md#limitations)).
 
+**Demos and screen recordings:** the QR code and the "enter manually" text are the 2FA secret. Set
+2FA up off camera and never show them (or the phone's authenticator screen) in a demo or video; if
+one was ever on screen, turn 2FA off and on again via 🛡 to get a new secret. Recording rules:
+[docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) ("Do not"), background in
+[docs/security/SECURITY.md](docs/security/SECURITY.md#two-factor-login-vonage).
+
 | Option | What it does |
 |---|---|
 | `./start.command --demo` | replays 30 demo emails and 10 demo voicemails (6 macOS TTS, 4 Gradium) into the inbox (stage fallback if the mic fails). The 4 Gradium files (07–10) are demo-only scripts (`app/demo/voicemail_scripts.jsonl`, made by `eval/make_demo_voicemails.py`): not held-out test cases and not training data, checked for near duplicates (max 5-gram Jaccard 0.19) |
