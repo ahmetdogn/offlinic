@@ -12,6 +12,10 @@ local Whisper for speech-to-text, and embedded ClickHouse (chDB) for the practic
 > Criminal Code) and are health data under GDPR Art. 9. Sending them to a cloud AI is not an
 > option for most practices. Offlinic opens no outbound network connection at runtime, and we
 > check it on every run (`scripts/offline_check.sh` samples open sockets with lsof, below).
+> **One opt-in exception:** if the practice sets up SMS recovery for the two-factor login, Vonage
+> receives the owner's phone number, and only at the moment someone asks for an SMS code. Never
+> message content or patient data. Sorting, search, chat and the daily login all work with Wi-Fi off
+> ([details](#two-factor-login-optional-vonage)).
 
 ### Key result: emergencies caught rise from **3 of 11 → 10 of 11** after fine-tuning
 

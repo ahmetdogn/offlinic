@@ -69,6 +69,10 @@ since no recovery path exists yet. Test: `test_changing_recovery_number_needs_pi
 **Known limitations**
 - Vonage itself is online by nature: SMS recovery and number confirmation need a connection at that
   moment. The daily login never does.
+- **Vonage is a third-party processor.** The owner's phone number is personal data (not health data),
+  so a practice that turns on SMS recovery needs a data processing agreement with Vonage (GDPR Art. 28)
+  and should check where Vonage processes the data. We have not concluded one; that is the
+  practice's step. Without SMS recovery, 2FA works with the app code alone and nothing leaves the Mac.
 
 ## Attack surface and mitigations
 
