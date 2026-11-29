@@ -7,12 +7,14 @@ B rehearsed (checked with `git merge-base`: none of `0e51281`, `681aae2` contain
 what the video shows at 0:22: `app/twofa.py`, `app/server.py`, `app/ui/app.js`, `index.html`, `i18n.js`.
 Short re-check on the demo Mac before recording (~10 min):
 
-1. `git pull` → `scripts/preflight.sh` ALL PASS
+1. `git pull` (must include `4aed986`) → `scripts/preflight.sh` ALL PASS
 2. Wi-Fi **off** → fresh start → set up 2FA (recovery codes appear: on paper, **never filmed**) → log out
    → log in with PIN + app code → inbox
 3. One recovery code once, off camera (optional; it is used up afterwards)
-4. `scripts/offline_check.sh --save` → commit the new `docs/security/evidence/lsof-*.txt`
-5. ✅ here, then record on that same commit with no app commits in between
+4. Voicemail → red at the top; dm21 toggle base ↔ tuned *(added Sun ~11:25, as in the checklist and `from_A`)*
+5. `scripts/offline_check.sh --save` → commit the new `docs/security/evidence/lsof-*.txt`
+6. ✅ here and in `review/SUBMISSION_CHECKLIST.md` ("2FA re-check"), then record on that same commit with
+   no app commits in between
 
 *Update (A, Sun ~11:15):* after this note the 2FA code changed once more and back: an SMS login via
 Vonage was added and then reverted (`9ea90bb`, `4aed986`), so current `main` is again fully offline
